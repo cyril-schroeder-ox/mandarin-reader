@@ -681,6 +681,7 @@ let practice=false;
 function startCards(ahead){practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
 let trOpen=false;
 const mean3=w=>meanOf(w).split(/;\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,3).join('; ');
+const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</div>`;
 function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
 function renderCard(){
  const fc=$('fc');const w=Q[0];
@@ -693,10 +694,10 @@ function renderCard(){
  const canTr=shown&&c.en;
  const ctxH=ctx?`<div class="ctx${canTr?' tap':''}" lang="zh-CN" ${canTr?`id="ftr" role="button" tabindex="0" title="${trOpen?'Hide':'Show'} translation"`:''}>${ctx}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
  let front='',ask='';
- if(q.mode=='recall'){front=q.fs?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${esc(q.fs[0]).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${shown?`<div class="mute">${esc(q.fs[1])}</div>`:''}`:`<div class="hz" lang="zh-CN">${esc(w)}</div>${q.flip&&!shown?'':ctxH}`}
+ if(q.mode=='recall'){front=q.fs?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${esc(q.fs[0]).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${shown?`${sPy(q.fs[0])}<div class="mute">${esc(q.fs[1])}</div>`:''}`:`<div class="hz" lang="zh-CN">${esc(w)}</div>${q.flip&&!shown?'':ctxH}`}
  const zs=q.sent?esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`):'';
  if(q.mode=='tones'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${shown?'':`<div><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div>`}`;ask='Which tones?'}
- else if(q.sent){front=q.mode=='mcm'?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${zs}</div>${shown?`<div class="mute">${esc(q.en)}</div>`:''}`:q.mode=='mcw'?`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${shown?`<div class="ctx" lang="zh-CN">${zs}</div>`:''}`:'';ask=''}
+ else if(q.sent){front=q.mode=='mcm'?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${zs}</div>${shown?`${sPy(q.zh)}<div class="mute">${esc(q.en)}</div>`:''}`:q.mode=='mcw'?`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${shown?`<div class="ctx" lang="zh-CN">${zs}</div>${sPy(q.zh)}`:''}`:'';ask=''}
  else if(q.mode=='mcm'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${ctxH}`;ask='What does it mean?'}
  else if(q.mode=='mcw'){front=`${shown?`<div class="hz" lang="zh-CN">${esc(w)}</div>`:`<div style="font-size:var(--l);font-weight:700;max-width:480px">${esc(short(meanOf(w)))}</div>`}${ctxH}`;ask='Which word is it?'}
  if(q.mode=='build'||q.mode=='buildc'){
