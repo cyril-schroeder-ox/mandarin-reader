@@ -18,7 +18,7 @@ const server = http.createServer((q, r) => {
 });
 await new Promise(res => server.listen(0, res));
 const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
-const p = await b.newPage(); p.on('pageerror', e => console.error('ERR', e.message));
+const p = await (await b.newContext({ serviceWorkers: 'block' })).newPage(); p.on('pageerror', e => console.error('ERR', e.message));
 await p.goto(`http://localhost:${server.address().port}/`); await p.waitForSelector('#sgo', { state: 'visible' });
 await p.waitForFunction(() => window.__phr && document.querySelector('#load') === null);
 const out = await p.evaluate(() => window.__phr());

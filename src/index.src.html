@@ -424,7 +424,6 @@ function renderRead(){
  const nw=newWords(cur);$('nnew').textContent=nw.length;
  $('nl').innerHTML=nw.map(w=>`<button data-w="${esc(w)}" lang="zh-CN">${esc(w)}</button>`).join('')||'';
 }
-function refreshMarks(){if(!cur)return;renderRead()}
 
 /* ---------- popover ---------- */
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
@@ -584,6 +583,7 @@ $('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b&&SEL)
 /* ---------- generate ---------- */
 const UNITS=__UNITS__;
 const THEMES=[['Essentials',['greetings','basics','questions','numbers','communicate','emergency']],['Food and shopping',['money','food','food2','shopping','colours']],['Getting around',['places','moving','transport2','hotel','home_city','countries']],['People',['people','family','body','health','feelings','talk','jobs']],['Time and weather',['time','time2','calendar','weather','nature']],['Daily life',['actions','verbs','adjectives','hobbies','home','school_work','misc','animals']]];
+{const left=UNITS.map(u=>u.k).filter(k=>!THEMES.some(t=>t[1].includes(k)));if(left.length)THEMES.push(['More',left])}
 const themeOf=k=>THEMES.find(t=>t[1].includes(k));
 const okNew=w=>{const e=D.get(w);return !!e&&HAN.test(w)&&status(w)=='new'&&!/^[A-ZĀÁǍÀĒÉĚÈŌÓǑÒ]/.test(e.f[0][0])};
 const uWords=u=>u.w.filter(w=>D.has(w));
@@ -767,7 +767,7 @@ function sayTTS(t,lang){return new Promise(res=>{let ok=false;const end=()=>{if(
 function hfPoke(){HF&&(HF.jump=true);try{AU.el2&&AU.el2.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}wakeR&&wakeR()}
 function hfStop(){if(!HF)return;HF.on=false;HF.tok++;hfPoke();try{AU.el&&AU.el.pause()}catch(e){}try{wlock&&wlock.release()}catch(e){}wlock=null}
 const hfMean=w=>mean3(w).split(/;\s*/).slice(0,2).join(', ');
-const enSay=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something').replace(/\s+/g,' ').replace(/\s([,.;!?])/g,'$1').replace(/^[\s,;]+|[\s,;]+$/g,'');
+const enSay=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something').replace(/°C/g,' degrees Celsius').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/\s([,.;!?])/g,'$1').replace(/^[\s,;]+|[\s,;]+$/g,'');
 const HOW='How would you say:';
 function hfPool(){let ws=practice&&drillT?drillPool(drillT):dueList();if(!ws.length)ws=Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,30);return shuf([...ws])}
 function hfItem(w){const c=cardOf(w),sent=S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
