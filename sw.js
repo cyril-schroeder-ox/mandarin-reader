@@ -1,6 +1,6 @@
-const V='r-139b4f5ca1',F='fonts-1';
+const V='r-e76b6c5560',F='fonts-1';
 const CORE=["./", "manifest.webmanifest", "index.html", "words.json", "chars.json", "parts.json", "fonts/serif.woff2", "fonts/sans.woff2", "icon-192.png", "icon-512.png", "any-192.png", "any-512.png"];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=V&&k!=F&&k!='mgr-audio').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const FONT=/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET')return;const u=new URL(r.url);

@@ -1094,6 +1094,6 @@ let dk=null;function trayUpdate(){}function startRem(){}
 boot().catch(e=>{console.error(e);const l=$('load');if(l)l.textContent='Could not load the dictionary. Reload the page to try again.'});
 }
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
+<script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
 </body>
 </html>

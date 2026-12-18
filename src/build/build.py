@@ -53,7 +53,8 @@ head = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-co
         '<link rel="icon" href="any-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'
         '<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n')
 s = s.replace('<title>', head + '<title>', 1)
-s = s.replace('</body>', '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");'
+s = s.replace('</body>', '<script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});'
+              'navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}'
               'try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>\n</body>', 1)
 wr(os.path.join(ROOT, 'index.html'), s)
 for f in DATA:
@@ -79,7 +80,7 @@ wr(os.path.join(ROOT, 'manifest.webmanifest'), json.dumps(manifest, ensure_ascii
 core = ['./', 'manifest.webmanifest'] + files + ICONS
 wr(os.path.join(ROOT, 'sw.js'), '''const V='r-%s',F='fonts-1';
 const CORE=%s;
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=V&&k!=F&&k!='mgr-audio').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const FONT=/^https:\\/\\/(fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|cdn\\.jsdelivr\\.net)\\//;
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET')return;const u=new URL(r.url);
