@@ -92,7 +92,7 @@ h = hashlib.sha1()
 for f in files:
     h.update(open(os.path.join(ROOT, f), 'rb').read())
 V = h.hexdigest()[:10]
-manifest = {"name": "Mandarin graded reader", "short_name": "读", "start_url": "./", "scope": "./", "display": "standalone",
+manifest = {"name": "Dú", "short_name": "Dú", "start_url": "./", "scope": "./", "display": "standalone",
             "background_color": "#c8281f", "theme_color": "#c8281f",
             "icons": [{"src": "any-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                       {"src": "any-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},

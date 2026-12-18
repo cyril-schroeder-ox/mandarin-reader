@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mandarin graded reader</title>
+<title>Dú</title>
 <meta name="claude:search" content="A Chinese graded reader for learners: read short simplified-Chinese texts, hover any word to see its pinyin, meanings and character breakdown, and hear it spoken. It tracks which words you know, picks texts with the number of new words you choose, can write new texts for you, and turns new words into spaced-repetition flashcards. Like a mix of a pop-up dictionary reader and a flashcard app.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,7 +200,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 </head>
 <body>
 <header><div class="hin">
- <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Graded reader</b><small>Read, hover, remember</small></div></div>
+ <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Dú</b><small>Read, hover, remember</small></div></div>
  <div class="row" style="gap:18px"><div class="stats" id="stats"></div><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
  <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
 </div></header>
@@ -878,7 +878,7 @@ $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz
 $('fc').addEventListener('change',e=>{if(e.target.id=='fmode'){const was=curMode();S.set.mode=e.target.value;save();if(['speed','listen'].includes(curMode())||['speed','listen'].includes(was)){if(practice&&drillT&&curMode()!='speed'){startDrill();return}startCards();return}quiz=Q[0]&&!shown?buildQuiz(Q[0]):quiz;renderCard()}});
 $('fc').addEventListener('click',e=>{
  if(e.target.closest('#ftr')){trOpen=!trOpen;renderCard();return}
- if(e.target.closest('#show')){shown=true;renderCard();if(Q[0])speak(Q[0],.75);return}
+ if(e.target.closest('#show')||!shown&&$('show')&&e.target.closest('.card')&&!e.target.closest('button,a,input,textarea,[data-say],#ftr')){shown=true;renderCard();if(Q[0])speak(Q[0],.75);return}
  const o=e.target.closest('[data-o]');if(o){pick(+o.dataset.o);return}
  const bb=e.target.closest('[data-bb]');if(bb&&quiz&&!shown){const i=+bb.dataset.bb;if(!quiz.bank[i].u){quiz.bank[i].u=true;quiz.ans.push(i);renderCard()}return}
  const ba=e.target.closest('[data-ba]');if(ba&&quiz&&!shown){const i=quiz.ans.splice(+ba.dataset.ba,1)[0];quiz.bank[i].u=false;renderCard();return}

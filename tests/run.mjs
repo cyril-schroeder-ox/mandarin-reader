@@ -338,6 +338,17 @@ try {
     ok('changing mode stops hands-free', n1 == n0 && !(await p.$('#hfc')) && /Animals/.test(await p.textContent('#fc')), `${n0} → ${n1}`);
     await ctx.close();
   }
+  // Tapping a flip card reveals it, like Show answer.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'朋友':a.c};s.set.mode='mcm';s.set.ans='f'", { c: card() });
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(500);
+    const before = !!(await p.$('#show'));
+    await p.click('#fc .card'); await p.waitForTimeout(200);
+    ok('tapping the card reveals the answer', before && !(await p.$('#show')) && !!(await p.$('[data-g]')), String(before));
+    await ctx.close();
+  }
 } finally {
   await browser.close(); server.close();
 }
