@@ -83,6 +83,8 @@ ruby{ruby-align:center}rt{font:500 .42em system-ui,-apple-system,"Helvetica Neue
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
 .tc{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:150px}
 .tc:hover{border-color:var(--ink)}
+.tc.sel{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}.tc.off{opacity:.4}
+.dbar{position:sticky;top:8px;z-index:5;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;margin-bottom:12px}.dbar span{margin-right:auto}
 .tc .hz{font:700 var(--l)/1.2 var(--zh)}
 .tnum{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}.tnum #tno{width:72px;flex:none;text-align:center;-moz-appearance:textfield}.tnum #tno::-webkit-inner-spin-button{display:none}
 .tc .meta{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;font-size:var(--s);color:var(--mute)}
@@ -208,7 +210,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
      <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button>
+     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill cards</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -222,7 +224,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
  <section class="view" id="v-library">
   <h1>Library</h1>
   <div class="medals" id="medals"></div>
-  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
+  <div class="dbar" id="dbar" hidden><span id="dcnt"></span><button class="btn ghost" id="dcan">Cancel</button><button class="btn red" id="dgo">Drill</button></div>
   <div class="box" id="genbox" hidden>
    <b>Write me a new text</b>
    
@@ -396,7 +399,7 @@ function renderRead(){
  document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
  $('trc').checked=S.set.tr;$('txt').classList.toggle('tr',S.set.tr);
  if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
- $('txt').classList.toggle('cz',!!CZ);$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
+ $('txt').classList.toggle('cz',!!CZ);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
  $('txt').innerHTML=cur.s.map(([zh,en],i)=>`<span class="sen" data-i="${i}">${seg(zh,cur.gl).map(w=>{
    const st=status(w);if(st=='p')return esc(w);
    if(CZ){const gi=CZ.at[i+':'+(CZ.k[i]=(CZ.k[i]??-1)+1)];if(gi!=null){const g=CZ.g[gi];const cls=CZ.done?(g.f==g.w?'ok':g.f?'bad':'miss'):(CZ.sel==gi?'sel':'');
@@ -498,6 +501,7 @@ function startCloze(){const t=cur;let ws=unknownInText(t);
  t.s.forEach(([zh],i)=>{const k={};seg(zh,t.gl).forEach(w=>{if(!HAN.test(w))return;k[w]=(k[w]??-1)+1;})});
  t.s.forEach(([zh],i)=>{let n=-1;seg(zh,t.gl).forEach(w=>{if(!HAN.test(w)||status(w)=='p')return;n++;if(ws.has(w)){at[i+':'+n]=g.length;g.push({w,f:null})}})});
  CZ={id:t.id,g,at,bank:shuf(g.map(x=>x.w)),sel:0,done:false,k:{}};renderRead()}
+$('drl').addEventListener('click',()=>{drillT=[cur.id];pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
 $('clz').addEventListener('click',()=>{if(CZ){CZ=null;renderRead()}else startCloze()});
 $('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.g.filter(g=>g.f==g.w).length;if(ok)addXP(1);save();renderRead()});
 $('czagain').addEventListener('click',()=>startCloze());
@@ -540,6 +544,7 @@ function recommend(){setOrd();
 const MEDALS=[[10,'Bronze'],[50,'Silver'],[100,'Gold']];
 function texMedal(){const n=Object.keys(S.read).length;return {n,got:MEDALS.filter(m=>n>=m[0]),next:MEDALS.find(m=>n<m[0])}}
 function medalCheck(){const m=texMedal();for(const [k,l] of m.got)if(!S.g.med.includes(l)){S.g.med.push(l);toast(`${l} medal: ${k} texts read!`)}}
+let SEL=null;
 function renderLib(){
  {const m=texMedal();$('medals').innerHTML=MEDALS.map(([k,l])=>`<span class="md md${l[0]}${m.n>=k?' on':''}" title="${k} texts">${l}</span>`).join('')+`<span class="mute">${m.n} text${m.n==1?'':'s'} read${m.next?` · ${m.next[0]-m.n} to ${m.next[1]}`:''}</span>`}
  $('nw').innerHTML=[3,5,8,12,20].map(n=>`<button data-n="${n}" class="${S.set.n==n?'on':''}">${n}</button>`).join('');
@@ -548,12 +553,16 @@ function renderLib(){
  const all=allTexts(),shownT=recommend().filter(t=>lf=='u'?!S.read[t.id]:lf=='r'?!!S.read[t.id]:true);$('lib').innerHTML=(shownT.length?'':'<p class="mute">No texts here yet.</p>')+shownT.map(t=>{
   let tot=0,kn=0;for(const [zh] of t.s)for(const w of seg(zh,t.gl)){const st=status(w);if(st!='p'){tot++;if(st=='known')kn++}}
   const k=newWords(t).length,fit=k>0&&k<=n+2&&k>=Math.max(1,n-3)&&!S.read[t.id];const pct=tot?Math.round(kn/tot*100):0;
-  return `<button class="tc" data-id="${esc(t.id)}"><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
+  const dn=SEL&&!drillWords(t).length;return `<button class="tc${SEL&&SEL.has(t.id)?' sel':''}${dn?' off':''}" data-id="${esc(t.id)}" ${dn?'disabled':''}><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
 }
 $('ord').addEventListener('click',e=>{const o=e.target.closest('[data-ord]')?.dataset.ord;if(o){S.set.ord=o;save();renderLib()}});
 $('lf').addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(f){S.set.lf=f;save();renderLib()}});
 $('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n;save();renderLib()}});
-$('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
+function selBar(){$('dbar').hidden=!SEL;$('dsel').hidden=!!SEL;if(!SEL)return;const n=drillPool([...SEL]).length;$('dcnt').textContent=SEL.size?`${SEL.size} text${SEL.size==1?'':'s'} · ${n} card${n==1?'':'s'}`:'Pick texts to drill';$('dgo').disabled=!n}
+$('dsel').addEventListener('click',()=>{SEL=new Set();renderLib();selBar()});
+$('dcan').addEventListener('click',()=>{SEL=null;renderLib();selBar()});
+$('dgo').addEventListener('click',()=>{drillT=[...SEL];SEL=null;selBar();pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
+$('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b&&SEL){const id=b.dataset.id;SEL.has(id)?SEL.delete(id):SEL.add(id);b.classList.toggle('sel',SEL.has(id));selBar();return}if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
 
 /* ---------- generate ---------- */
 const SURV0=__SURV__;const SURVB={1:3000,2:1500,3:700};let SURV=SURV0;const setOrd=()=>{SURV=S.set.ord=='fq'?{}:SURV0};
@@ -691,7 +700,10 @@ function renderSpeed(){const fc=$('fc');clearInterval(SP?.iv);
 function spDraw(){const it=SP.it;$('fc').innerHTML=modesHTML()+`<div class="card"><span class="combo">${SP.score}</span><div class="sptime"><i id="sptime" style="width:${Math.max(0,SP.end-Date.now())/600}%"></i></div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc(it.m)}</div></div><div class="opts">${it.opts.map((o,i)=>`<button data-sp="${i}" lang="zh-CN" class="${SP.flash&&o==it.w?'ok':SP.flash&&o==SP.flash?'bad':''}"><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`}
 function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
-let practice=false;
+let practice=false,drillT=null,pendingDrill=false;
+const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]):[];
+const drillPool=ids=>[...new Set(ids.flatMap(id=>drillWords(allTexts().find(t=>t.id==id))))];
+function startDrill(){const ws=drillPool(drillT);if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;Q=shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(SP&&SP.state=='run')&&curMode()!='speed'&&dueList().length)startCards()},20000);
 function startCards(ahead){practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
@@ -701,10 +713,11 @@ const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filte
 function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
 function renderCard(){
  const fc=$('fc');const w=Q[0];
- const modes=modesHTML();
+ const modes=modesHTML()+(practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(textById(drillT[0]).title)}${drillT.length>1?` +${drillT.length-1}`:''}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'');
  if(!w){const tot=Object.keys(S.cards).length;const nx=Object.values(S.cards).map(c=>c.due).sort((a,b)=>a-b)[0];
   fc.innerHTML=modes+`<div class="card"><div class="hz" style="font-size:var(--hero)">好</div><h2>${done?`Done for now: ${done} review${done==1?'':'s'}`:tot?'No cards due':'No flashcards yet'}</h2><p class="mute">${tot?`Next card due ${nx?new Date(nx).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}.`:'Finish a text or click a word and choose Add to flashcards.'}</p><div class="row" style="justify-content:center"><a class="btn red" href="#read" style="text-decoration:none">Keep reading</a>${tot?'<button class="btn ghost" id="ahead">Practise anyway</button>':''}</div></div>`;
   $('ahead')?.addEventListener('click',()=>startCards(true));return}
+ setTimeout(()=>$('drx')?.addEventListener('click',()=>{drillT=null;startCards()}));
  const c=S.cards[w];if(!quiz)quiz=buildQuiz(w);const q=quiz;
  const ctx=c.zh?esc(c.zh).split(esc(w)).join(q.mode=='mcw'&&!shown?'<mark>＿＿</mark>':`<mark>${esc(w)}</mark>`):'';
  const canTr=shown&&c.en;
@@ -735,7 +748,7 @@ function renderCard(){
  else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
  else if(isB&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="bchk" style="width:100%">Check</button></div>`;
  else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
- fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}<span class="cnt">${Q.length} left</span>${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
+ fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${practice?'':`<span class="cnt">${Q.length} left</span>`}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
  if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
 }
 function imeDraw(){const q=quiz;if(!q||q.mode!='ime')return;
@@ -746,7 +759,7 @@ function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`)
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
 function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();speak(Q[0],.75)}
 let combo=0,comboHit=false;
-function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
+function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
 $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
   if(/^[1-9]$/.test(e.key)&&q.val){e.preventDefault();imePick(+e.key-1);return}
@@ -917,7 +930,7 @@ function route(){if(isSpeaking())stopSpeak();
  const v=(location.hash.slice(1)||'read');const ok=['read','library','cards','words'].includes(v)?v:'read';
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==ok));
- if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){startCards(pendingQ||undefined);pendingQ=null}if(ok=='words')renderWords();stats();
+ if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){if(drillT&&(pendingDrill||practice))startDrill();else{drillT=null;startCards(pendingQ||undefined)}pendingQ=null}if(ok=='words')renderWords();stats();
 }
 addEventListener('hashchange',route);
 

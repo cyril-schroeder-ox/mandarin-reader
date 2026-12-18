@@ -88,6 +88,8 @@ ruby{ruby-align:center}rt{font:500 .42em system-ui,-apple-system,"Helvetica Neue
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
 .tc{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:150px}
 .tc:hover{border-color:var(--ink)}
+.tc.sel{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}.tc.off{opacity:.4}
+.dbar{position:sticky;top:8px;z-index:5;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;margin-bottom:12px}.dbar span{margin-right:auto}
 .tc .hz{font:700 var(--l)/1.2 var(--zh)}
 .tnum{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}.tnum #tno{width:72px;flex:none;text-align:center;-moz-appearance:textfield}.tnum #tno::-webkit-inner-spin-button{display:none}
 .tc .meta{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;font-size:var(--s);color:var(--mute)}
@@ -213,7 +215,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
      <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button>
+     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill cards</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -227,7 +229,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
  <section class="view" id="v-library">
   <h1>Library</h1>
   <div class="medals" id="medals"></div>
-  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
+  <div class="dbar" id="dbar" hidden><span id="dcnt"></span><button class="btn ghost" id="dcan">Cancel</button><button class="btn red" id="dgo">Drill</button></div>
   <div class="box" id="genbox" hidden>
    <b>Write me a new text</b>
    
@@ -401,7 +404,7 @@ function renderRead(){
  document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
  $('trc').checked=S.set.tr;$('txt').classList.toggle('tr',S.set.tr);
  if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
- $('txt').classList.toggle('cz',!!CZ);$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
+ $('txt').classList.toggle('cz',!!CZ);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
  $('txt').innerHTML=cur.s.map(([zh,en],i)=>`<span class="sen" data-i="${i}">${seg(zh,cur.gl).map(w=>{
    const st=status(w);if(st=='p')return esc(w);
    if(CZ){const gi=CZ.at[i+':'+(CZ.k[i]=(CZ.k[i]??-1)+1)];if(gi!=null){const g=CZ.g[gi];const cls=CZ.done?(g.f==g.w?'ok':g.f?'bad':'miss'):(CZ.sel==gi?'sel':'');
@@ -503,6 +506,7 @@ function startCloze(){const t=cur;let ws=unknownInText(t);
  t.s.forEach(([zh],i)=>{const k={};seg(zh,t.gl).forEach(w=>{if(!HAN.test(w))return;k[w]=(k[w]??-1)+1;})});
  t.s.forEach(([zh],i)=>{let n=-1;seg(zh,t.gl).forEach(w=>{if(!HAN.test(w)||status(w)=='p')return;n++;if(ws.has(w)){at[i+':'+n]=g.length;g.push({w,f:null})}})});
  CZ={id:t.id,g,at,bank:shuf(g.map(x=>x.w)),sel:0,done:false,k:{}};renderRead()}
+$('drl').addEventListener('click',()=>{drillT=[cur.id];pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
 $('clz').addEventListener('click',()=>{if(CZ){CZ=null;renderRead()}else startCloze()});
 $('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.g.filter(g=>g.f==g.w).length;if(ok)addXP(1);save();renderRead()});
 $('czagain').addEventListener('click',()=>startCloze());
@@ -545,6 +549,7 @@ function recommend(){setOrd();
 const MEDALS=[[10,'Bronze'],[50,'Silver'],[100,'Gold']];
 function texMedal(){const n=Object.keys(S.read).length;return {n,got:MEDALS.filter(m=>n>=m[0]),next:MEDALS.find(m=>n<m[0])}}
 function medalCheck(){const m=texMedal();for(const [k,l] of m.got)if(!S.g.med.includes(l)){S.g.med.push(l);toast(`${l} medal: ${k} texts read!`)}}
+let SEL=null;
 function renderLib(){
  {const m=texMedal();$('medals').innerHTML=MEDALS.map(([k,l])=>`<span class="md md${l[0]}${m.n>=k?' on':''}" title="${k} texts">${l}</span>`).join('')+`<span class="mute">${m.n} text${m.n==1?'':'s'} read${m.next?` · ${m.next[0]-m.n} to ${m.next[1]}`:''}</span>`}
  $('nw').innerHTML=[3,5,8,12,20].map(n=>`<button data-n="${n}" class="${S.set.n==n?'on':''}">${n}</button>`).join('');
@@ -553,12 +558,16 @@ function renderLib(){
  const all=allTexts(),shownT=recommend().filter(t=>lf=='u'?!S.read[t.id]:lf=='r'?!!S.read[t.id]:true);$('lib').innerHTML=(shownT.length?'':'<p class="mute">No texts here yet.</p>')+shownT.map(t=>{
   let tot=0,kn=0;for(const [zh] of t.s)for(const w of seg(zh,t.gl)){const st=status(w);if(st!='p'){tot++;if(st=='known')kn++}}
   const k=newWords(t).length,fit=k>0&&k<=n+2&&k>=Math.max(1,n-3)&&!S.read[t.id];const pct=tot?Math.round(kn/tot*100):0;
-  return `<button class="tc" data-id="${esc(t.id)}"><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
+  const dn=SEL&&!drillWords(t).length;return `<button class="tc${SEL&&SEL.has(t.id)?' sel':''}${dn?' off':''}" data-id="${esc(t.id)}" ${dn?'disabled':''}><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
 }
 $('ord').addEventListener('click',e=>{const o=e.target.closest('[data-ord]')?.dataset.ord;if(o){S.set.ord=o;save();renderLib()}});
 $('lf').addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(f){S.set.lf=f;save();renderLib()}});
 $('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n;save();renderLib()}});
-$('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
+function selBar(){$('dbar').hidden=!SEL;$('dsel').hidden=!!SEL;if(!SEL)return;const n=drillPool([...SEL]).length;$('dcnt').textContent=SEL.size?`${SEL.size} text${SEL.size==1?'':'s'} · ${n} card${n==1?'':'s'}`:'Pick texts to drill';$('dgo').disabled=!n}
+$('dsel').addEventListener('click',()=>{SEL=new Set();renderLib();selBar()});
+$('dcan').addEventListener('click',()=>{SEL=null;renderLib();selBar()});
+$('dgo').addEventListener('click',()=>{drillT=[...SEL];SEL=null;selBar();pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
+$('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b&&SEL){const id=b.dataset.id;SEL.has(id)?SEL.delete(id):SEL.add(id);b.classList.toggle('sel',SEL.has(id));selBar();return}if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
 
 /* ---------- generate ---------- */
 const SURV0={"谢谢":1,"不客气":1,"对不起":1,"没关系":1,"再见":1,"请":1,"请问":1,"不用":1,"是":1,"有":1,"没有":1,"要":1,"不要":1,"想":1,"可以":1,"能":1,"会":1,"在":1,"好":1,"对":1,"不对":1,"我":1,"你":1,"他":1,"她":1,"我们":1,"你们":1,"他们":1,"这":1,"那":1,"这里":1,"那里":1,"这儿":1,"那儿":1,"什么":1,"谁":1,"哪":1,"哪儿":1,"哪里":1,"多少":1,"几":1,"怎么":1,"怎么样":1,"为什么":1,"吗":1,"呢":1,"一":1,"二":1,"两":1,"三":1,"四":1,"五":1,"六":1,"七":1,"八":1,"九":1,"十":1,"百":1,"千":1,"万":1,"零":1,"半":1,"第一":1,"钱":1,"块":1,"元":1,"毛":1,"贵":1,"便宜":1,"买":1,"卖":1,"付":1,"现金":1,"银行":1,"卡":1,"吃":1,"喝":1,"水":1,"饭":1,"米饭":1,"面条":1,"菜":1,"茶":1,"咖啡":1,"啤酒":1,"好吃":1,"饿":1,"渴":1,"辣":1,"服务员":1,"菜单":1,"结账":1,"打包":1,"厕所":1,"洗手间":1,"酒店":1,"宾馆":1,"房间":1,"医院":1,"机场":1,"火车站":1,"地铁站":1,"商店":1,"超市":1,"饭馆":1,"餐厅":1,"药店":1,"去":1,"来":1,"走":1,"到":1,"坐":1,"出租车":1,"地铁":1,"公交车":1,"公共汽车":1,"火车":1,"飞机":1,"票":1,"左":1,"右":1,"前":1,"后":1,"前面":1,"后面":1,"左边":1,"右边":1,"旁边":1,"附近":1,"远":1,"近":1,"一直":1,"往":1,"停":1,"下车":1,"上车":1,"今天":1,"明天":1,"昨天":1,"现在":1,"点":1,"分钟":1,"小时":1,"早上":1,"上午":1,"中午":1,"下午":1,"晚上":1,"天":1,"月":1,"号":1,"星期":1,"说":1,"听":1,"懂":1,"知道":1,"中文":1,"汉语":1,"英语":1,"慢":1,"一点儿":1,"叫":1,"名字":1,"帮":1,"帮忙":1,"等":1,"找":1,"看":1,"给":1,"问":1,"电话":1,"手机":1,"救命":1,"警察":1,"医生":1,"药":1,"病":1,"疼":1,"危险":1,"小心":1,"人":2,"朋友":2,"家":2,"家人":2,"先生":2,"小姐":2,"女士":2,"老师":2,"学生":2,"工作":2,"中国":2,"东西":2,"衣服":2,"鞋":2,"大":2,"小":2,"多":2,"少":2,"大小":2,"颜色":2,"红":2,"白":2,"黑":2,"蓝":2,"试":2,"合适":2,"打折":2,"换":2,"退":2,"收据":2,"发票":2,"一共":2,"还有":2,"早饭":2,"午饭":2,"晚饭":2,"吃饭":2,"鸡":2,"鸡蛋":2,"鱼":2,"羊肉":2,"蔬菜":2,"水果":2,"苹果":2,"香蕉":2,"面包":2,"包子":2,"饺子":2,"汤":2,"米":2,"筷子":2,"杯子":2,"碗":2,"盘子":2,"勺子":2,"饱":2,"甜":2,"酸":2,"咸":2,"素":2,"冰":2,"热水":2,"开水":2,"果汁":2,"牛奶":2,"可乐":2,"酒":2,"推荐":2,"瓶":2,"杯":2,"住":2,"预订":2,"钥匙":2,"空调":2,"毛巾":2,"网":2,"密码":2,"无线":2,"充电":2,"充电器":2,"电":2,"坏":2,"押金":2,"护照":2,"行李":2,"箱子":2,"洗澡":2,"床":2,"楼":2,"电梯":2,"层":2,"路":2,"街":2,"路口":2,"拐":2,"转":2,"过":2,"对面":2,"里":2,"外":2,"里面":2,"外面":2,"东":2,"西":2,"南":2,"北":2,"地图":2,"开车":2,"骑":2,"自行车":2,"走路":2,"快":2,"早":2,"晚":2,"晚点":2,"车站":2,"出口":2,"入口":2,"门口":2,"线":2,"司机":2,"地址":2,"时间":2,"刻":2,"周末":2,"星期天":2,"今年":2,"明年":2,"去年":2,"以前":2,"以后":2,"刚才":2,"马上":2,"一会儿":2,"有时候":2,"经常":2,"已经":2,"还":2,"再":2,"也":2,"都":2,"只":2,"就":2,"才":2,"喜欢":2,"爱":2,"高兴":2,"累":2,"舒服":2,"冷":2,"热":2,"困":2,"忙":2,"有意思":2,"没意思":2,"好看":2,"漂亮":2,"可爱":2,"担心":2,"害怕":2,"生气":2,"开心":2,"发烧":2,"感冒":2,"头疼":2,"肚子":2,"咳嗽":2,"过敏":2,"牙":2,"眼睛":2,"身体":2,"休息":2,"看病":2,"生病":2,"受伤":2,"急":2,"认识":2,"来自":2,"学习":2,"学":2,"年":2,"岁":2,"结婚":2,"孩子":2,"爸爸":2,"妈妈":2,"哥哥":2,"姐姐":2,"弟弟":2,"妹妹":2,"丈夫":2,"妻子":2,"男朋友":2,"女朋友":2,"做":2,"觉得":2,"可能":2,"当然":2,"问题":2,"真的":2,"因为":2,"所以":2,"但是":2,"可是":2,"如果":2,"然后":2,"还是":2,"或者":2,"和":2,"跟":2,"天气":2,"下雨":2,"雨":2,"雪":2,"下雪":2,"刮风":2,"晴":2,"阴":2,"温度":2,"伞":2,"用":2,"需要":2,"告诉":2,"明白":2,"清楚":2,"写":2,"读":2,"开":2,"关":2,"拿":2,"放":2,"带":2,"送":2,"借":2,"打电话":2,"发":2,"回":2,"回来":2,"回去":2,"进":2,"出":2,"进来":2,"出去":2,"起床":2,"睡觉":2,"洗":2,"玩":2,"见":2,"见面":2,"约":2,"参观":2,"拍照":2,"照片":2,"上网":2,"打开":2,"关上":2,"准备":2,"开始":2,"结束":2,"完":2,"能不能":2,"城市":3,"公园":3,"学校":3,"大学":3,"公司":3,"办公室":3,"邮局":3,"博物馆":3,"景点":3,"电影院":3,"健身房":3,"酒吧":3,"市场":3,"门":3,"窗户":3,"桌子":3,"椅子":3,"电脑":3,"电视":3,"冰箱":3,"钟":3,"手表":3,"眼镜":3,"包":3,"钱包":3,"裤子":3,"裙子":3,"帽子":3,"外套":3,"袜子":3,"新":3,"旧":3,"高":3,"矮":3,"长":3,"短":3,"胖":3,"瘦":3,"干净":3,"脏":3,"便利店":3,"快递":3,"外卖":3,"排队":3,"免费":3,"收费":3,"营业":3,"节日":3,"春节":3,"生日":3,"礼物":3,"祝":3,"恭喜":3,"欢迎":3,"加油":3,"干杯":3};const SURVB={1:3000,2:1500,3:700};let SURV=SURV0;const setOrd=()=>{SURV=S.set.ord=='fq'?{}:SURV0};
@@ -696,7 +705,10 @@ function renderSpeed(){const fc=$('fc');clearInterval(SP?.iv);
 function spDraw(){const it=SP.it;$('fc').innerHTML=modesHTML()+`<div class="card"><span class="combo">${SP.score}</span><div class="sptime"><i id="sptime" style="width:${Math.max(0,SP.end-Date.now())/600}%"></i></div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc(it.m)}</div></div><div class="opts">${it.opts.map((o,i)=>`<button data-sp="${i}" lang="zh-CN" class="${SP.flash&&o==it.w?'ok':SP.flash&&o==SP.flash?'bad':''}"><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`}
 function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
-let practice=false;
+let practice=false,drillT=null,pendingDrill=false;
+const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]):[];
+const drillPool=ids=>[...new Set(ids.flatMap(id=>drillWords(allTexts().find(t=>t.id==id))))];
+function startDrill(){const ws=drillPool(drillT);if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;Q=shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(SP&&SP.state=='run')&&curMode()!='speed'&&dueList().length)startCards()},20000);
 function startCards(ahead){practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
@@ -706,10 +718,11 @@ const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filte
 function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
 function renderCard(){
  const fc=$('fc');const w=Q[0];
- const modes=modesHTML();
+ const modes=modesHTML()+(practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(textById(drillT[0]).title)}${drillT.length>1?` +${drillT.length-1}`:''}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'');
  if(!w){const tot=Object.keys(S.cards).length;const nx=Object.values(S.cards).map(c=>c.due).sort((a,b)=>a-b)[0];
   fc.innerHTML=modes+`<div class="card"><div class="hz" style="font-size:var(--hero)">好</div><h2>${done?`Done for now: ${done} review${done==1?'':'s'}`:tot?'No cards due':'No flashcards yet'}</h2><p class="mute">${tot?`Next card due ${nx?new Date(nx).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}.`:'Finish a text or click a word and choose Add to flashcards.'}</p><div class="row" style="justify-content:center"><a class="btn red" href="#read" style="text-decoration:none">Keep reading</a>${tot?'<button class="btn ghost" id="ahead">Practise anyway</button>':''}</div></div>`;
   $('ahead')?.addEventListener('click',()=>startCards(true));return}
+ setTimeout(()=>$('drx')?.addEventListener('click',()=>{drillT=null;startCards()}));
  const c=S.cards[w];if(!quiz)quiz=buildQuiz(w);const q=quiz;
  const ctx=c.zh?esc(c.zh).split(esc(w)).join(q.mode=='mcw'&&!shown?'<mark>＿＿</mark>':`<mark>${esc(w)}</mark>`):'';
  const canTr=shown&&c.en;
@@ -740,7 +753,7 @@ function renderCard(){
  else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
  else if(isB&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="bchk" style="width:100%">Check</button></div>`;
  else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
- fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}<span class="cnt">${Q.length} left</span>${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
+ fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${practice?'':`<span class="cnt">${Q.length} left</span>`}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
  if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
 }
 function imeDraw(){const q=quiz;if(!q||q.mode!='ime')return;
@@ -751,7 +764,7 @@ function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`)
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
 function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();speak(Q[0],.75)}
 let combo=0,comboHit=false;
-function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
+function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
 $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
   if(/^[1-9]$/.test(e.key)&&q.val){e.preventDefault();imePick(+e.key-1);return}
@@ -922,7 +935,7 @@ function route(){if(isSpeaking())stopSpeak();
  const v=(location.hash.slice(1)||'read');const ok=['read','library','cards','words'].includes(v)?v:'read';
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==ok));
- if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){startCards(pendingQ||undefined);pendingQ=null}if(ok=='words')renderWords();stats();
+ if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){if(drillT&&(pendingDrill||practice))startDrill();else{drillT=null;startCards(pendingQ||undefined)}pendingQ=null}if(ok=='words')renderWords();stats();
 }
 addEventListener('hashchange',route);
 

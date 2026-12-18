@@ -166,6 +166,38 @@ try {
     ok('milestone toast every 50 characters', !toastAtStart && /\d+ characters known!/.test(t), t);
     await ctx.close();
   }
+  // Drill: a text's cards repeat endlessly without touching their schedule; several texts can be picked.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const ws = ['学生', '医生', '爸爸', '妈妈', '朋友', '喜欢', '今天', '我们', '什么', '老师'];
+    await setState(p, "s.cards={};for(const w of a.ws)s.cards[w]={...a.c,due:Date.now()+9e8};s.set.cur='t01';s.set.mode='mix';s.set.ans='f'", { ws, c: card() });
+    await p.goto(URL0 + '#read'); await p.reload(); await p.waitForTimeout(500);
+    const before = await p.evaluate(() => localStorage.mgr1);
+    await p.click('#drl'); await p.waitForTimeout(300);
+    let seen = 0;
+    for (let i = 0; i < 12; i++) {
+      if (await p.$('#show')) await p.click('#show');
+      else if (await p.$('[data-o]:not([disabled])')) await p.click('[data-o]:not([disabled])');
+      else if (await p.$('[data-bb]:not([disabled])')) { await p.click('[data-bb]:not([disabled])'); await p.click('#bchk'); }
+      else if (await p.$('#ichk')) await p.click('#ichk');
+      await p.waitForTimeout(60);
+      const g = await p.$('[data-g]'); if (g) { await g.click(); seen++; } await p.waitForTimeout(60);
+    }
+    const still = !!(await p.$('#drx')) && !(await p.textContent('#fc')).includes('Done for now');
+    const sched = await p.evaluate(() => JSON.stringify(Object.values(JSON.parse(localStorage.mgr1).cards).map(c => c.due)));
+    ok('drill keeps going and leaves the schedule alone', seen == 12 && !!still && sched == JSON.stringify(Object.values(JSON.parse(before).cards).map(c => c.due)), seen + ' graded');
+    await p.click('#drx'); await p.waitForTimeout(200);
+    await p.goto(URL0 + '#library'); await p.waitForTimeout(300);
+    await p.click('#dsel');
+    const tiles = await p.$$('#lib .tc:not([disabled])'); await tiles[0].click(); await tiles[1].click();
+    const cnt = await p.textContent('#dcnt');
+    await p.click('#dgo'); await p.waitForTimeout(300);
+    const head = await p.textContent('#fc .mute');
+    ok('drill several texts from the library', /^2 texts/.test(cnt) && /\+1/.test(head), cnt + ' / ' + head);
+    ok('no page errors (drill)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
 } finally {
   await browser.close(); server.close();
 }
