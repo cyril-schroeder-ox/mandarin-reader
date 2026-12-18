@@ -186,7 +186,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 0;min-height:44px}.fold summary::-webkit-details-marker{display:none}
 .tleg{margin:0 0 10px;color:var(--mute);font-size:var(--s)}.tleg span{font-size:var(--m);font-weight:600;margin-left:10px}.tleg span:first-child{margin-left:0}
 .wgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.wgrid span{font:500 var(--m)/1 var(--zh);padding:8px 10px;border-radius:8px;border:1.5px solid var(--line)}.wgrid span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;align-items:start;margin:16px 0 8px}.units[hidden]{display:none}
+.tchips{display:flex;flex-direction:column;gap:6px;margin:4px 0 14px}.tchips .row{gap:6px;flex-wrap:wrap}.tchips button{border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:var(--s);min-height:0}.tchips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tchips .sub button{border-style:dashed}.tchips .sub button.on{border-style:solid}
+.units{margin:8px 0}.units details{border-top:1px solid var(--line)}.units summary{display:flex;justify-content:space-between;align-items:center;padding:12px 0;cursor:pointer;list-style:none}.units summary::-webkit-details-marker{display:none}.units h3{font-size:var(--m);margin:0}.units summary::after{content:'▾';color:var(--mute);margin-left:8px}.units details[open] summary::after{content:'▴'}.units .ugrid{margin-bottom:14px}.units summary .mute{margin-left:auto;font-size:var(--s)}.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;align-items:start}.units[hidden]{display:none}
 .un{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .un.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.un.done{opacity:.55}.un .top{display:flex;justify-content:space-between;gap:6px;font-weight:600}.un .top span{font-weight:400;color:var(--mute);font-size:var(--s)}
 .un .bar i.l{background:var(--goldl)}.un .bar{display:flex}.un .acts{display:flex;gap:6px}.un .acts button{font-size:var(--s);padding:3px 10px;border:1.5px solid var(--line);border-radius:8px}
@@ -230,8 +231,9 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
  <section class="view" id="v-library">
   <h1>Library</h1>
   <div class="medals" id="medals"></div>
-  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><select id="ltop" aria-label="Topic"></select><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
   <div class="dbar" id="dbar" hidden><span id="dcnt"></span><button class="btn ghost" id="dcan">Cancel</button><button class="btn red" id="dgo">Drill</button></div>
+  <div class="tchips" id="ltop"></div>
   <div class="box" id="genbox" hidden>
    <b>Write me a new text</b>
    
@@ -559,7 +561,9 @@ function renderLib(){
  $('nw').innerHTML=[3,5,8,12,20].map(n=>`<button data-n="${n}" class="${S.set.n==n?'on':''}">${n}</button>`).join('');
  const n=S.set.n;
  setOrd();$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ord==(S.set.ord||'sv')));const lf=S.set.lf||'all';$('lf').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f==lf));
- const lt=unitBy(S.set.lt);$('ltop').innerHTML=`<option value="">All topics</option>`+UNITS.map(u=>`<option value="${u.k}" ${lt&&lt.k==u.k?'selected':''}>${esc(u.n)}</option>`).join('');
+ const ltv=S.set.lt||'',th=ltv.startsWith('th:')?THEMES.find(t=>t[0]==ltv.slice(3)):themeOf(ltv),lu=unitBy(ltv);
+ $('ltop').innerHTML=`<div class="row"><button data-lt="" class="${!th?'on':''}">All topics</button>${THEMES.map(([n])=>`<button data-lt="th:${esc(n)}" class="${th&&th[0]==n?'on':''}">${esc(n)}</button>`).join('')}</div>`+(th?`<div class="row sub">${th[1].map(unitBy).filter(Boolean).map(u=>`<button data-lt="${u.k}" class="${lu&&lu.k==u.k?'on':''}">${esc(u.n)}</button>`).join('')}</div>`:'');
+ const lt=th&&{w:lu?lu.w:th[1].flatMap(k=>unitBy(k)?.w||[])};
  const tw=t=>{if(!lt)return 1;const ws=new Set(lt.w);let k=0;for(const [zh] of t.s)for(const w of seg(zh,t.gl))if(ws.has(w))k++;return k};
  let shownT=recommend().filter(t=>lf=='u'?!S.read[t.id]:lf=='r'?!!S.read[t.id]:true);if(lt){const sc=new Map(shownT.map(t=>[t.id,tw(t)]));shownT=shownT.filter(t=>sc.get(t.id)>=2).sort((a,b)=>sc.get(b.id)-sc.get(a.id))}const all=allTexts();$('lib').innerHTML=(shownT.length?'':'<p class="mute">No texts here yet.</p>')+shownT.map(t=>{
   let tot=0,kn=0;for(const [zh] of t.s)for(const w of seg(zh,t.gl)){const st=status(w);if(st!='p'){tot++;if(st=='known')kn++}}
@@ -567,7 +571,7 @@ function renderLib(){
   const dn=SEL&&!drillWords(t).length;return `<button class="tc${SEL&&SEL.has(t.id)?' sel':''}${dn?' off':''}" data-id="${esc(t.id)}" ${dn?'disabled':''}><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
 }
 $('ord').addEventListener('click',e=>{const o=e.target.closest('[data-ord]')?.dataset.ord;if(o){S.set.ord=o;save();renderLib()}});
-$('ltop').addEventListener('change',e=>{S.set.lt=e.target.value||null;save();renderLib()});
+$('ltop').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(!b)return;const v=b.dataset.lt;S.set.lt=v&&v==S.set.lt&&!v.startsWith('th:')?'th:'+themeOf(v)[0]:v||null;save();renderLib()});
 $('lf').addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(f){S.set.lf=f;save();renderLib()}});
 $('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n;save();renderLib()}});
 function selBar(){$('dbar').hidden=!SEL;$('dsel').hidden=!!SEL;if(!SEL)return;const n=drillPool([...SEL]).length;$('dcnt').textContent=SEL.size?`${SEL.size} text${SEL.size==1?'':'s'} · ${n} card${n==1?'':'s'}`:'Pick texts to drill';$('dgo').disabled=!n}
@@ -578,6 +582,8 @@ $('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b&&SEL)
 
 /* ---------- generate ---------- */
 const UNITS=__UNITS__;
+const THEMES=[['Essentials',['greetings','basics','questions','numbers','communicate','emergency']],['Food and shopping',['money','food','food2','shopping','colours']],['Getting around',['places','moving','transport2','hotel','home_city','countries']],['People',['people','family','body','health','feelings','talk','jobs']],['Time and weather',['time','time2','calendar','weather','nature']],['Daily life',['actions','verbs','adjectives','hobbies','home','school_work','misc','animals']]];
+const themeOf=k=>THEMES.find(t=>t[1].includes(k));
 const okNew=w=>{const e=D.get(w);return !!e&&HAN.test(w)&&status(w)=='new'&&!/^[A-ZĀÁǍÀĒÉĚÈŌÓǑÒ]/.test(e.f[0][0])};
 const uWords=u=>u.w.filter(w=>D.has(w));
 function uProg(u){const ws=uWords(u);let k=0,l=0;for(const w of ws){const st=status(w);if(st=='known')k++;else if(st=='learn')l++}return {n:ws.length,k,l,done:k+l>=ws.length}}
@@ -655,10 +661,11 @@ function toneOpts(w){const syl=String(pyOf(w)).normalize('NFC').split(/\s+/).fil
  return {ans,opts:shuf([...set])}}
 let PARTS=null;fetch('parts.json').then(r=>r.json()).then(j=>PARTS=j).catch(()=>{});
 function partChar(w){const cs=[...w].filter(c=>PARTS?.p[c]);return cs.length?cs.find(c=>!KC.has(c))||cs[Math.random()*cs.length|0]:null}
-let UNIT=null;
+let UNIT=null,DRC={};
+const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- const c=S.cards[w],n=[...w].length,sn=sentFor(w);let m=curMode();
+ const c=cardOf(w),n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
@@ -680,7 +687,7 @@ const hanLen=z=>[...z].filter(ch=>HAN.test(ch)).length;
 const unlabel=x=>{const m=x[0].match(/^[^，。！？：]{1,4}：/),n=x[1].match(/^[^:]{1,12}:\s*/);return m&&n?[x[0].slice(m[0].length),x[1].slice(n[0].length)]:x};
 function sentFor(w){
  const ok=x=>x&&x[0].includes(w)&&x[1]&&hanLen(x[0])<=22&&hanLen(x[0])>=w.length+2;
- const c=S.cards[w];if(c?.zh&&ok(unlabel([c.zh,c.en])))return unlabel([c.zh,c.en]);
+ const c=cardOf(w);if(c?.zh&&ok(unlabel([c.zh,c.en])))return unlabel([c.zh,c.en]);
  let best=null;for(const t of allTexts())for(const x0 of t.s){const x=unlabel(x0);if(ok(x)&&(!best||Math.abs(hanLen(x[0])-11)<Math.abs(hanLen(best[0])-11)))best=x}
  return best;
 }
@@ -762,11 +769,11 @@ const hfMean=w=>mean3(w).split(/;\s*/).slice(0,2).join(', ');
 const enSay=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something').replace(/\s+/g,' ').replace(/\s([,.;!?])/g,'$1').replace(/^[\s,;]+|[\s,;]+$/g,'');
 const HOW='How would you say:';
 function hfPool(){let ws=practice&&drillT?drillPool(drillT):dueList();if(!ws.length)ws=Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,30);return shuf([...ws])}
-function hfItem(w){const c=S.cards[w],sent=S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
+function hfItem(w){const c=cardOf(w),sent=S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
  const zh=sent?c.zh:w,en=sent?c.en:hfMean(w);const nz=[...zh].length,ne=en.split(/\s+/).length;
  if(dir=='e')return {w,c,sent,dir,q:[[HOW,'en'],[enSay(en),'en']],a:[[zh,'zh']],wait:Math.min(10000,1500+nz*600)};
  return {w,c,sent,dir,q:sent||!c.zh?[[zh,'zh']]:[[w,'zh'],[c.zh,'zh']],a:[[enSay(en),'en']],wait:Math.min(9000,1500+ne*350+(sent?nz*120:0))}}
-function hfNext(){if(HF.redo&&HF.it){HF.redo=false;return HF.it}if(!HF.pool.length)HF.pool=hfPool();const w=HF.pool.shift();return w&&S.cards[w]?hfItem(w):null}
+function hfNext(){if(HF.redo&&HF.it){HF.redo=false;return HF.it}const w=practice&&DG?dgNext():(HF.pool.length||(HF.pool=hfPool()),HF.pool.shift());return w&&cardOf(w)?hfItem(w):null}
 async function hfLoop(tok){const live=()=>HF&&HF.on&&tok==HF.tok;
  while(live()){const it=hfNext();if(!it){HF.on=false;hfDraw();return}HF.it=it;HF.jump=false;HF.ph='q';hfDraw();
   for(const [t,l] of it.q){if(HF.jump)break;await sayP(t,l);if(!live())return;if(!HF.jump)await nap(300)}
@@ -782,7 +789,7 @@ function renderHF(){hfStop();HF={on:false,tok:0,pool:hfPool(),it:null,ph:'q'};HF
 function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
  const bar=practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(drillName(drillT))}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'';
  const sw=`<span class="seg sm" id="ldir"><button data-ld="e" class="${dir=='e'?'on':''}">EN → 中</button><button data-ld="z" class="${dir=='z'?'on':''}">中 → EN</button></span>`;
- if(!Object.keys(S.cards).length){fc.innerHTML=modesHTML()+`<div class="card"><h2>No flashcards yet</h2></div>`;return}
+ if(!it&&!Object.keys(S.cards).length){fc.innerHTML=modesHTML()+`<div class="card"><h2>No flashcards yet</h2></div>`;return}
  let body='';
  if(it){const zhH=it.sent?`<div class="ctx" lang="zh-CN" style="color:var(--ink)">${esc(it.c.zh)}</div>${sPy(it.c.zh)}`:`<div class="hz" lang="zh-CN" style="font-size:var(--hero)">${esc(it.w)}</div><div class="py" style="font-size:var(--l)">${pyHTML(pyOf(it.w))}</div>${it.c.zh?`<div class="ctx mute" lang="zh-CN">${esc(it.c.zh).split(esc(it.w)).join(`<mark>${esc(it.w)}</mark>`)}</div>`:''}`;
   const enH=`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(it.sent?it.c.en:hfMean(it.w))}</div>`;
@@ -793,9 +800,17 @@ function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
 const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]):[];
-const drillPool=ids=>[...new Set(ids.flatMap(id=>id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}).filter(w=>S.cards[w]):drillWords(allTexts().find(t=>t.id==id))))];
+const drillPool=ids=>[...new Set(ids.flatMap(id=>id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
 const drillName=ids=>{const a=ids[0]||'';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
-function startDrill(){const ws=drillPool(drillT);if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;if(curMode()=='listen'){renderHF();return}Q=shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
+/* Unit drills: mostly words you know or are learning, with a new word every 4th card that comes back 2 and 6 cards later */
+let DG=null;
+function dgInit(ws){DG={fam:shuf(ws.filter(w=>status(w)!='new')),nw:ws.filter(w=>status(w)=='new'),soon:[],n:0,last:null}}
+function dgNext(){const g=DG;if(!g)return null;g.n++;const intro=g.nw.length&&(g.fam.length<3||g.n%4==0),due=g.soon.findIndex(x=>x.at<=g.n&&x.w!=g.last);let w;
+ if(intro){w=g.nw.shift();g.soon.push({w,at:g.n+2},{w,at:g.n+6});g.fam.push(w)}
+ else if(due>=0)w=g.soon.splice(due,1)[0].w;
+ else{const c=g.fam.filter(x=>x!=g.last);w=c.length?c[Math.random()*c.length|0]:g.fam[0]}
+ g.last=w;return w||null}
+function startDrill(){const ws=drillPool(drillT);DRC={};for(const w of ws)if(!S.cards[w]){const [zh,en]=ctxFor(w);DRC[w]={ivl:0,ease:2.5,reps:1,lapses:0,due:0,zh,en}}if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;if(drillT.every(x=>x.startsWith('u:')))dgInit(ws);else DG=null;if(curMode()=='listen'){renderHF();return}Q=DG?[dgNext(),dgNext()].filter(Boolean):shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(SP&&SP.state=='run')&&!['speed','listen'].includes(curMode())&&dueList().length)startCards()},20000);
 function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
@@ -810,7 +825,7 @@ function renderCard(){
   fc.innerHTML=modes+`<div class="card"><div class="hz" style="font-size:var(--hero)">好</div><h2>${done?`Done for now: ${done} review${done==1?'':'s'}`:tot?'No cards due':'No flashcards yet'}</h2><p class="mute">${tot?`Next card due ${nx?new Date(nx).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}.`:'Finish a text or click a word and choose Add to flashcards.'}</p><div class="row" style="justify-content:center"><a class="btn red" href="#read" style="text-decoration:none">Keep reading</a>${tot?'<button class="btn ghost" id="ahead">Practise anyway</button>':''}</div></div>`;
   $('ahead')?.addEventListener('click',()=>startCards(true));return}
  setTimeout(()=>$('drx')?.addEventListener('click',()=>{drillT=null;startCards()}));
- const c=S.cards[w];if(!quiz)quiz=buildQuiz(w);const q=quiz;
+ const c=cardOf(w);if(!quiz)quiz=buildQuiz(w);const q=quiz;
  const ctx=c.zh?esc(c.zh).split(esc(w)).join(q.mode=='mcw'&&!shown?'<mark>＿＿</mark>':`<mark>${esc(w)}</mark>`):'';
  const canTr=shown&&c.en;
  const ctxH=ctx?`<div class="ctx${canTr?' tap':''}" lang="zh-CN" ${canTr?`id="ftr" role="button" tabindex="0" title="${trOpen?'Hide':'Show'} translation"`:''}>${ctx}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
@@ -851,7 +866,7 @@ function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`)
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
 function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();speak(Q[0],.75)}
 let combo=0,comboHit=false;
-function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
+function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
 $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
   if(/^[1-9]$/.test(e.key)&&q.val){e.preventDefault();imePick(+e.key-1);return}
@@ -952,8 +967,10 @@ function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] 
 let pendingQ=null;
 function renderUnits(){const el=$('units');el.hidden=S.set.ord=='fq';const f=focusUnit();
  const b=$('ahead10');if(b)b.textContent=S.set.ord!='fq'&&f?`Add 10 from ${f.n}`:'Add the next 10 useful words';if(el.hidden)return;
- el.innerHTML=UNITS.map(u=>{const p=uProg(u),on=f&&f.k==u.k,cards=uWords(u).some(w=>S.cards[w]);
-  return `<div class="un${on?' on':''}${p.done?' done':''}" data-unit="${u.k}" role="button" tabindex="0"><div class="top">${esc(u.n)}<span>${p.k+p.l}/${p.n}</span></div><div class="bar"><i style="width:${p.k/p.n*100}%"></i><i class="l" style="width:${p.l/p.n*100}%"></i></div>${cards?`<div class="acts"><button data-ud="${u.k}">Drill</button><button data-ul="${u.k}">Hands-free</button></div>`:''}</div>`}).join('')}
+ const card=u=>{const p=uProg(u),on=f&&f.k==u.k;
+  return `<div class="un${on?' on':''}${p.done?' done':''}" data-unit="${u.k}" role="button" tabindex="0"><div class="top">${esc(u.n)}<span>${p.k+p.l}/${p.n}</span></div><div class="bar"><i style="width:${p.k/p.n*100}%"></i><i class="l" style="width:${p.l/p.n*100}%"></i></div><div class="acts"><button data-ud="${u.k}">Drill</button><button data-ul="${u.k}">Hands-free</button></div></div>`};
+ const open=new Set([...el.querySelectorAll('details[open]')].map(d=>d.dataset.th));if(!el.dataset.init&&f){open.add(themeOf(f.k)[0]);el.dataset.init=1}
+ el.innerHTML=THEMES.map(([n,ks])=>{const us=ks.map(unitBy).filter(Boolean),d=us.filter(u=>uProg(u).done).length;return `<details data-th="${esc(n)}" ${open.has(n)?'open':''}><summary><h3>${esc(n)}</h3><span class="mute">${d}/${us.length} done</span></summary><div class="ugrid">${us.map(card).join('')}</div></details>`}).join('')}
 $('units').addEventListener('click',e=>{const d=e.target.closest('[data-ud],[data-ul]');if(d){drillT=['u:'+(d.dataset.ud||d.dataset.ul)];pendingDrill=true;if(d.dataset.ul)S.set.mode='listen';else if(['speed','listen'].includes(curMode()))S.set.mode='mix';save();location.hash='#cards';return}
  const u=e.target.closest('[data-unit]');if(u){S.set.unit=u.dataset.unit;save();renderUnits()}});
 function renderWords(){renderUnits();

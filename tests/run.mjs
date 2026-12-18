@@ -265,7 +265,7 @@ try {
     await p.click('#sgo'); await p.waitForTimeout(300);
     await p.goto(URL0 + '#words'); await p.waitForTimeout(400);
     const n = await p.$$eval('#units .un', x => x.length);
-    await p.click('[data-unit="food"]'); await p.waitForTimeout(100);
+    await p.click('details[data-th="Food and shopping"] summary'); await p.click('[data-unit="food"]'); await p.waitForTimeout(100);
     const label = await p.textContent('#ahead10');
     await p.click('#ahead10'); await p.waitForTimeout(300);
     const food = '吃 喝 水 饭 米饭 面条 菜 茶 咖啡 啤酒 好吃 饿 渴 辣 不辣 服务员 菜单 买单 结账 打包'.split(' ');
@@ -275,6 +275,52 @@ try {
     const head = await p.textContent('#fc .mute');
     ok('drill a unit', /Eating out/.test(head), head);
     ok('no page errors (units)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // Any unit can be drilled, even with no flashcards; the Library filters by theme and unit chips.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={};s.set.mode='mix';s.set.ans='f'");
+    await p.goto(URL0 + '#words'); await p.reload(); await p.waitForTimeout(500);
+    await p.click('details[data-th="Daily life"] summary'); await p.click('[data-ud="animals"]'); await p.waitForTimeout(300);
+    let graded = 0;
+    for (let i = 0; i < 6; i++) {
+      if (await p.$('#show')) await p.click('#show');
+      else if (await p.$('[data-o]:not([disabled])')) await p.click('[data-o]:not([disabled])');
+      else if (await p.$('[data-bb]:not([disabled])')) { await p.click('[data-bb]:not([disabled])'); await p.click('#bchk'); }
+      else if (await p.$('#ichk')) await p.click('#ichk');
+      await p.waitForTimeout(60);
+      const g = await p.$('[data-g]'); if (g) { await g.click(); graded++; } await p.waitForTimeout(60);
+    }
+    const head = await p.textContent('#fc .mute');
+    ok('drill a unit with no flashcards, leaving cards untouched', /Animals/.test(head) && graded == 6 && (await cards(p)) == '', head + ', ' + graded + ' graded');
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(300);
+    if (!(await p.isVisible('[data-ul="family"]'))) await p.click('details[data-th="People"] summary'); await p.click('[data-ul="family"]'); await p.waitForTimeout(400);
+    { const t = await p.textContent('#fc'); ok('hands-free a unit with no flashcards', /Family/.test(t) && !!(await p.$('#hfc')), t.slice(0, 120)); }
+    await p.goto(URL0 + '#library'); await p.waitForTimeout(300);
+    const all = await p.$$eval('#lib .tc', x => x.length);
+    await p.click('[data-lt="th:Food and shopping"]'); await p.waitForTimeout(200);
+    const th = await p.$$eval('#lib .tc', x => x.length);
+    await p.click('[data-lt="food"]'); await p.waitForTimeout(200);
+    const un = await p.$$eval('#lib .tc', x => x.length);
+    ok('library theme and unit chips filter texts', all > th && th >= un && un > 0, `${all} → ${th} → ${un}`);
+    ok('no page errors (unit drill)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // Unit rhythm: in a fresh unit, new words arrive gradually and repeat, instead of a new word every card.
+  {
+    const { ctx, p } = await device();
+    await p.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 20); }; });
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={};s.set.mode='listen';s.set.ld='z';s.set.pyu='w'");
+    await p.goto(URL0 + '#words'); await p.reload(); await p.waitForTimeout(500);
+    await p.click('details[data-th="Daily life"] summary'); await p.click('[data-ul="animals"]'); await p.waitForTimeout(300);
+    const seen = [];
+    for (let i = 0; i < 12; i++) { seen.push(await p.$eval('#hfc .hz', e => e.textContent).catch(() => '?')); await p.click('#hfn'); await p.waitForTimeout(40); await p.click('#hfn'); await p.waitForTimeout(40); }
+    const distinct = new Set(seen).size;
+    ok('unit rhythm repeats new words before adding more', distinct >= 4 && distinct <= 7, seen.join(' '));
+    ok('no page errors (rhythm)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
 } finally {
