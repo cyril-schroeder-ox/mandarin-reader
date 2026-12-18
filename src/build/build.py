@@ -31,6 +31,20 @@ html = src.replace('__TEXTS__', texts)
 surv = json.dumps(json.load(open(os.path.join(SRC, 'data', 'survival.json'), encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
 assert html.count('__SURV__') == 1
 html = html.replace('__SURV__', surv)
+# Topic units, in learning order, from the situation groups in survival.txt
+UNIT_NAMES = {'greetings': 'Greetings', 'basics': 'Basics', 'questions': 'Questions', 'numbers': 'Numbers', 'money': 'Money',
+              'food': 'Eating out', 'places': 'Places', 'moving': 'Getting around', 'time': 'Time', 'communicate': 'Communicating',
+              'emergency': 'Emergencies', 'people': 'People', 'shopping': 'Shopping', 'food2': 'Food and drink', 'hotel': 'Hotel',
+              'transport2': 'Directions', 'time2': 'When and how often', 'feelings': 'Feelings', 'health': 'Health', 'talk': 'Small talk',
+              'weather': 'Weather', 'actions': 'Everyday verbs', 'home_city': 'Around town', 'misc': 'Out and about'}
+units = []
+for ln in open(os.path.join(SRC, 'data', 'survival.txt'), encoding='utf-8'):
+    m = re.match(r'^(\d) (\w+): (.*)$', ln.strip())
+    if m:
+        units.append({'k': m.group(2), 'n': UNIT_NAMES.get(m.group(2), m.group(2).replace('_', ' ').capitalize()), 't': int(m.group(1)),
+                      'w': list(dict.fromkeys(m.group(3).split()))})
+assert html.count('__UNITS__') == 1
+html = html.replace('__UNITS__', json.dumps(units, ensure_ascii=False, separators=(',', ':')))
 
 # ---- Claude artifact version
 wr(os.path.join(DIST, 'index.html'), html)

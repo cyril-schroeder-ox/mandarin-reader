@@ -259,6 +259,24 @@ try {
     ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Topic units: pick a unit, "Add 10" takes its words, then drill the unit.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(400);
+    const n = await p.$$eval('#units .un', x => x.length);
+    await p.click('[data-unit="food"]'); await p.waitForTimeout(100);
+    const label = await p.textContent('#ahead10');
+    await p.click('#ahead10'); await p.waitForTimeout(300);
+    const food = '吃 喝 水 饭 米饭 面条 菜 茶 咖啡 啤酒 好吃 饿 渴 辣 不辣 服务员 菜单 买单 结账 打包'.split(' ');
+    const added = await cards(p);
+    ok('units list and Add 10 from the picked unit', n > 20 && label == 'Add 10 from Eating out' && added.split(',').every(w => food.includes(w)) && added.split(',').length >= 5, n + ' units, ' + label + ': ' + added);
+    await p.click('[data-ud="food"]'); await p.waitForTimeout(300);
+    const head = await p.textContent('#fc .mute');
+    ok('drill a unit', /Eating out/.test(head), head);
+    ok('no page errors (units)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
 } finally {
   await browser.close(); server.close();
 }

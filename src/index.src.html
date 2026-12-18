@@ -186,6 +186,10 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 0;min-height:44px}.fold summary::-webkit-details-marker{display:none}
 .tleg{margin:0 0 10px;color:var(--mute);font-size:var(--s)}.tleg span{font-size:var(--m);font-weight:600;margin-left:10px}.tleg span:first-child{margin-left:0}
 .wgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.wgrid span{font:500 var(--m)/1 var(--zh);padding:8px 10px;border-radius:8px;border:1.5px solid var(--line)}.wgrid span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;align-items:start;margin:16px 0 8px}.units[hidden]{display:none}
+.un{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.un.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.un.done{opacity:.55}.un .top{display:flex;justify-content:space-between;gap:6px;font-weight:600}.un .top span{font-weight:400;color:var(--mute);font-size:var(--s)}
+.un .bar i.l{background:var(--goldl)}.un .bar{display:flex}.un .acts{display:flex;gap:6px}.un .acts button{font-size:var(--s);padding:3px 10px;border:1.5px solid var(--line);border-radius:8px}
 .lvh{display:flex;align-items:center;gap:12px;margin:18px 0 0}.lvh .bar{flex:1;max-width:240px}
 .fold summary h2{margin:0}.fold summary span{font-size:var(--l)}.fold+.fold{margin-top:0}.fold summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
 .fold[open] summary::after{transform:rotate(-135deg)}.fold[open]{padding-bottom:16px}
@@ -246,6 +250,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <h2>Learn ahead</h2>
   <div class="row"><input type="text" id="sq" placeholder="Search by character, pinyin or English" style="flex:1;min-width:220px"><button class="btn ghost" id="ahead10">Add the next 10 useful words</button><button class="btn ghost" id="undo10" hidden>Undo</button></div>
   <div class="scroll"><table id="sres"></table></div>
+  <div class="units" id="units"></div>
   <details class="fold"><summary><h2>Flashcard words</h2><span class="mute" id="fcn"></span></summary>
   <p class="tleg" id="tleg"><span class="t1">ā</span> 1st <span class="t2">á</span> 2nd <span class="t3">ǎ</span> 3rd <span class="t4">à</span> 4th <span class="t5">a</span> neutral</p>
   <div class="scroll"><table id="ctab"></table></div></details>
@@ -540,7 +545,8 @@ $('fok').addEventListener('click',()=>{
 /* ---------- library ---------- */
 function recommend(){setOrd();
  const n=S.set.n;
- return allTexts().map(t=>{const nw=newWords(t);return {t,k:nw.length,sv:nw.reduce((a,w)=>a+(SURV[w]?4-SURV[w]:0),0)}}).sort((a,b)=>{
+ const fu=S.set.ord!='fq'&&focusUnit(),fw=new Set(fu?fu.w:[]);
+ return allTexts().map(t=>{const nw=newWords(t);return {t,k:nw.length,sv:nw.reduce((a,w)=>a+(fw.has(w)?3:0)+(SURV[w]?4-SURV[w]:0),0)}}).sort((a,b)=>{
   const ra=S.read[a.t.id]?1:0,rb=S.read[b.t.id]?1:0;if(ra!=rb)return ra-rb;
   const fa=a.k==0?99:Math.abs(a.k-n)+(a.k>n?1:0)-Math.min(a.sv,9)/4,fb=b.k==0?99:Math.abs(b.k-n)+(b.k>n?1:0)-Math.min(b.sv,9)/4;return fa-fb}).map(x=>x.t);
 }
@@ -568,9 +574,20 @@ $('dgo').addEventListener('click',()=>{drillT=[...SEL];SEL=null;selBar();pending
 $('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b&&SEL){const id=b.dataset.id;SEL.has(id)?SEL.delete(id):SEL.add(id);b.classList.toggle('sel',SEL.has(id));selBar();return}if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
 
 /* ---------- generate ---------- */
+const UNITS=__UNITS__;
+const okNew=w=>{const e=D.get(w);return !!e&&HAN.test(w)&&status(w)=='new'&&!/^[A-ZĀÁǍÀĒÉĚÈŌÓǑÒ]/.test(e.f[0][0])};
+const uWords=u=>u.w.filter(w=>D.has(w));
+function uProg(u){const ws=uWords(u);let k=0,l=0;for(const w of ws){const st=status(w);if(st=='known')k++;else if(st=='learn')l++}return {n:ws.length,k,l,done:k+l>=ws.length}}
+const unitBy=k=>UNITS.find(u=>u.k==k);
+function focusUnit(){const f=unitBy(S.set.unit);if(f&&!uProg(f).done)return f;return UNITS.find(u=>!uProg(u).done)||null}
+function unitCheck(){if(!ready||!S?.setup||!S.g)return;const first=!S.g.ud;S.g.ud=S.g.ud||{};for(const u of UNITS)if(!S.g.ud[u.k]&&uProg(u).done){S.g.ud[u.k]=1;if(S.set.unit==u.k)S.set.unit=null;if(!first)toast(`Unit complete: ${u.n}!`)}}
 const SURV0=__SURV__;const SURVB={1:3000,2:1500,3:700};let SURV=SURV0;const setOrd=()=>{SURV=S.set.ord=='fq'?{}:SURV0};
 function targets(n){
  setOrd();const out=[];
+ if(S.set.ord!='fq'){const f=focusUnit(),order=f?[f,...UNITS.filter(u=>u!=f)]:[];for(const u of order)for(const w of uWords(u))if(out.length<n&&okNew(w)&&!out.includes(w))out.push(w);
+  if(out.length>=n)return out;const more=targets0(n*2).filter(w=>!out.includes(w));return out.concat(more).slice(0,n)}
+ return targets0(n)}
+function targets0(n){const out=[];
  for(let i=0;i<WORDS.length&&(out.length<n*6||i<4000);i++){const w=WORDS[i],e=D.get(w);
   if(status(w)!='new'||!HAN.test(w)||/^[A-ZĀÁǍÀĒÉĚÈŌÓǑÒ]/.test(e.f[0][0]))continue;
   const unk=[...w].filter(c=>!KC.has(c)).length;out.push({w,s:i+600*unk-(SURVB[SURV[w]]||0)})}
@@ -760,7 +777,7 @@ async function hfReplay(){if(!HF||!HF.it)return;auUnlock();const it=HF.it;if(HF.
 function hfAdvance(){if(!HF)return;auUnlock();if(HF.on)hfPoke();else{if(HF.ph=='q'){HF.ph='a';hfDraw()}else{HF.it=null;HF.redo=false;hfPlay()}}}
 function renderHF(){hfStop();HF={on:false,tok:0,pool:hfPool(),it:null,ph:'q'};HF.it=hfNext();HF.redo=!!HF.it;hfDraw();auLoad().then(async i=>{if(!i)return;if(AU.state!='dl')AU.state=(await auHave())?'ok':'';auUI()})}
 function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
- const bar=practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(textById(drillT[0]).title)}${drillT.length>1?` +${drillT.length-1}`:''}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'';
+ const bar=practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(drillName(drillT))}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'';
  const sw=`<span class="seg sm" id="ldir"><button data-ld="e" class="${dir=='e'?'on':''}">EN → 中</button><button data-ld="z" class="${dir=='z'?'on':''}">中 → EN</button></span>`;
  if(!Object.keys(S.cards).length){fc.innerHTML=modesHTML()+`<div class="card"><h2>No flashcards yet</h2></div>`;return}
  let body='';
@@ -773,7 +790,8 @@ function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
 const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]):[];
-const drillPool=ids=>[...new Set(ids.flatMap(id=>drillWords(allTexts().find(t=>t.id==id))))];
+const drillPool=ids=>[...new Set(ids.flatMap(id=>id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}).filter(w=>S.cards[w]):drillWords(allTexts().find(t=>t.id==id))))];
+const drillName=ids=>{const a=ids[0]||'';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
 function startDrill(){const ws=drillPool(drillT);if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;if(curMode()=='listen'){renderHF();return}Q=shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(SP&&SP.state=='run')&&!['speed','listen'].includes(curMode())&&dueList().length)startCards()},20000);
@@ -784,7 +802,7 @@ const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filte
 function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
 function renderCard(){
  const fc=$('fc');const w=Q[0];
- const modes=modesHTML()+(practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(textById(drillT[0]).title)}${drillT.length>1?` +${drillT.length-1}`:''}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'');
+ const modes=modesHTML()+(practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(drillName(drillT))}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'');
  if(!w){const tot=Object.keys(S.cards).length;const nx=Object.values(S.cards).map(c=>c.due).sort((a,b)=>a-b)[0];
   fc.innerHTML=modes+`<div class="card"><div class="hz" style="font-size:var(--hero)">好</div><h2>${done?`Done for now: ${done} review${done==1?'':'s'}`:tot?'No cards due':'No flashcards yet'}</h2><p class="mute">${tot?`Next card due ${nx?new Date(nx).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}.`:'Finish a text or click a word and choose Add to flashcards.'}</p><div class="row" style="justify-content:center"><a class="btn red" href="#read" style="text-decoration:none">Keep reading</a>${tot?'<button class="btn ghost" id="ahead">Practise anyway</button>':''}</div></div>`;
   $('ahead')?.addEventListener('click',()=>startCards(true));return}
@@ -929,7 +947,13 @@ function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] 
   <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`;
  $('redo')?.addEventListener('click',()=>{pendingQ=bad;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'})}
 let pendingQ=null;
-function renderWords(){
+function renderUnits(){const el=$('units');el.hidden=S.set.ord=='fq';const f=focusUnit();
+ const b=$('ahead10');if(b)b.textContent=S.set.ord!='fq'&&f?`Add 10 from ${f.n}`:'Add the next 10 useful words';if(el.hidden)return;
+ el.innerHTML=UNITS.map(u=>{const p=uProg(u),on=f&&f.k==u.k,cards=on&&uWords(u).some(w=>S.cards[w]);
+  return `<div class="un${on?' on':''}${p.done?' done':''}" data-unit="${u.k}" role="button" tabindex="0"><div class="top">${esc(u.n)}<span>${p.k+p.l}/${p.n}</span></div><div class="bar"><i style="width:${p.k/p.n*100}%"></i><i class="l" style="width:${p.l/p.n*100}%"></i></div>${cards?`<div class="acts"><button data-ud="${u.k}">Drill</button><button data-ul="${u.k}">Hands-free</button></div>`:''}</div>`}).join('')}
+$('units').addEventListener('click',e=>{const d=e.target.closest('[data-ud],[data-ul]');if(d){drillT=['u:'+(d.dataset.ud||d.dataset.ul)];pendingDrill=true;if(d.dataset.ul)S.set.mode='listen';else if(['speed','listen'].includes(curMode()))S.set.mode='mix';save();location.hash='#cards';return}
+ const u=e.target.closest('[data-unit]');if(u){S.set.unit=u.dataset.unit;save();renderUnits()}});
+function renderWords(){renderUnits();
  const cards=Object.entries(S.cards);const mature=cards.filter(([,c])=>c.ivl>=21).length;
  const known=WORDS.filter(w=>status(w)=='known').length;
  $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${cards.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueCount()}</b>cards due now</div>`;
@@ -977,7 +1001,7 @@ function renderSearch(){const r=search($('sq').value);
 let sT=null;$('sq').addEventListener('input',()=>{clearTimeout(sT);sT=setTimeout(renderSearch,200)});
 $('sres').addEventListener('click',e=>{const w=e.target.closest('[data-add]')?.dataset.add;if(w){const [zh,en]=ctxFor(w);addCard(w,zh,en);renderSearch();renderWords()}});
 let lastBatch=[];
-$('ahead10').addEventListener('click',()=>{const tg=targets(10);tg.forEach(w=>{const [zh,en]=ctxFor(w);addCard(w,zh,en)});lastBatch=tg;$('undo10').hidden=false;$('undo10').textContent=`Undo: remove ${tg.join(' ')}`;toast(`Added ${tg.length} words`);renderSearch();renderWords()});
+$('ahead10').addEventListener('click',()=>{const tg=targets(10);tg.forEach(w=>{const [zh,en]=ctxFor(w);addCard(w,zh,en)});unitCheck();renderUnits();lastBatch=tg;$('undo10').hidden=false;$('undo10').textContent=`Undo: remove ${tg.join(' ')}`;toast(`Added ${tg.length} words`);renderSearch();renderWords()});
 $('undo10').addEventListener('click',()=>{lastBatch.forEach(w=>{if(S.cards[w])delCard(w)});toast(`Removed ${lastBatch.length} words`);lastBatch=[];$('undo10').hidden=true;renderSearch();renderWords()});
 $('ctab').addEventListener('click',e=>{const w=e.target.closest('[data-del]')?.dataset.del;if(w){delCard(w);renderWords()}});
 $('cpy').addEventListener('click',async()=>{saveLocal();try{await navigator.clipboard.writeText(JSON.stringify(S));$('cpy').textContent='Copied'}catch(e){$('bk').style.display='block';$('bk').value=JSON.stringify(S);$('bk').select()}setTimeout(()=>$('cpy').textContent='Copy backup',2000)});
@@ -995,7 +1019,7 @@ $('sa').addEventListener('click',()=>{SK=new Set(CORDER.slice(0,Math.max(0,+$('s
 $('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);S.setup=true;save();$('setup').classList.remove('on');pushAll();if(SA)setTimeout(gsync,300);route()});
 
 /* ---------- routing ---------- */
-function stats(){
+function stats(){unitCheck();
  if(!ready)return;renderQuest();const due=dueCount();
  const nk=WORDS.filter(w=>status(w)=='known').length;msCheck(nk);
  $('stats').innerHTML=`<div><b>${streak()}</b>day streak</div><div><b>${newToday()}</b>new words today</div><div><b>${nk}</b>words known</div>`;
