@@ -46,12 +46,13 @@ h2{font-size:var(--l);margin:0 0 12px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{padding:8px 13px;min-height:42px}
+.seg button:disabled{opacity:.3}
 .seg button.on{background:var(--ink);color:var(--bg)}
 .tool{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);margin:18px 0 26px;font-size:var(--m);color:var(--mute)}
 .reading{display:block}
 .nwrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-10px 0 22px;font-size:var(--m)}.nwrow .newlist button{font-size:var(--l);padding:2px 10px}.nwrow .newlist{margin:0}.nwrow b{color:var(--ink)}
 @media(max-width:900px){.reading{grid-template-columns:minmax(0,1fr)}}
-#txt{font:500 var(--l)/2.2 var(--zh);letter-spacing:.02em}
+#txt{font:500 calc(var(--l)*var(--fs,1))/2.2 var(--zh);letter-spacing:.02em}
 #txt.tr .sen{display:block;margin-bottom:18px}
 .sen .en{display:none}
 #txt.tr .sen .en{display:block;font:var(--m)/1.5 system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;color:var(--mute);letter-spacing:0}
@@ -136,7 +137,7 @@ nav{grid-column:1/-1;gap:0}nav a{flex:1 1 auto;text-align:center;padding:10px 6p
 main{padding:18px 14px 64px}
 .tool{gap:10px;margin:14px 0 20px;padding:12px 0;font-size:15px}
 .tool>span:first-child{display:none}#pym{flex:1 1 100%}#pym button{flex:1;padding:8px 6px;min-height:40px}
-#fnt{order:1;flex:1 1 0;min-height:40px;padding-top:6px;padding-bottom:6px}#clz{order:3;min-height:40px;padding:6px 14px}#lsn{order:2;min-height:40px;padding:6px 14px}.tool label{order:3}
+#fnt{order:1;flex:1 1 0;min-height:40px;padding-top:6px;padding-bottom:6px}#fsz{order:5;margin-left:auto}#fsz button{min-height:40px;padding:6px 16px}#clz{order:4;min-height:40px;padding:6px 14px}#lsn{order:2;min-height:40px;padding:6px 14px}.tool label{order:3}
 #txt{line-height:2.5}.nwrow{margin:-6px 0 18px}.nwrow .newlist button{font-size:var(--m)}
 .tnum #tno{width:58px}#fin{flex:1 1 100%}#prv,#nxt{flex:1}
 .tc{min-height:0;padding:14px}.kpis{gap:12px;margin:14px 0 20px}.kpis b{font-size:var(--l)}h1{font-size:clamp(28px,8vw,40px)}}
@@ -202,7 +203,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
      <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button>
+     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -375,7 +376,7 @@ const SPK='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.
 /* ---------- reader ---------- */
 let cur=null,hist=[],hp=-1;
 function renderRead(){
- applyFont();
+ applyFont();applyFs();
  cur=textById(S.set.cur);
  if(hist[hp]!==cur.id){hist=hist.slice(0,hp+1);hist.push(cur.id);hp=hist.length-1}$('prv').disabled=hp<=0;{const a=allTexts();$('tno').value=a.findIndex(t=>t.id==cur.id)+1;$('tno').max=a.length;$('tof').textContent='of '+a.length}
  $('rt').textContent=cur.title;$('rt').lang='zh-CN';$('ren').textContent=cur.en+(cur.gen?' · written for you':'');
@@ -473,6 +474,8 @@ const FONTS={song:['Noto Serif SC'],hei:['Noto Sans SC'],kai:['LXGW WenKai','htt
 function applyFont(){const k=FONTS[S.set.font]?S.set.font:'song',[f,u]=FONTS[k];
  if(u&&!document.querySelector(`link[data-f="${k}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=u;l.dataset.f=k;document.head.appendChild(l)}
  document.documentElement.style.setProperty('--zh',`"${f}","Noto Serif SC",serif`);$('fnt').value=k}
+const FS=[.85,1,1.15,1.3,1.5,1.75,2];function applyFs(){const v=FS.includes(S.set.fs)?S.set.fs:1;document.documentElement.style.setProperty('--fs',v);$('fsz').children[0].disabled=v==FS[0];$('fsz').children[1].disabled=v==FS[FS.length-1]}
+$('fsz').addEventListener('click',e=>{const d=+e.target.closest('[data-d]')?.dataset.d;if(!d)return;const i=Math.max(0,FS.indexOf(S.set.fs));S.set.fs=FS[Math.min(FS.length-1,Math.max(0,(FS.includes(S.set.fs)?i:1)+d))];save();applyFs()});
 $('fnt').addEventListener('change',e=>{S.set.font=e.target.value;save();applyFont()});
 applyFont();
 let CZ=null;
