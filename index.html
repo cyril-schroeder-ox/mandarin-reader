@@ -227,7 +227,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
  <section class="view" id="v-library">
   <h1>Library</h1>
   <div class="medals" id="medals"></div>
-  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-o="sv">Survival</button><button data-o="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span></div>
   <div class="box" id="genbox" hidden>
    <b>Write me a new text</b>
    
@@ -549,13 +549,13 @@ function renderLib(){
  {const m=texMedal();$('medals').innerHTML=MEDALS.map(([k,l])=>`<span class="md md${l[0]}${m.n>=k?' on':''}" title="${k} texts">${l}</span>`).join('')+`<span class="mute">${m.n} text${m.n==1?'':'s'} read${m.next?` · ${m.next[0]-m.n} to ${m.next[1]}`:''}</span>`}
  $('nw').innerHTML=[3,5,8,12,20].map(n=>`<button data-n="${n}" class="${S.set.n==n?'on':''}">${n}</button>`).join('');
  const n=S.set.n;
- setOrd();$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o==(S.set.ord||'sv')));const lf=S.set.lf||'all';$('lf').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f==lf));
+ setOrd();$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ord==(S.set.ord||'sv')));const lf=S.set.lf||'all';$('lf').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f==lf));
  const all=allTexts(),shownT=recommend().filter(t=>lf=='u'?!S.read[t.id]:lf=='r'?!!S.read[t.id]:true);$('lib').innerHTML=(shownT.length?'':'<p class="mute">No texts here yet.</p>')+shownT.map(t=>{
   let tot=0,kn=0;for(const [zh] of t.s)for(const w of seg(zh,t.gl)){const st=status(w);if(st!='p'){tot++;if(st=='known')kn++}}
   const k=newWords(t).length,fit=k>0&&k<=n+2&&k>=Math.max(1,n-3)&&!S.read[t.id];const pct=tot?Math.round(kn/tot*100):0;
   return `<button class="tc" data-id="${esc(t.id)}"><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
 }
-$('ord').addEventListener('click',e=>{const o=e.target.closest('[data-o]')?.dataset.o;if(o){S.set.ord=o;save();renderLib()}});
+$('ord').addEventListener('click',e=>{const o=e.target.closest('[data-ord]')?.dataset.ord;if(o){S.set.ord=o;save();renderLib()}});
 $('lf').addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(f){S.set.lf=f;save();renderLib()}});
 $('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n;save();renderLib()}});
 $('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
@@ -697,6 +697,8 @@ function spDraw(){const it=SP.it;$('fc').innerHTML=modesHTML()+`<div class="card
 function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false;
+const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
+setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(SP&&SP.state=='run')&&curMode()!='speed'&&dueList().length)startCards()},20000);
 function startCards(ahead){practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
 let trOpen=false;
 const mean3=w=>meanOf(w).split(/;\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,3).join('; ');
@@ -749,7 +751,7 @@ function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`)
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
 function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();speak(Q[0],.75)}
 let combo=0,comboHit=false;
-function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(g==1)Q.push(w);else done++;shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
+function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
 $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
   if(/^[1-9]$/.test(e.key)&&q.val){e.preventDefault();imePick(+e.key-1);return}
@@ -844,7 +846,7 @@ let pendingQ=null;
 function renderWords(){
  const cards=Object.entries(S.cards);const mature=cards.filter(([,c])=>c.ivl>=21).length;
  const known=WORDS.filter(w=>status(w)=='known').length;
- $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${cards.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueList().length}</b>cards due now</div>`;
+ $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${cards.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueCount()}</b>cards due now</div>`;
  renderRecap();
  $('kcn').textContent=`${KC.size}`;$('kwn').textContent=`${known}`;$('tleg').hidden=!cards.length;
  const wg={},wt={};for(const w of WORDS){const l=D.get(w)?.lv;if(!l)continue;const k=l>=7?7:l;wt[k]=(wt[k]||0)+1;if(status(w)=='known')(wg[k]=wg[k]||[]).push(w)}
@@ -908,7 +910,7 @@ $('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);
 
 /* ---------- routing ---------- */
 function stats(){
- if(!ready)return;renderQuest();const due=dueList().length;
+ if(!ready)return;renderQuest();const due=dueCount();
  const nk=WORDS.filter(w=>status(w)=='known').length;msCheck(nk);
  $('stats').innerHTML=`<div><b>${streak()}</b>day streak</div><div><b>${newToday()}</b>new words today</div><div><b>${nk}</b>words known</div>`;
  trayUpdate(due);
