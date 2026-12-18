@@ -1,4 +1,4 @@
-const V='r-14f1ace02c',F='fonts-1';
+const V='r-5e0b87e69b',F='fonts-1';
 const CORE=['./','index.html','words.json','chars.json','parts.json','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=V&&k!=F).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
