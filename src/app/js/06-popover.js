@@ -1,0 +1,101 @@
+/* ---------- popover ---------- */
+const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
+function popHTML(w,sen){
+ const e=D.get(w),gl=cur?.gl;const st=status(w);
+ const forms=e?e.f:(gl&&gl[w]?[gl[w]]:[[pyOf(w),meanOf(w)]]);
+ const chars=[...w].filter(c=>HAN.test(c));
+ const card=S.cards[w];
+ return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
+ <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${esc(f[1])}</div>`).join('')}</div>
+ ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
+ ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
+ <div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>
+ ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
+}
+let ptr=null;addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('keydown',()=>{ptr=null},{passive:true});
+function showPop(el,pin){
+ clearTimeout(hideT);
+ const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
+ const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
+ pop.innerHTML=popHTML(w,popSen);pop.classList.add('on');pinned=pin;
+ if(innerWidth>600){const rs=[...el.getClientRects()],r=(ptr&&rs.find(x=>ptr.x>=x.left-2&&ptr.x<=x.right+2&&ptr.y>=x.top-4&&ptr.y<=x.bottom+4))||rs[0]||el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
+  let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
+  let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
+}
+let popSen=null;
+function hidePop(){pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
+const fine=matchMedia('(hover:hover) and (pointer:fine)');
+document.addEventListener('pointerover',e=>{
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w');
+ if(el){clearTimeout(hideT);clearTimeout(showT);showT=setTimeout(()=>showPop(el,false),pop.classList.contains('on')?90:250)}
+});
+document.addEventListener('pointerout',e=>{
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #pop');
+ if(el&&!el.contains(e.relatedTarget)&&!e.relatedTarget?.closest?.('#pop')){clearTimeout(showT);hideT=setTimeout(hidePop,110)}
+});
+pop.addEventListener('pointerenter',()=>clearTimeout(hideT));
+document.addEventListener('click',e=>{
+ const w=e.target.closest('#txt .w, #rt .w');
+ if(w){if(pinned&&popEl==w){hidePop();return}showPop(w,true);return}
+ const nl=e.target.closest('#nl button');
+ if(nl){const el=[...document.querySelectorAll('#txt .w')].find(x=>x.dataset.w==nl.dataset.w);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>showPop(el,true),250)}return}
+ if(!e.target.closest('#pop')&&pop.classList.contains('on'))hidePop();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key=='Escape'){hidePop();$('hi').classList.remove('on');if(isSpeaking())stopSpeak()}
+ if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w'))showPop(e.target,true);
+ if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
+});
+pop.addEventListener('click',async e=>{
+ const s=e.target.closest('[data-say]');if(s){speak(s.dataset.say,.7);return}
+ const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;const w=popW;
+ const sen=popSen!=null?cur.s[popSen]:null;
+ if(a=='card'){addCard(w,sen?.[0],sen?.[1])}
+ if(a=='uncard'){delCard(w)}
+ if(a=='know'){if(S.cards[w]){S.cards[w].ivl=Math.max(21,S.cards[w].ivl);S.cards[w].due=Date.now()+21*DAY;pushCard(w)}else{KW.add(w);kStamp(w,1);if(w.length==1){KC.add(w);lvCheck()}}save()}
+ if(a=='unknow'){KW.delete(w);kStamp(w,0);if(w.length==1)KC.delete(w);save()}
+ if(a=='ssay'){speak(sen[0]);return}
+ if(a=='str'){$('sout').textContent=sen[1];return}
+ if(a=='sx'){explain(sen[0]);return}
+ const el=popEl;const idx=el?[...document.querySelectorAll('#txt .w')].indexOf(el):-1;
+ renderRead();const n=document.querySelectorAll('#txt .w')[idx];if(n)showPop(n,true);else hidePop();
+});
+async function explain(zh){
+ const o=$('sout');o.textContent='Thinking…';
+ const known=[...KW].slice(0,0);
+ try{const r=await sample(`You are a patient Mandarin tutor. A beginner (knows about ${KC.size} characters) is reading this sentence:\n${zh}\nExplain it briefly: first a natural English translation, then go through it word by word (word, pinyin, meaning in this context), then name any grammar pattern in one or two sentences. Plain text only, no Markdown, under 150 words.`,{modelTier:'quick',onText:({text})=>{o.textContent=text}});o.textContent=r.text}
+ catch(err){o.textContent=err?.code=='rate_limited'?'Too many requests right now. Try again in a minute.':'Explanations are not available here.'}
+}
+
+$('pym').addEventListener('click',e=>{const m=e.target.dataset.m;if(m){S.set.py=m;save();renderRead()}});
+$('trc').addEventListener('change',e=>{S.set.tr=e.target.checked;save();renderRead()});
+const FONTS={song:['Noto Serif SC'],hei:['Noto Sans SC'],kai:['LXGW WenKai','https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css'],xing:['Zhi Mang Xing','https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap'],cao:['Liu Jian Mao Cao','https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&display=swap']};
+function applyFont(){const k=FONTS[S.set.font]?S.set.font:'song',[f,u]=FONTS[k];
+ if(u&&!document.querySelector(`link[data-f="${k}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=u;l.dataset.f=k;document.head.appendChild(l)}
+ document.documentElement.style.setProperty('--zh',`"${f}","Noto Serif SC",serif`);$('fnt').value=k}
+const FS=[.85,1,1.15,1.3,1.5,1.75,2];function applyFs(){const v=FS.includes(S.set.fs)?S.set.fs:1;document.documentElement.style.setProperty('--fs',v);$('fsz').children[0].disabled=v==FS[0];$('fsz').children[1].disabled=v==FS[FS.length-1]}
+$('fsz').addEventListener('click',e=>{const d=+e.target.closest('[data-d]')?.dataset.d;if(!d)return;const i=Math.max(0,FS.indexOf(S.set.fs));S.set.fs=FS[Math.min(FS.length-1,Math.max(0,(FS.includes(S.set.fs)?i:1)+d))];save();applyFs()});
+$('fnt').addEventListener('change',e=>{S.set.font=e.target.value;save();applyFont()});
+applyFont();
+let CZ=null;
+function startCloze(){const t=cur;let ws=unknownInText(t);
+ if(ws.length<4){const extra=shuf([...new Set(t.s.flatMap(([zh])=>seg(zh,t.gl)).filter(w=>HAN.test(w)&&w.length>1&&!ws.includes(w)))]);ws=ws.concat(extra.slice(0,6-ws.length))}
+ ws=new Set(ws.slice(0,12));const g=[],at={};
+ t.s.forEach(([zh],i)=>{const k={};seg(zh,t.gl).forEach(w=>{if(!HAN.test(w))return;k[w]=(k[w]??-1)+1;})});
+ t.s.forEach(([zh],i)=>{let n=-1;seg(zh,t.gl).forEach(w=>{if(!HAN.test(w)||status(w)=='p')return;n++;if(ws.has(w)){at[i+':'+n]=g.length;g.push({w,f:null})}})});
+ CZ={id:t.id,g,at,bank:shuf(g.map(x=>x.w)),sel:0,done:false,k:{}};renderRead()}
+$('drl').addEventListener('click',()=>{drillT=[cur.id];pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
+$('clz').addEventListener('click',()=>{if(CZ){CZ=null;renderRead()}else startCloze()});
+$('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.g.filter(g=>g.f==g.w).length;if(ok)addXP(1);save();renderRead()});
+$('czagain').addEventListener('click',()=>startCloze());
+$('czbank').addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b||!CZ||CZ.done)return;let i=CZ.g[CZ.sel]&&!CZ.g[CZ.sel].f?CZ.sel:CZ.g.findIndex(g=>!g.f);if(i<0)return;CZ.g[i].f=b.dataset.cb;const nx=CZ.g.findIndex(g=>!g.f);CZ.sel=nx<0?i:nx;renderRead()});
+$('txt').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(!b||!CZ||CZ.done)return;const i=+b.dataset.gi;if(CZ.g[i].f){CZ.g[i].f=null}CZ.sel=i;renderRead()});
+$('lsn').addEventListener('click',()=>{if($('lsn').textContent=='Stop'||isSpeaking()){stopSpeak();return}speak(cur.s.map(x=>x[0]).join(''),.8,1)});
+const skipped=new Set();
+function openText(id){S.set.cur=id;save();renderRead();scrollTo(0,0)}
+$('nxt').addEventListener('click',()=>{if(hp<hist.length-1){hp++;return openText(hist[hp])}
+ skipped.add(cur.id);const seen=new Set(hist);let r=recommend().filter(t=>t.id!=cur.id);let t=r.find(t=>!skipped.has(t.id)&&!seen.has(t.id))||r.find(t=>!skipped.has(t.id));if(!t){skipped.clear();skipped.add(cur.id);t=r[0]}if(t)openText(t.id)});
+$('tno').addEventListener('change',()=>{const a=allTexts(),n=Math.round(+$('tno').value);if(n>=1&&n<=a.length&&a[n-1].id!=cur.id)openText(a[n-1].id);else $('tno').value=a.findIndex(t=>t.id==cur.id)+1});
+$('tno').addEventListener('keydown',e=>{if(e.key=='Enter')e.target.blur()});
+$('prv').addEventListener('click',()=>{if(hp>0){hp--;openText(hist[hp])}});
+

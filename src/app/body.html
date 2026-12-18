@@ -1,0 +1,96 @@
+<header><div class="hin">
+ <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Dú</b><small>Read, hover, remember</small></div></div>
+ <div class="row" style="gap:18px"><div class="stats" id="stats"></div><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
+ <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
+</div></header>
+<main>
+ <a id="syncwarn" class="warnbar" href="#words" hidden>Sync stopped: your GitHub key no longer works. Paste a new one in My words.</a>
+ <div id="quest" class="quest"></div>
+ <div id="load">Loading dictionary… <span id="lp"></span></div>
+
+ <section class="view" id="v-read">
+  <div class="reading">
+   <div>
+    <h1 id="rt"></h1><p class="sub" id="ren"></p>
+    <div class="tool">
+     <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
+     <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
+     <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
+     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
+    </div>
+    <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
+    <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
+    <div id="txt" lang="zh-CN"></div>
+    <div class="row" id="czrow" style="margin-top:28px" hidden><button class="btn red" id="czchk">Check</button><button class="btn ghost" id="czagain">Try again</button></div>
+    <div class="row" id="finrow" style="margin-top:28px"><button class="btn red" id="fin">Finish text</button><button class="btn ghost" id="prv">Previous</button><span class="tnum"><input type="number" id="tno" min="1" aria-label="Text number"><span class="mute" id="tof"></span></span><button class="btn ghost" id="nxt">Next</button></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-library">
+  <h1>Library</h1>
+  <div class="medals" id="medals"></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
+  <div class="dbar" id="dbar" hidden><span id="dcnt"></span><button class="btn ghost" id="dcan">Cancel</button><button class="btn red" id="dgo">Drill</button></div>
+  <div class="tchips" id="ltop"></div>
+  <div class="box" id="genbox" hidden>
+   <b>Write me a new text</b>
+   
+   <div class="gen"><input type="text" id="topic" placeholder="Topic (optional)"><button class="btn red" id="genb">Write text</button></div>
+   <p class="mute" id="genst" style="margin:8px 0 0"></p>
+  </div>
+  <div class="lib" id="lib"></div>
+ </section>
+
+ <section class="view" id="v-cards"><div class="fc" id="fc"></div></section>
+
+ <section class="view" id="v-words">
+  <h1>My words</h1>
+  <div class="kpis" id="kpis"></div>
+  <div id="recap"></div>
+  <h2>Learn ahead</h2>
+  <div class="row"><input type="text" id="sq" placeholder="Search by character, pinyin or English" style="flex:1;min-width:220px"><button class="btn ghost" id="ahead10">Add the next 10 useful words</button><button class="btn ghost" id="undo10" hidden>Undo</button></div>
+  <div class="scroll"><table id="sres"></table></div>
+  <div class="units" id="units"></div>
+  <details class="fold"><summary><h2>Flashcard words</h2><span class="mute" id="fcn"></span></summary>
+  <p class="tleg" id="tleg"><span class="t1">ā</span> 1st <span class="t2">á</span> 2nd <span class="t3">ǎ</span> 3rd <span class="t4">à</span> 4th <span class="t5">a</span> neutral</p>
+  <div class="scroll"><table id="ctab"></table></div></details>
+  <details class="fold"><summary><h2>Known words</h2><span class="mute" id="kwn"></span></summary>
+  <span class="seg" id="kwm"><button data-m="k" class="on">Known</button><button data-m="a">All</button></span>
+  <div id="kwg"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="kwmore" hidden>Show higher levels</button></div></details>
+  <details class="fold"><summary><h2>Known characters</h2><span class="mute" id="kcn"></span></summary>
+  <div id="cg"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="more">Show higher levels</button></div></details>
+  <h2 style="margin-top:34px" id="remh">Streak and reminders</h2>
+  <p class="mute" style="margin-top:-6px"><span id="bestx"></span></p>
+  <div class="row" id="remrow" style="margin-top:14px"><span>Morning reminder at</span><input type="time" id="remt" value="08:00" style="width:140px"><button class="btn ghost" id="remb">Turn on reminders</button></div>
+  <p class="mute" id="remst" style="margin:8px 0 0"></p>
+  <h2 style="margin-top:34px">Backup</h2>
+  <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
+  <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
+  <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
+  <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
+ </section>
+</main>
+
+<div id="toast" role="status"></div>
+<div id="pop" role="dialog" aria-label="Word details"></div>
+
+<div class="ov" id="hi"><div class="dlg hi"><div class="hz" id="hig" lang="zh-CN"></div><h2 id="hih"></h2><p id="hit"></p><button class="btn red" id="hib">Let’s go</button></div></div>
+<div class="ov" id="setup"><div class="dlg">
+ <h1 style="font-size:var(--xl)">Which characters do you know?</h1>
+ <p class="sub">Tap to select the ones you know.</p>
+ <div class="row" style="margin-top:14px"><span>Select the first</span><input type="number" id="sn" value="120" min="0" max="1500" style="width:100px"><span>characters</span><button class="btn ghost" id="sa">Apply</button></div>
+ <div class="cgrid" id="sg"></div>
+ <div class="row" style="margin-top:18px;justify-content:space-between"><span class="mute" id="sc"></span><button class="btn red" id="sgo">Start reading</button></div>
+ <div class="row" id="ssync" hidden style="margin-top:12px"><input id="stok" type="password" autocomplete="off" placeholder="GitHub key from your other device" style="flex:1;min-width:160px"><button class="btn ghost" id="stgo">Sync</button></div>
+</div></div>
+
+<div class="ov" id="finish"><div class="dlg">
+ <h1 style="font-size:var(--xl)">Nice work</h1>
+ <p class="sub" id="fsub"></p>
+ <div id="fl" style="margin-top:12px"></div>
+ <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" id="fcx">Back to text</button><button class="btn red" id="fok">Save words</button></div>
+</div></div>
+
