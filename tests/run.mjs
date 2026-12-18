@@ -153,6 +153,19 @@ try {
     ok('speed round runs', !!(await p.$('[data-sp]')) && !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // 8. Milestone toast every 50 characters.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(500);
+    const toastAtStart = await p.$eval('#toast', e => e.classList.contains('on'));
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(300);
+    await p.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true });
+    const need = 50 - (await p.evaluate(() => JSON.parse(localStorage.mgr1).kc.length)) % 50;
+    for (let i = 0; i < need; i++) await p.click('#cg [data-c]:not(.on)');
+    const t = await p.$eval('#toast', e => e.classList.contains('on') ? e.textContent : '');
+    ok('milestone toast every 50 characters', !toastAtStart && /\d+ characters known!/.test(t), t);
+    await ctx.close();
+  }
 } finally {
   await browser.close(); server.close();
 }

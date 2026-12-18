@@ -298,7 +298,7 @@ let KW=new Set(S.kw),KC=new Set(S.kc);
 function saveLocal(){S.kw=[...KW];S.kc=[...KC].join('');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let pt=null;
 function mergeGx(x){try{const o=JSON.parse(x||'{}');const L=o.log||{};for(const k in L)if(!S.log[k]||L[k].length>S.log[k].length)S.log[k]=L[k];const g=o.g||{};
- S.g.frz=Math.max(S.g.frz,g.frz||0);S.g.best60=Math.max(S.g.best60,g.best60||0);for(const f of ['frozen','fe','qd'])Object.assign(S.g[f],g[f]||{});for(const f of ['lv','med'])S.g[f]=[...new Set([...S.g[f],...(g[f]||[])])]}catch(e){}}
+ S.g.frz=Math.max(S.g.frz,g.frz||0);for(const f of ['mc','mw'])if(g[f]!=null)S.g[f]=Math.max(S.g[f]||0,g[f]);S.g.best60=Math.max(S.g.best60,g.best60||0);for(const f of ['frozen','fe','qd'])Object.assign(S.g[f],g[f]||{});for(const f of ['lv','med'])S.g[f]=[...new Set([...S.g[f],...(g[f]||[])])]}catch(e){}}
 function save(){saveLocal();clearTimeout(pt);pt=setTimeout(pushProfile,800);stats();if(SA){clearTimeout(gsT);gsT=setTimeout(gsync,15000)}}
 function kStamp(w,on){(S[on?'ka':'kx']=S[on?'ka':'kx']||{})[w]=Date.now()}
 
@@ -794,6 +794,10 @@ function addXP(n){const k=dkey(0),b=S.days[k]||0;S.days[k]=b+n;if(!b){const st=s
 function logReview(w,ok){const k=dkey(0);(S.log[k]=S.log[k]||[]).push([w,ok?1:0]);const cut=dkey(14);for(const d in S.log)if(d<cut)delete S.log[d]}
 function lvCheck(silent){const L=charLevels(),tot={},kn={};for(const [c,l] of L){if(l>6)continue;tot[l]=(tot[l]||0)+1;if(KC.has(c))kn[l]=(kn[l]||0)+1}
  for(const l in tot)if(kn[l]==tot[l]&&!S.g.lv.includes(+l)){S.g.lv.push(+l);if(!silent)toast(`All HSK ${l} characters known!`)}}
+function msCheck(nk){if(!S.setup)return;const g=S.g,c=Math.floor(KC.size/50)*50,w=Math.floor(nk/100)*100;let m=null;
+ if(g.mc==null)g.mc=c;else if(c>g.mc){g.mc=c;m=`${c} characters known!`}
+ if(g.mw==null)g.mw=w;else if(w>g.mw){g.mw=w;m=m||`${w} words known!`}
+ if(m)toast(m)}
 let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
 
 /* ---------- my words ---------- */
@@ -880,7 +884,8 @@ $('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);
 /* ---------- routing ---------- */
 function stats(){
  if(!ready)return;renderQuest();const due=dueList().length;
- $('stats').innerHTML=`<div><b>${streak()}</b>day streak</div><div><b>${newToday()}</b>new words today</div><div><b>${WORDS.filter(w=>status(w)=='known').length}</b>words known</div>`;
+ const nk=WORDS.filter(w=>status(w)=='known').length;msCheck(nk);
+ $('stats').innerHTML=`<div><b>${streak()}</b>day streak</div><div><b>${newToday()}</b>new words today</div><div><b>${nk}</b>words known</div>`;
  trayUpdate(due);
  dk?.app?.dock?.setBadge(due?String(due):'').catch(()=>{});
  const a=document.querySelector('nav a[data-v=cards]');a.innerHTML='Flashcards'+(due?`<span class="pill">${due}</span>`:'');
