@@ -101,7 +101,7 @@ input[type=text],input[type=number],textarea{font-size:var(--m);padding:10px 12p
 .card .ctx mark{background:var(--gold);color:var(--ink);border-radius:4px}
 .grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
 .grades button{border-radius:12px;padding:10px 4px;min-height:58px;font-weight:600;border:1.5px solid var(--line)}
-.grades.yn{grid-template-columns:1fr 1fr}
+.grades.yn{grid-template-columns:1fr 1fr}.grades.yn button{border:0;display:grid;place-items:center}.grades.yn .no{background:#d93a2f}.grades.yn .yes{background:#2f9e5a}.grades.yn button:active{filter:brightness(.9)}
 .grades small{display:block;font-weight:400;color:var(--mute);font-size:inherit}
 .card .mean,.card .mute,.card .ctx,.card .py,.card .cb{font-size:var(--l);line-height:1.5;margin:0}.card .cb{color:var(--mute)}
 .grades .g1{border-color:var(--red2)}
@@ -583,8 +583,8 @@ function next(c,g){
 const fmt=d=>d<1?'12 h':d<30?Math.round(d)+' d':d<365?Math.round(d/30)+' mo':(d/365).toFixed(1)+' y';
 let Q=[],shown=false,done=0,quiz=null;
 const dueList=()=>Object.keys(S.cards).filter(w=>S.cards[w].due<=Date.now()).sort((a,b)=>S.cards[a].due-S.cards[b].due);
-const MODES=[['mix','Mixed'],['flip','Flip cards'],['mcm','中 → meaning'],['mcw','Meaning → 中'],['py','EN → 中 typed'],['gap','Missing character'],['build','EN → 中 tiles'],['tones','Tones'],['parts','Character parts'],['speed','Speed round']];
-const OLDM={recall:'mix',typew:'py',types:'py',buildc:'build'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
+const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['mcw','Meaning → 中'],['py','EN → 中 typed'],['gap','Missing character'],['build','EN → 中 tiles'],['tones','Tones'],['parts','Character parts'],['speed','Speed round']];
+const OLDM={flip:'mcm',recall:'mix',typew:'py',types:'py',buildc:'build'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
 const short=m=>{const p=String(m).split(/;\s*/).filter(x=>x&&!/^(variant|surname|old variant)/.test(x));return (p[0]||String(m)).slice(0,60)};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pool(w){
@@ -641,7 +641,9 @@ function buildTiles(w,chars){
  for(const x of src){if(!tgt.includes(x)&&!extra.includes(x))extra.push(x);if(extra.length==(chars?4:3))break}
  return {zh,en,tgt,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[]};
 }
-function buildQuiz(w){
+const FLIPM=['recall','mcm','mcw','gap','tones'];const flipOn=()=>S.set.ans!='c';
+function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn())q.flip=1;return q}
+function buildQuiz0(w){
  const mode=pickMode(w);if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
  if(mode=='build'||mode=='buildc')return {mode,...buildTiles(w,mode=='buildc'),picked:null};
  if(mode=='tones'){const t=toneOpts(w);return {mode,ans:t.ans,opts:t.opts,picked:null}}
@@ -676,7 +678,7 @@ function renderSpeed(){const fc=$('fc');clearInterval(SP?.iv);
  spDraw();SP.iv=setInterval(()=>{const left=Math.max(0,SP.end-Date.now());const b=$('sptime');if(b)b.style.width=(left/600)+'%';if(!left){clearInterval(SP.iv);SP.state='end';if(SP.score)addXP(1);renderSpeed()}},200)}
 function spDraw(){const it=SP.it;$('fc').innerHTML=modesHTML()+`<div class="card"><span class="combo">${SP.score}</span><div class="sptime"><i id="sptime" style="width:${Math.max(0,SP.end-Date.now())/600}%"></i></div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc(it.m)}</div></div><div class="opts">${it.opts.map((o,i)=>`<button data-sp="${i}" lang="zh-CN" class="${SP.flash&&o==it.w?'ok':SP.flash&&o==SP.flash?'bad':''}"><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`}
 function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
-function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:nowrap">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
+function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw','gap','tones'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false;
 function startCards(ahead){practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
 let trOpen=false;
@@ -713,9 +715,9 @@ function renderCard(){
  if(q.mode=='parts'){const chd=CH.get(q.ch);front=shown?`<div class="hz" lang="zh-CN">${esc(q.ch)}</div><div class="mean" lang="zh-CN">${q.pt.map(x=>`${esc(x)} <span class="mute">${esc(PARTS.d[x]||'')}</span>`).join(' + ')}</div>${chd?.h?`<div class="mute" style="font-size:var(--m);max-width:480px">${esc(chd.h)}</div>`:''}`:`<div class="py" style="font-size:var(--l)">${pyHTML(chd?.p?.split('/')[0]||'')}</div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc((chd?.d||'').split(/[;,]/)[0])}</div><div class="ctx" lang="zh-CN">${esc(w.split(q.ch).join('＿'))}</div><div class="bans" lang="zh-CN">${q.ans.map((i,k)=>`<button data-ba="${k}">${esc(q.bank[i].t)}</button>`).join('')||'<span class="mute">&nbsp;</span>'}</div>`}
  const right=q.mode=='parts'?[...(q.picked||'')].sort().join('')===q.tgt:isI?q.comp.join('')===q.tgt:isT?!!q.res?.ok:q.mode=='build'||q.mode=='buildc'?q.picked===q.tgt:q.picked!=null&&q.picked==q.ans;
  const isB=q.mode=='build'||q.mode=='buildc'||q.mode=='parts';
- const opts=isI?(shown?'':'<div class="bank" id="cands" lang="zh-CN"></div>'):isT?'':isB?(shown?'':`<div class="bank" lang="zh-CN">${q.bank.map((b,i)=>`<button data-bb="${i}" ${b.u?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`):q.mode=='recall'?'':`<div class="opts ${q.mode=='tones'?'txt tn':q.mode=='mcm'?'txt':q.sent&&q.mode=='mcw'?'zs':''} ${q.sent&&q.mode!='gap'?'one':''}">${q.opts.map((o,i)=>`<button data-o="${i}" lang="${q.mode=='mcm'||q.mode=='tones'?'en':'zh-CN'}" class="${q.picked!=null?(o==q.ans?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
+ const opts=q.flip?'':isI?(shown?'':'<div class="bank" id="cands" lang="zh-CN"></div>'):isT?'':isB?(shown?'':`<div class="bank" lang="zh-CN">${q.bank.map((b,i)=>`<button data-bb="${i}" ${b.u?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`):q.mode=='recall'?'':`<div class="opts ${q.mode=='tones'?'txt tn':q.mode=='mcm'?'txt':q.sent&&q.mode=='mcw'?'zs':''} ${q.sent&&q.mode!='gap'?'one':''}">${q.opts.map((o,i)=>`<button data-o="${i}" lang="${q.mode=='mcm'||q.mode=='tones'?'en':'zh-CN'}" class="${q.picked!=null?(o==q.ans?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
  let foot;
- if(q.flip)foot=shown?`<div class="grades yn"><button class="g1" data-g="1">Didn't know</button><button class="g3" data-g="3">Knew it</button></div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
+ if(q.flip)foot=shown?`<div class="grades yn"><button class="no" data-g="1" aria-label="Didn't know"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="yes" data-g="3" aria-label="Knew it"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button></div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
  else if(q.mode=='recall')foot=shown?`<div class="grades">${[['Again',1],['Hard',2],['Good',3],['Easy',4]].map(([l,g])=>`<button class="g${g}" data-g="${g}">${l}<small>${g==1?'1 min':fmt(next(c,g).ivl)}</small></button>`).join('')}</div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
  else if(isI&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="ichk" style="width:100%">Check</button></div>`;
  else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
@@ -753,6 +755,7 @@ $('fc').addEventListener('click',e=>{
  const bb=e.target.closest('[data-bb]');if(bb&&quiz&&!shown){const i=+bb.dataset.bb;if(!quiz.bank[i].u){quiz.bank[i].u=true;quiz.ans.push(i);renderCard()}return}
  const ba=e.target.closest('[data-ba]');if(ba&&quiz&&!shown){const i=quiz.ans.splice(+ba.dataset.ba,1)[0];quiz.bank[i].u=false;renderCard();return}
  if(e.target.closest('#fhint')&&quiz&&!shown){quiz.hint=!quiz.hint;renderCard();return}
+ const am=e.target.closest('#ansm [data-a]');if(am){S.set.ans=am.dataset.a;save();if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
  const pu=e.target.closest('#pyu [data-u]');if(pu){S.set.pyu=pu.dataset.u;save();if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
  if(e.target.closest('#spgo')){SP={state:'run',score:0,wrong:[],end:Date.now()+60000,it:spItem()};renderSpeed();return}
  const sp=e.target.closest('[data-sp]');if(sp){spPick(+sp.dataset.sp);return}
@@ -764,6 +767,7 @@ $('fc').addEventListener('click',e=>{
  const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say,.7)});
 function fcKey(e){if(SP&&SP.state=='run'&&curMode()=='speed'){if(/^[1-4]$/.test(e.key))spPick(+e.key-1);return}
  if(!Q[0]||!quiz)return;
+ if(quiz.flip){if(!shown&&(e.key==' '||e.key=='Enter')){e.preventDefault();shown=true;renderCard();speak(Q[0],.75)}else if(shown){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter'){e.preventDefault();grade(3)}}return}
  if(quiz.mode=='ime'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.comp.join('')===quiz.tgt?3:1)}return}
  if(quiz.mode=='typew'||quiz.mode=='types'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.res?.ok?3:1)}return}
  if(quiz.mode=='build'||quiz.mode=='buildc'){if(e.key=='Enter'){e.preventDefault();if(!shown)$('bchk')?.click();else if(shown)grade(quiz.picked===quiz.tgt?3:1)}else if(e.key=='Backspace'&&!shown&&quiz.ans.length){const i=quiz.ans.pop();quiz.bank[i].u=false;renderCard()}return}
