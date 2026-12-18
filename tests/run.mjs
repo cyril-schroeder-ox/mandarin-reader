@@ -198,6 +198,29 @@ try {
     ok('no page errors (drill)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Hands-free: speaks a prompt, waits, says the answer; keys skip ahead; both directions work.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={};for(const w of ['朋友','学生','医生'])s.cards[w]={...a.c,zh:'他是我的好朋友。',en:'He is my good friend.'};s.set.mode='listen';s.set.ld='e';s.set.pyu='w'", { c: card() });
+    await p.addInitScript(() => { window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); }; });
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(500);
+    await p.click('#hfp'); await p.waitForTimeout(250);
+    const q1 = await p.textContent('#hfc');
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
+    const a1 = await p.textContent('#hfc');
+    const said = await p.evaluate(() => window.__said.join('|'));
+    ok('hands-free asks in English, then answers in Chinese', /How would you say/.test(said) && !/[朋学医]/.test(q1) && /[朋学医]/.test(a1), said);
+    await p.click('[data-ld="z"]'); await p.waitForTimeout(250);
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
+    const said2 = await p.evaluate(() => window.__said.slice(-4).join('|'));
+    await p.click('[data-u="s"]'); await p.waitForTimeout(250);
+    await p.click('#hfp'); await p.waitForTimeout(150);
+    const paused = await p.textContent('#hfp');
+    ok('hands-free 中 → EN, sentences and pause', /[一-龥]/.test(said2) && paused == 'Play', said2);
+    ok('no page errors (hands-free)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
 } finally {
   await browser.close(); server.close();
 }
