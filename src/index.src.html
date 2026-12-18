@@ -939,7 +939,7 @@ function mergeIn(R){if(!R||!R.v)return;
 async function gistId(){let id=localStorage.getItem(GK);if(id)return id;
  for(let pg=1;pg<6;pg++){const r=await fetch(`${GH}/gists?per_page=100&page=${pg}`,{headers:ghH(),cache:'no-store'});if(!r.ok)throw r.status;const a=await r.json();const g=a.find(x=>x.files&&x.files[GF]);if(g){localStorage.setItem(GK,g.id);return g.id}if(a.length<100)break}
  const r=await fetch(GH+'/gists',{method:'POST',headers:ghH(),body:JSON.stringify({description:'Mandarin reader progress',public:false,files:{[GF]:{content:JSON.stringify(packS())}}})});if(!r.ok)throw r.status;const g=await r.json();localStorage.setItem(GK,g.id);return g.id}
-async function gsync(){if(!SA||!localStorage.getItem(TK)||!navigator.onLine)return;if(gsBusy){gsAgain=true;return}gsBusy=true;
+async function gsync(){if(!SA||!localStorage.getItem(TK))return;if(!navigator.onLine)return 'net';if(gsBusy){gsAgain=true;return}gsBusy=true;let res='ok';
  try{const id=await gistId();const r=await fetch(`${GH}/gists/${id}`,{headers:ghH(),cache:'no-store'});
   if(r.status==404)localStorage.removeItem(GK);if(!r.ok)throw r.status;
   const f=(await r.json()).files[GF];let txt=f?.content||'';if(f?.truncated)txt=await(await fetch(f.raw_url,{cache:'no-store'})).text();
@@ -949,13 +949,13 @@ async function gsync(){if(!SA||!localStorage.getItem(TK)||!navigator.onLine)retu
   if(out!=txt&&S.setup){const p=await fetch(`${GH}/gists/${id}`,{method:'PATCH',headers:ghH(),body:JSON.stringify({files:{[GF]:{content:out}}})});if(!p.ok)throw p.status}
   if(out!=before){stats();if(location.hash!='#cards')route()}
   setSync('Synced at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')
- }catch(e){setSync(e==401||e==403?'GitHub did not accept this key. Paste a new one.':'Not synced yet. Progress is saved here and syncs when you are back online.')}
- gsBusy=false;if(gsAgain){gsAgain=false;setTimeout(gsync,1000)}}
+ }catch(e){res=e==401||e==403?'auth':'net';setSync(e==401||e==403?'GitHub did not accept this key. Paste a new one.':'Not synced yet. Progress is saved here and syncs when you are back online.')}
+ gsBusy=false;if(gsAgain){gsAgain=false;setTimeout(gsync,1000)}return res}
 function renderGs(){if(!SA)return;const on=!!localStorage.getItem(TK);$('gsrow').hidden=on;$('gsoff').hidden=!on;if(!on)setSync('Progress is saved on this device.')}
 if(SA){
  $('remrow').hidden=true;$('remst').hidden=true;$('remh').textContent='Streak';$('gsbox').hidden=false;
  $('gsgo').addEventListener('click',()=>{const v=$('gstok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('gstok').value='';renderGs();setSync('Syncing…');gsync()});
- $('ssync').hidden=false;$('stgo').addEventListener('click',()=>{const v=$('stok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('stok').value='';$('stok').placeholder='Syncing…';renderGs();gsync().then(()=>{if(!S.setup)$('stok').placeholder='No synced progress found for this key'})});
+ $('ssync').hidden=false;$('stgo').addEventListener('click',()=>{const v=$('stok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('stok').value='';$('stok').placeholder='Syncing…';renderGs();gsync().then(r=>{if(S.setup)return;if(r=='auth'){localStorage.removeItem(TK);renderGs();$('stok').placeholder='GitHub did not accept this key'}else if(r=='net')$('stok').placeholder='Could not reach GitHub. Try again online'; else{$('ssync').innerHTML='<span class="mute">Connected. This device will share its progress once you start.</span>'}})});
  $('gsoff').addEventListener('click',()=>{localStorage.removeItem(TK);localStorage.removeItem(GK);renderGs()});
  addEventListener('online',gsync);
  document.addEventListener('visibilitychange',()=>gsync());
