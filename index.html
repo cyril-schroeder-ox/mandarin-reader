@@ -330,7 +330,7 @@ async function boot(){
  c.forEach((x,i)=>{CH.set(x[0],{p:x[1],d:x[2],h:x[3],r:i});CORDER.push(x[0])});
  ready=true;$("load").remove();if(SA){renderGs();gsync()}if(S.setup){applyFreeze();lvCheck(true)}
  if(!S.setup)openSetup();
- route();stats();hello();
+ route();stats();hello();if(auOK())auLoad().then(async i=>{if(i){AU.state=(await auHave())?'ok':AU.state;if(AU.state!='ok')auFetch()}});
 }
 
 /* ---------- word knowledge ---------- */
@@ -711,20 +711,41 @@ function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.o
 let HF=null,wakeR=null,wlock=null;
 let enVoice=null;
 function pickEn(){try{const v=speechSynthesis.getVoices().filter(x=>/^en[-_]/i.test(x.lang));const sc=x=>{const n=x.name;let r=/^en[-_](US|GB)/i.test(x.lang)?4:0;if(/premium/i.test(n))r+=12;if(/enhanced|neural|natural|online/i.test(n))r+=8;if(/google/i.test(n))r+=6;if(/samantha|daniel|ava|zoe/i.test(n))r+=3;return r};v.sort((a,b)=>sc(b)-sc(a));enVoice=v[0]||null}catch(e){}}
-const nap=ms=>new Promise(res=>{wakeR=res;setTimeout(res,ms)});
-function sayP(t,lang){return new Promise(res=>{let ok=false;const end=()=>{if(!ok){ok=true;res()}};wakeR=end;
- const zh=lang=='zh';if(zh)t=sayFix(t);const est=1500+[...t].length*(zh?420:90);setTimeout(end,est*2.5);
+/* recorded audio: packs of opus clips, cached by the service worker; silence is played as audio so playback survives a locked screen */
+const AU={idx:null,packs:{},el:null,state:'',got:0,tot:0};
+const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')};
+const auOK=()=>SA&&!!window.caches&&!!document.createElement('audio').canPlayType('audio/webm; codecs=opus');
+async function auLoad(){if(AU.idx||!auOK())return AU.idx;try{const r=await fetch('audio/index.json',{cache:'no-cache'}).catch(()=>caches.match('audio/index.json'));if(r&&r.ok)AU.idx=await r.json()}catch(e){}return AU.idx}
+async function auHave(){const i=await auLoad();if(!i)return false;const c=await caches.open('mgr-audio');for(const p of i.packs)if(!(await c.match('audio/'+p.f)))return false;return true}
+async function auFetch(force){if(AU.state=='dl'||!auOK())return;const i=await auLoad();if(!i)return;const nc=navigator.connection;if(!force&&nc&&(nc.saveData||nc.type=='cellular'))return;
+ AU.state='dl';AU.tot=i.packs.reduce((a,p)=>a+p.n,0);AU.got=0;auUI();const c=await caches.open('mgr-audio');
+ try{for(const p of i.packs){const u='audio/'+p.f;if(!(await c.match(u))){const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r)}AU.got+=p.n;auUI()}
+  await c.put('audio/index.json',new Response(JSON.stringify(i),{headers:{'Content-Type':'application/json'}}));AU.state='ok';for(const k of await c.keys())if(!k.url.endsWith('index.json')&&!i.packs.some(p=>k.url.endsWith('/audio/'+p.f)))c.delete(k)}catch(e){AU.state='err'}auUI()}
+function auUI(){const b=$('hfau');if(!b)return;b.hidden=AU.state=='ok';b.disabled=AU.state=='dl';b.textContent=AU.state=='dl'?`Downloading audio ${Math.round(AU.got/Math.max(1,AU.tot)*100)}%`:AU.state=='err'?'Audio download failed. Retry':`Download audio (${AU.idx?Math.round(AU.idx.mb):''} MB)`}
+async function auBlob(lang,t){const i=AU.state=='ok'&&AU.idx;if(!i)return null;const e=i.c[lang+fnv(t)];if(!e)return null;
+ const f=i.packs[e[0]].f;if(!AU.packs[f]){const r=await (await caches.open('mgr-audio')).match('audio/'+f);if(!r)return null;AU.packs[f]=await r.blob()}return AU.packs[f].slice(e[1],e[1]+e[2],'audio/webm')}
+let SIL={};function silence(ms){const sec=Math.max(.2,Math.round(ms/100)/10);if(SIL[sec])return SIL[sec];const sr=8000,n=sr*sec|0,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,x)=>[...x].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ return SIL[sec]=new Blob([b],{type:'audio/wav'})}
+function auPlay(blob){return new Promise(res=>{const a=AU.el||(AU.el=new Audio());let done=false;const end=()=>{if(!done){done=true;a.onended=a.onerror=null;res()}};wakeR=()=>{try{a.pause()}catch(e){}end()};
+ if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(blob);a.onended=a.onerror=end;a.play().catch(end)})}
+const nap=ms=>AU.state=='ok'&&HF&&HF.on?auPlay(silence(ms)):new Promise(res=>{wakeR=res;setTimeout(res,ms)});
+async function sayP(t,lang){if(lang=='zh')t=sayFix(t);const b=await auBlob(lang,t).catch(()=>null);if(b)return auPlay(b);return sayTTS(t,lang)}
+function sayTTS(t,lang){return new Promise(res=>{let ok=false;const end=()=>{if(!ok){ok=true;res()}};wakeR=end;
+ const zh=lang=='zh';const est=1500+[...t].length*(zh?420:90);setTimeout(end,est*2.5);
  const v=zh?zhVoice:(enVoice||(pickEn(),enVoice));
  if(v||!tts){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang=zh?'zh-CN':'en-US';u.rate=zh?.85:1;u.onend=u.onerror=end;speechSynthesis.speak(u);return}catch(e){}}
  tts.speak(t,{language:zh?'zh-CN':'en-US',rate:zh?.85:1}).then(end,end)})}
-function hfPoke(){HF&&(HF.jump=true);try{speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}wakeR&&wakeR()}
+function hfPoke(){HF&&(HF.jump=true);try{AU.el&&AU.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}wakeR&&wakeR()}
 function hfStop(){if(!HF)return;HF.on=false;HF.tok++;hfPoke();try{wlock&&wlock.release()}catch(e){}wlock=null}
 const hfMean=w=>mean3(w).split(/;\s*/).slice(0,2).join(', ');
+const enSay=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something').replace(/\s+/g,' ').replace(/\s([,.;!?])/g,'$1').replace(/^[\s,;]+|[\s,;]+$/g,'');
+const HOW='How would you say:';
 function hfPool(){let ws=practice&&drillT?drillPool(drillT):dueList();if(!ws.length)ws=Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,30);return shuf([...ws])}
 function hfItem(w){const c=S.cards[w],sent=S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
  const zh=sent?c.zh:w,en=sent?c.en:hfMean(w);const nz=[...zh].length,ne=en.split(/\s+/).length;
- if(dir=='e')return {w,c,sent,dir,q:[['How would you say: '+en,'en']],a:[[zh,'zh']],wait:Math.min(14000,2500+nz*900)};
- return {w,c,sent,dir,q:sent||!c.zh?[[zh,'zh']]:[[w,'zh'],[c.zh,'zh']],a:[[en,'en']],wait:Math.min(12000,2500+ne*450+(sent?nz*150:0))}}
+ if(dir=='e')return {w,c,sent,dir,q:[[HOW,'en'],[enSay(en),'en']],a:[[zh,'zh']],wait:Math.min(14000,2500+nz*900)};
+ return {w,c,sent,dir,q:sent||!c.zh?[[zh,'zh']]:[[w,'zh'],[c.zh,'zh']],a:[[enSay(en),'en']],wait:Math.min(12000,2500+ne*450+(sent?nz*150:0))}}
 function hfNext(){if(HF.redo&&HF.it){HF.redo=false;return HF.it}if(!HF.pool.length)HF.pool=hfPool();const w=HF.pool.shift();return w&&S.cards[w]?hfItem(w):null}
 async function hfLoop(tok){const live=()=>HF&&HF.on&&tok==HF.tok;
  while(live()){const it=hfNext();if(!it){HF.on=false;hfDraw();return}HF.it=it;HF.jump=false;HF.ph='q';hfDraw();
@@ -732,10 +753,11 @@ async function hfLoop(tok){const live=()=>HF&&HF.on&&tok==HF.tok;
   if(!HF.jump)await nap(it.wait);if(!live())return;HF.jump=false;HF.ph='a';hfDraw();
   for(const [t,l] of it.a){if(HF.jump)break;await sayP(t,l);if(!live())return}
   if(!HF.jump)await nap(1600);if(!live())return}}
-async function hfPlay(){HF.on=true;HF.tok++;try{wlock=await navigator.wakeLock?.request('screen')}catch(e){}hfDraw();hfLoop(HF.tok)}
-function hfToggle(){if(!HF)return;if(HF.on){HF.redo=true;hfStop();hfDraw()}else hfPlay()}
+async function hfPlay(){HF.on=true;HF.tok++;if(AU.state!='ok')try{wlock=await navigator.wakeLock?.request('screen')}catch(e){}hfDraw();hfMS();hfLoop(HF.tok)}
+function hfMS(){const ms=navigator.mediaSession;if(!ms)return;try{ms.playbackState=HF&&HF.on?'playing':'paused';ms.setActionHandler('play',()=>{if(HF&&!HF.on)hfToggle()});ms.setActionHandler('pause',()=>{if(HF&&HF.on)hfToggle()});ms.setActionHandler('nexttrack',()=>hfAdvance());if(HF&&HF.it&&window.MediaMetadata)ms.metadata=new MediaMetadata({title:HF.ph=='a'||HF.it.dir=='z'?HF.it.w:'中文',artist:'Hands-free'})}catch(e){}}
+function hfToggle(){if(!HF)return;if(HF.on){HF.redo=true;hfStop();hfDraw();hfMS()}else hfPlay()}
 function hfAdvance(){if(!HF)return;if(HF.on)hfPoke();else{if(HF.ph=='q'){HF.ph='a';hfDraw()}else{HF.it=null;HF.redo=false;hfPlay()}}}
-function renderHF(){hfStop();HF={on:false,tok:0,pool:hfPool(),it:null,ph:'q'};hfDraw()}
+function renderHF(){hfStop();HF={on:false,tok:0,pool:hfPool(),it:null,ph:'q'};hfDraw();auLoad().then(async i=>{if(!i)return;if(AU.state!='dl')AU.state=(await auHave())?'ok':'';auUI()})}
 function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
  const bar=practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(textById(drillT[0]).title)}${drillT.length>1?` +${drillT.length-1}`:''}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'';
  const sw=`<span class="seg sm" id="ldir"><button data-ld="e" class="${dir=='e'?'on':''}">EN → 中</button><button data-ld="z" class="${dir=='z'?'on':''}">中 → EN</button></span>`;
@@ -745,7 +767,7 @@ function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
   const enH=`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(it.sent?it.c.en:hfMean(it.w))}</div>`;
   body=it.dir=='e'?enH+(a?zhH:''):(it.sent||!it.c.zh?`<div class="ctx" lang="zh-CN" style="color:var(--ink)">${esc(it.sent?it.c.zh:it.w)}</div>`:`<div class="hz" lang="zh-CN" style="font-size:var(--hero)">${esc(it.w)}</div><div class="ctx mute" lang="zh-CN">${esc(it.c.zh).split(esc(it.w)).join(`<mark>${esc(it.w)}</mark>`)}</div>`)+(a?`${it.sent?sPy(it.c.zh):`<div class="py" style="font-size:var(--l)">${pyHTML(pyOf(it.w))}</div>`}${enH}`:'')}
  else body=`<div class="hz" style="font-size:var(--hero)">听</div>`;
- fc.innerHTML=modesHTML()+bar+`<div class="row" style="justify-content:center;margin-bottom:10px">${sw}</div><div class="card hf" id="hfc">${body}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn ${HF.on?'ghost':'red'}" id="hfp" style="min-width:120px">${HF.on?'Pause':'Play'}</button><button class="btn ghost" id="hfn" aria-label="Next">${it&&!a?'Answer':'Next'} →</button></div>`;
+ fc.innerHTML=modesHTML()+bar+`<div class="row" style="justify-content:center;margin-bottom:10px">${sw}</div><div class="card hf" id="hfc">${body}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn ${HF.on?'ghost':'red'}" id="hfp" style="min-width:120px">${HF.on?'Pause':'Play'}</button><button class="btn ghost" id="hfn" aria-label="Next">${it&&!a?'Answer':'Next'} →</button></div>${auOK()?'<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="hfau" hidden></button></div>':''}`;auUI();if(HF.on)hfMS();
  $('drx')?.addEventListener('click',()=>{drillT=null;practice=false;renderHF()})}
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
@@ -832,7 +854,7 @@ $('fc').addEventListener('click',e=>{
  const ic=e.target.closest('[data-ic]');if(ic&&quiz&&!shown){quiz.comp.splice(+ic.dataset.ic,1);imeDraw();$('ime')?.focus();return}
  if(e.target.closest('#bchk')&&quiz){quiz.picked=quiz.ans.map(i=>quiz.bank[i].t).join('');shown=true;renderCard();speak(quiz.zh,.8);return}
  const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say,.7)});
-$('fc').addEventListener('click',e=>{if(!HF||curMode()!='listen')return;const ld=e.target.closest('[data-ld]')?.dataset.ld;if(ld){S.set.ld=ld;save();HF.redo=!!HF.on;const on=HF.on;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(e.target.closest('#hfp'))hfToggle();else if(e.target.closest('#hfn,#hfc'))hfAdvance()});
+$('fc').addEventListener('click',e=>{if(!HF||curMode()!='listen')return;const ld=e.target.closest('[data-ld]')?.dataset.ld;if(ld){S.set.ld=ld;save();HF.redo=!!HF.on;const on=HF.on;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(e.target.closest('#hfau')){auFetch(true);return}if(e.target.closest('#hfp'))hfToggle();else if(e.target.closest('#hfn,#hfc'))hfAdvance()});
 $('fc').addEventListener('click',e=>{const m=e.target.closest('.card.fx .mean,.card.fx .cb,.card.fx>.mute');if(m&&!m.closest('#ftr'))m.classList.toggle('open')},true);
 let sw=null;
 $('fc').addEventListener('pointerdown',e=>{const cd=e.target.closest('.card.fx.rev');if(!cd||e.target.closest('button'))return;sw={x:e.clientX,y:e.clientY,cd,dx:0,on:false,id:e.pointerId}});

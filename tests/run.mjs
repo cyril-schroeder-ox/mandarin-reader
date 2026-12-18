@@ -203,6 +203,7 @@ try {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
     await setState(p, "s.cards={};for(const w of ['朋友','学生','医生'])s.cards[w]={...a.c,zh:'他是我的好朋友。',en:'He is my good friend.'};s.set.mode='listen';s.set.ld='e';s.set.pyu='w'", { c: card() });
+    await p.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
     await p.addInitScript(() => { window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); }; });
     await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(500);
     await p.click('#hfp'); await p.waitForTimeout(250);
@@ -231,6 +232,27 @@ try {
     const txt = await p.isVisible('#hi.on') ? await p.textContent('#hi') : '';
     await p.click('#hib'); await p.reload(); await p.waitForTimeout(600);
     ok('welcome back once a day with the streak', /Welcome back/.test(txt) && /2-day streak/.test(txt) && !(await p.isVisible('#hi.on')), txt);
+    await ctx.close();
+  }
+  // Recorded audio: downloaded once in the background, then hands-free plays clips (also offline) instead of speech synthesis.
+  {
+    const { ctx, p } = await device();
+    await p.addInitScript(() => { window.__plays = 0; window.__said = 0; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^blob:/.test(this.src)) window.__plays++; return pl.call(this); }; speechSynthesis.speak = u => { window.__said++; setTimeout(() => u.onend && u.onend(), 30); }; });
+    await p.click('#sgo');
+    const packs = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio/index.json'))).packs.length;
+    let cached = 0;
+    for (let i = 0; i < 60 && cached < packs + 1; i++) { await p.waitForTimeout(500); cached = await p.evaluate(async () => (await (await caches.open('mgr-audio')).keys()).length); }
+    ok('audio downloads in the background', cached == packs + 1, cached + ' of ' + (packs + 1));
+    await setState(p, "s.cards={};for(const w of ['学生'])s.cards[w]={...a.c,zh:'我是学生。',en:'I am a student.'};s.set.mode='listen';s.set.ld='z';s.set.pyu='w'", { c: card() });
+    for (const off of [false, true]) {
+      await ctx.setOffline(off);
+      await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(800);
+      await p.click('#hfp'); await p.waitForTimeout(1500);
+      const r = await p.evaluate(() => [window.__plays, window.__said]);
+      ok(`hands-free plays recorded clips${off ? ' offline' : ''}`, r[0] > 0 && r[1] == 0 && await p.isHidden('#hfau'), r.join(' plays, ') + ' spoken');
+      await p.click('#hfp');
+    }
+    ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
 } finally {
