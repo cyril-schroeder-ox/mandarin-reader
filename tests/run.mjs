@@ -215,10 +215,14 @@ try {
     await p.click('[data-ld="z"]'); await p.waitForTimeout(250);
     await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
     const said2 = await p.evaluate(() => window.__said.slice(-4).join('|'));
+    await p.click('#hfr'); await p.waitForTimeout(300);
+    const replay = await p.evaluate(() => window.__said.at(-1));
     await p.click('[data-u="s"]'); await p.waitForTimeout(250);
-    await p.click('#hfp'); await p.waitForTimeout(150);
-    const paused = await p.textContent('#hfp');
-    ok('hands-free 中 → EN, sentences and pause', /[一-龥]/.test(said2) && paused == 'Play', said2);
+    await p.keyboard.press(' '); await p.waitForTimeout(150);
+    const playing = await p.textContent('#hfp');
+    await p.keyboard.press(' '); await p.waitForTimeout(150);
+    const paused = playing == 'Pause' && await p.textContent('#hfp');
+    ok('hands-free 中 → EN, sentences, replay and pause', /[一-龥]/.test(said2) && /[一-龥]/.test(replay) && paused == 'Play', said2 + ' / ' + replay);
     ok('no page errors (hands-free)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
