@@ -241,7 +241,7 @@ try {
   // Recorded audio: downloaded once in the background, then hands-free plays clips (also offline) instead of speech synthesis.
   {
     const { ctx, p } = await device();
-    await p.addInitScript(() => { window.__plays = 0; window.__said = 0; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^blob:/.test(this.src)) window.__plays++; return pl.call(this); }; speechSynthesis.speak = u => { window.__said++; setTimeout(() => u.onend && u.onend(), 30); }; });
+    await p.addInitScript(() => { window.__plays = 0; window.__said = 0; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^blob:/.test(this.src)) window.__plays++; return pl.call(this); }; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...x) { if (this.buffer && this.buffer.getChannelData(0).some(v => v)) window.__plays++; return st.apply(this, x); }; speechSynthesis.speak = u => { window.__said++; setTimeout(() => u.onend && u.onend(), 30); }; });
     await p.click('#sgo');
     const packs = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio/index.json'))).packs.length;
     let cached = 0;
