@@ -978,6 +978,7 @@ async function gsync(){if(!SA||!localStorage.getItem(TK))return;if(!navigator.on
  gsBusy=false;if(gsAgain){gsAgain=false;setTimeout(gsync,1000)}return res}
 function renderGs(){if(!SA)return;const on=!!localStorage.getItem(TK);$('gsrow').hidden=on;$('gsoff').hidden=!on;if(!on)setSync('Progress is saved on this device.')}
 if(SA){
+ let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=$('inst');b.hidden=false;b.textContent='Install app';b.onclick=async()=>{b.hidden=true;try{bip.prompt();await bip.userChoice}catch(_){}bip=null}});addEventListener('appinstalled',()=>{$('inst').hidden=true});
  $('remrow').hidden=true;$('remst').hidden=true;$('remh').textContent='Streak';$('gsbox').hidden=false;
  $('gsgo').addEventListener('click',()=>{const v=$('gstok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('gstok').value='';renderGs();setSync('Syncing…');gsync()});
  $('ssync').hidden=false;$('stgo').addEventListener('click',()=>{const v=$('stok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('stok').value='';$('stok').placeholder='Syncing…';renderGs();gsync().then(r=>{if(S.setup)return;if(r=='auth'){localStorage.removeItem(TK);renderGs();$('stok').placeholder='GitHub did not accept this key'}else if(r=='net')$('stok').placeholder='Could not reach GitHub. Try again online'; else{$('ssync').innerHTML='<span class="mute">Connected. This device will share its progress once you start.</span>'}})});
