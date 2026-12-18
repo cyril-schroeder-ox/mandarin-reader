@@ -1,6 +1,8 @@
 import json,glob,sys,re
-R='/home/user/reader/'
-T=json.load(open(R+'texts.json'));W=json.load(open(R+'words.json'));D={w[0]:w for w in W}
+import os
+S=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'')  # src/
+R=S
+T=json.load(open(R+'texts.json'));W=json.load(open(R+'data/words.json'));D={w[0]:w for w in W}
 def seg(s):
     out=[];i=0
     while i<len(s):

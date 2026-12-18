@@ -151,6 +151,7 @@ main{padding:18px 14px 64px}
 .bans button{background:var(--card)}.bank button:disabled{opacity:.25}.bank button:not(:disabled):hover,.bans button:not(:disabled):hover{border-color:var(--ink)}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .opts button{border:1.5px solid var(--line);border-radius:12px;min-height:72px;padding:10px;font:700 var(--l)/1.2 var(--zh);position:relative;background:var(--bg)}
+.warnbar{display:block;margin:-8px 0 16px;padding:8px 12px;border-radius:10px;background:#fdecea;color:var(--red2);font-size:var(--s);text-decoration:none}
 .quest{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:var(--s);color:var(--mute);margin:-8px 0 16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
 .quest b{color:var(--ink)}.quest i{font-style:normal;font-weight:600;color:var(--ink)}.quest .qok,.quest .qok i{color:var(--t2)}.quest .qf{margin-left:auto}.quest.done{border-color:var(--t2)}.quest:empty{display:none}
 .combo{position:absolute;top:12px;left:16px;font-weight:700;color:var(--red2)}.combo.hit{animation:pop .6s}
@@ -193,6 +194,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
  <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
 </div></header>
 <main>
+ <a id="syncwarn" class="warnbar" href="#words" hidden>Sync stopped: your GitHub key no longer works. Paste a new one in My words.</a>
  <div id="quest" class="quest"></div>
  <div id="load">Loading dictionary… <span id="lp"></span></div>
 
@@ -289,7 +291,7 @@ const DAY=864e5;
 let D=new Map(),CH=new Map(),CORDER=[],WORDS=[],MAXL=6;
 let S=null,db=null,uid=null,sample=null,tts=null,ready=false;const SA=!window.claude;let gsT=null;
 const KEY='mgr1';
-const blank=()=>({v:1,setup:false,kc:'',kw:[],cards:{},set:{n:5,py:'new',tr:false,cur:'t01',mode:'mix',goal:20,rem:{on:false,t:'08:00'}},read:{},gen:[],days:{},log:{},g:{frz:0,frozen:{},fe:{},qd:{},best60:0,lv:[],med:[]},dirty:false});
+const blank=()=>({v:1,resetAt:0,setup:false,kc:'',kw:[],cards:{},set:{n:5,py:'new',tr:false,cur:'t01',mode:'mix',goal:20,rem:{on:false,t:'08:00'}},read:{},gen:[],days:{},log:{},g:{frz:0,frozen:{},fe:{},qd:{},best60:0,lv:[],med:[]},dirty:false});
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v){const o=Object.assign(blank(),j);o.set=Object.assign(blank().set,j.set||{});o.g=Object.assign(blank().g,j.g||{});o.log=j.log||{};return o}}catch(e){}return blank()}
 S=loadLocal();
 let KW=new Set(S.kw),KC=new Set(S.kc);
@@ -614,15 +616,12 @@ function pickMode(w){UNIT=null;
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
- if(m=='gap'&&n<2&&!us)m='mcw';
  if(m=='py')m='ime';
  if(m=='parts'&&!(PARTS&&partChar(w)))m='mcw';
  if(m=='build')m=!us?'buildw':hanLen(sn[0])<=10&&Math.random()<.5?'buildc':'build';
  return m;
 }
 const pyLetters=x=>x.normalize('NFD').toLowerCase().replace(/u:|ü/g,'v').replace(/u\u0308/g,'v').replace(/[^a-z]/g,'');
-const pyTones=x=>{const n=x.normalize('NFD');const t=[];for(const ch of n){if(ch=='\u0304')t.push(1);else if(ch=='\u0301')t.push(2);else if(ch=='\u030c')t.push(3);else if(ch=='\u0300')t.push(4);else if(/[1-4]/.test(ch))t.push(+ch)}return t.join('')};
-function checkPy(inp,ans){const ok=pyLetters(inp)==pyLetters(ans);const it=pyTones(inp);const tonesGiven=it.length>0;const tok=!tonesGiven||it==pyTones(ans);return {ok:ok&&tok,letters:ok,tonesGiven,tok}}
 let PYIDX=null;
 function pyIdx(){if(PYIDX)return PYIDX;PYIDX=[];for(const [w,e] of D){if(!HAN.test(w)||w.length>4)continue;const ks=new Set(e.f.map(f=>pyLetters(f[0])));for(const k of ks)if(k)PYIDX.push([k,w,e.r??99999])}PYIDX.sort((a,b)=>a[2]-b[2]);return PYIDX}
 function imeCands(v){v=pyLetters(v);if(!v)return [];const ix=pyIdx();
@@ -658,20 +657,13 @@ function buildQuiz0(w){
  if(mode=='buildw'){const toks=[...w],extra=[];for(const ch of shuf(pool(w).join('').split('').concat(CORDER.slice(0,500)))){if(HAN.test(ch)&&!w.includes(ch)&&!extra.includes(ch))extra.push(ch);if(extra.length==4)break}
   return {mode:'build',zh:w,en:mean3(w),tgt:w,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[],picked:null}}
  if(mode=='ime'){const sn=sentFor(w),useS=unitS(w);const zh=useS?sn[0]:w;return {mode,zh,en:useS?sn[1]:mean3(w),tgt:[...zh].filter(ch=>HAN.test(ch)).join(''),comp:[],val:'',hint:false}}
- if(mode=='typew')return {mode,zh:w,en:short(meanOf(w)),py:String(pyOf(w)),val:'',res:null};
- if(mode=='types'){const [zh,en]=sentFor(w);return {mode,zh,en,py:seg(zh).filter(x=>HAN.test(x)).map(x=>String(pyOf(x))).join(' '),val:'',res:null}}
- const pl=pool(w);let opts=[],ans,gap=null;
- if(unitS(w)&&(mode=='mcm'||mode=='mcw'||mode=='gap')){const [zh,en]=sentFor(w);const L=hanLen(zh);
-  if(mode=='gap'){ans=w;gap=zh.split(w).join('＿'.repeat([...w].length));for(const x of [...pl.filter(x=>x.length==w.length),...pl]){if(!opts.includes(x)&&!zh.includes(x))opts.push(x);if(opts.length==3)break}}
-  else{const others=shuf(allTexts().flatMap(t=>t.s).map(unlabel).filter(x=>x[1]&&x[0]!=zh&&Math.abs(hanLen(x[0])-L)<=Math.max(3,L*.4)));ans=mode=='mcm'?en:zh;for(const x of others){const v=mode=='mcm'?x[1]:x[0];if(!opts.includes(v)&&v!=ans)opts.push(v);if(opts.length==3)break}}
-  return {mode,sent:true,zh,en,ans,gap,opts:shuf([ans,...opts]),picked:null}}
+ const pl=pool(w);let opts=[],ans;
+ if(unitS(w)&&(mode=='mcm'||mode=='mcw')){const [zh,en]=sentFor(w);const L=hanLen(zh);
+  {const others=shuf(allTexts().flatMap(t=>t.s).map(unlabel).filter(x=>x[1]&&x[0]!=zh&&Math.abs(hanLen(x[0])-L)<=Math.max(3,L*.4)));ans=mode=='mcm'?en:zh;for(const x of others){const v=mode=='mcm'?x[1]:x[0];if(!opts.includes(v)&&v!=ans)opts.push(v);if(opts.length==3)break}}
+  return {mode,sent:true,zh,en,ans,opts:shuf([ans,...opts]),picked:null}}
  if(mode=='mcm'){ans=short(meanOf(w));const seen=new Set([ans]);for(const x of pl){const m=short(meanOf(x));if(!seen.has(m)){seen.add(m);opts.push(m)}if(opts.length==3)break}}
  if(mode=='mcw'){ans=w;const same=pl.filter(x=>x.length==w.length);for(const x of [...same,...pl]){if(!opts.includes(x))opts.push(x);if(opts.length==3)break}}
- if(mode=='gap'){const a=[...w];const i=Math.random()*a.length|0;ans=a[i];gap=a.map((c,j)=>j==i?'＿':c).join('');
-  const near=pl.map(x=>[...x][i]).filter(c=>c&&c!=ans&&!a.includes(c));
-  const fill=shuf(CORDER.slice(0,900).filter(c=>c!=ans&&!a.includes(c)));
-  for(const c of [...near,...fill]){if(!opts.includes(c))opts.push(c);if(opts.length==3)break}}
- return {mode,ans,gap,opts:shuf([ans,...opts]),picked:null};
+ return {mode,ans,opts:shuf([ans,...opts]),picked:null};
 }
 let SP=null;
 function spItem(){const known=WORDS.slice(0,1500).filter(w=>status(w)=='known'||S.cards[w]);const pool2=known.length>=8?known:WORDS.slice(0,300);
@@ -704,35 +696,29 @@ function renderCard(){
  if(q.mode=='recall'){front=q.fs?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${esc(q.fs[0]).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${shown?`<div class="mute">${esc(q.fs[1])}</div>`:''}`:`<div class="hz" lang="zh-CN">${esc(w)}</div>${q.flip&&!shown?'':ctxH}`}
  const zs=q.sent?esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`):'';
  if(q.mode=='tones'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${shown?'':`<div><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div>`}`;ask='Which tones?'}
- else if(q.sent){front=q.mode=='mcm'?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${zs}</div>${shown?`<div class="mute">${esc(q.en)}</div>`:''}`:q.mode=='mcw'?`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${shown?`<div class="ctx" lang="zh-CN">${zs}</div>`:''}`:`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${shown?zs:esc(q.gap)}</div><div class="mute">${esc(q.en)}</div>`;ask=''}
+ else if(q.sent){front=q.mode=='mcm'?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${zs}</div>${shown?`<div class="mute">${esc(q.en)}</div>`:''}`:q.mode=='mcw'?`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${shown?`<div class="ctx" lang="zh-CN">${zs}</div>`:''}`:'';ask=''}
  else if(q.mode=='mcm'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${ctxH}`;ask='What does it mean?'}
  else if(q.mode=='mcw'){front=`${shown?`<div class="hz" lang="zh-CN">${esc(w)}</div>`:`<div style="font-size:var(--l);font-weight:700;max-width:480px">${esc(short(meanOf(w)))}</div>`}${ctxH}`;ask='Which word is it?'}
- else if(q.mode=='gap'){front=`<div class="hz" lang="zh-CN">${shown?esc(w):esc(q.gap)}</div>${shown?'':`<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span></div><div class="mean">${esc(short(meanOf(w)))}</div>`}`;ask='Which character is missing?'}
  if(q.mode=='build'||q.mode=='buildc'){
   const got=q.ans.map(i=>q.bank[i].t).join('');
   front=`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div><div class="bans" lang="zh-CN">${q.ans.map((i,k)=>`<button data-ba="${k}" ${shown?'disabled':''}>${esc(q.bank[i].t)}</button>`).join('')||'<span class="mute">&nbsp;</span>'}</div>${shown?`<div class="ctx" lang="zh-CN">${got==q.tgt?'':esc(q.zh)}</div>`:''}`;
   ask='';
  }
- const isT=q.mode=='typew'||q.mode=='types';const isI=q.mode=='ime';
+ const isI=q.mode=='ime';
  if(isI){front=`<div class="tap" id="fhint" role="button" tabindex="0" style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${q.hint&&!shown?`<div class="py mute" style="font-size:var(--m)">${esc(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</div>`:''}<div class="bans" id="comp" lang="zh-CN"></div>${shown?(q.comp.join('')==q.tgt?'':`<div class="ctx" lang="zh-CN">${esc(q.zh)}</div>`):`<input type="text" id="ime" class="pyin" placeholder="Type pinyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(q.val)}">`}`}
- if(isT){
-  front=`<div class="${q.mode=='typew'?'hz':'ctx'} tap" id="fhint" role="button" tabindex="0" lang="zh-CN" ${q.mode=='types'?'style="color:var(--ink)"':''}>${esc(q.zh)}</div>${q.hint||shown?`<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div>`:''}<input type="text" id="fty" class="pyin" value="${esc(q.val)}" placeholder="Pinyin, e.g. xue2sheng" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${shown?'disabled':''}>`;
- }
+
  if(q.mode=='parts'){const chd=CH.get(q.ch);front=shown?`<div class="hz" lang="zh-CN">${esc(q.ch)}</div><div class="mean" lang="zh-CN">${q.pt.map(x=>`${esc(x)} <span class="mute">${esc(PARTS.d[x]||'')}</span>`).join(' + ')}</div>${chd?.h?`<div class="mute" style="font-size:var(--m);max-width:480px">${esc(chd.h)}</div>`:''}`:`<div class="py" style="font-size:var(--l)">${pyHTML(chd?.p?.split('/')[0]||'')}</div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc((chd?.d||'').split(/[;,]/)[0])}</div><div class="ctx" lang="zh-CN">${esc(w.split(q.ch).join('＿'))}</div><div class="bans" lang="zh-CN">${q.ans.map((i,k)=>`<button data-ba="${k}">${esc(q.bank[i].t)}</button>`).join('')||'<span class="mute">&nbsp;</span>'}</div>`}
- const right=q.mode=='parts'?[...(q.picked||'')].sort().join('')===q.tgt:isI?q.comp.join('')===q.tgt:isT?!!q.res?.ok:q.mode=='build'||q.mode=='buildc'?q.picked===q.tgt:q.picked!=null&&q.picked==q.ans;
+ const right=q.mode=='parts'?[...(q.picked||'')].sort().join('')===q.tgt:isI?q.comp.join('')===q.tgt:q.mode=='build'||q.mode=='buildc'?q.picked===q.tgt:q.picked!=null&&q.picked==q.ans;
  const isB=q.mode=='build'||q.mode=='buildc'||q.mode=='parts';
- const opts=q.flip?'':isI?(shown?'':'<div class="bank" id="cands" lang="zh-CN"></div>'):isT?'':isB?(shown?'':`<div class="bank" lang="zh-CN">${q.bank.map((b,i)=>`<button data-bb="${i}" ${b.u?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`):q.mode=='recall'?'':`<div class="opts ${q.mode=='tones'?'txt tn':q.mode=='mcm'?'txt':q.sent&&q.mode=='mcw'?'zs':''} ${q.sent&&q.mode!='gap'?'one':''}">${q.opts.map((o,i)=>`<button data-o="${i}" lang="${q.mode=='mcm'||q.mode=='tones'?'en':'zh-CN'}" class="${q.picked!=null?(o==q.ans?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
+ const opts=q.flip?'':isI?(shown?'':'<div class="bank" id="cands" lang="zh-CN"></div>'):isB?(shown?'':`<div class="bank" lang="zh-CN">${q.bank.map((b,i)=>`<button data-bb="${i}" ${b.u?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`):q.mode=='recall'?'':`<div class="opts ${q.mode=='tones'?'txt tn':q.mode=='mcm'?'txt':q.sent&&q.mode=='mcw'?'zs':''} ${q.sent?'one':''}">${q.opts.map((o,i)=>`<button data-o="${i}" lang="${q.mode=='mcm'||q.mode=='tones'?'en':'zh-CN'}" class="${q.picked!=null?(o==q.ans?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
  let foot;
  if(q.flip)foot=shown?`<div class="grades yn"><button class="no" data-g="1" aria-label="Didn't know"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="yes" data-g="3" aria-label="Knew it"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button></div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
  else if(q.mode=='recall')foot=shown?`<div class="grades">${[['Again',1],['Hard',2],['Good',3],['Easy',4]].map(([l,g])=>`<button class="g${g}" data-g="${g}">${l}<small>${g==1?'1 min':fmt(next(c,g).ivl)}</small></button>`).join('')}</div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
  else if(isI&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="ichk" style="width:100%">Check</button></div>`;
  else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
- else if(isT&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="tchk" style="width:100%">Check</button></div>`;
- else if(isT)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?(q.res.tonesGiven?'Correct':'Correct, tones not checked'):!q.val.trim()?'This card comes back in a minute.':q.res.letters?'Letters right, tones off. This card comes back in a minute.':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
  else if(isB&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="bchk" style="width:100%">Check</button></div>`;
  else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
- fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=2?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}<span class="cnt">${Q.length} left</span>${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&isT?`<div><span class="py" style="font-size:var(--l)">${pyHTML(q.py)}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isT&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
- if(isT&&!shown)$('fty')?.focus({preventScroll:true});
+ fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=2?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}<span class="cnt">${Q.length} left</span>${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
  if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
 }
 function imeDraw(){const q=quiz;if(!q||q.mode!='ime')return;
@@ -741,18 +727,16 @@ function imeDraw(){const q=quiz;if(!q||q.mode!='ime')return;
 function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`);if(!b)return false;q.comp.push(b.dataset.w);
  const v=pyLetters(q.val).slice(+b.dataset.n);q.val=v;const inp=$('ime');if(inp)inp.value=v;imeDraw();inp?.focus();return true}
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
-function tcheck(){const q=quiz;if(!q||shown)return;q.val=$('fty')?.value||'';q.res=checkPy(q.val,q.py);shown=true;renderCard();speak(q.zh,.8)}
 function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();speak(Q[0],.75)}
 let combo=0,comboHit=false;
 function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(g==1)Q.push(w);else done++;shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
-$('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}if(e.target.id=='fty'&&quiz)quiz.val=e.target.value});
+$('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
 $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
   if(/^[1-9]$/.test(e.key)&&q.val){e.preventDefault();imePick(+e.key-1);return}
   if(e.key==' '&&q.val){e.preventDefault();imePick(0);return}
   if(e.key=='Enter'){e.preventDefault();if(q.val&&imePick(0))return;icheck();return}
   if(e.key=='Backspace'&&!e.target.value&&q.comp.length){e.preventDefault();q.comp.pop();imeDraw();return}
-  return}
- if(e.target.id=='fty'&&e.key=='Enter'){e.preventDefault();tcheck()}});
+  return}});
 $('fc').addEventListener('change',e=>{if(e.target.id=='fmode'){const was=curMode();S.set.mode=e.target.value;save();if(curMode()=='speed'||was=='speed'){startCards();return}quiz=Q[0]&&!shown?buildQuiz(Q[0]):quiz;renderCard()}});
 $('fc').addEventListener('click',e=>{
  if(e.target.closest('#ftr')){trOpen=!trOpen;renderCard();return}
@@ -765,7 +749,6 @@ $('fc').addEventListener('click',e=>{
  const pu=e.target.closest('#pyu [data-u]');if(pu){S.set.pyu=pu.dataset.u;save();if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
  if(e.target.closest('#spgo')){SP={state:'run',score:0,wrong:[],end:Date.now()+60000,it:spItem()};renderSpeed();return}
  const sp=e.target.closest('[data-sp]');if(sp){spPick(+sp.dataset.sp);return}
- if(e.target.closest('#tchk')&&quiz){tcheck();return}
  if(e.target.closest('#ichk')&&quiz){icheck();return}
  const ip=e.target.closest('[data-ip]');if(ip&&quiz){imePick(+ip.dataset.ip);return}
  const ic=e.target.closest('[data-ic]');if(ic&&quiz&&!shown){quiz.comp.splice(+ic.dataset.ic,1);imeDraw();$('ime')?.focus();return}
@@ -784,7 +767,6 @@ function fcKey(e){if(SP&&SP.state=='run'&&curMode()=='speed'){if(/^[1-4]$/.test(
  if(!Q[0]||!quiz)return;
  if(quiz.flip){if(!shown&&(e.key==' '||e.key=='Enter')){e.preventDefault();shown=true;renderCard();speak(Q[0],.75)}else if(shown){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter'){e.preventDefault();grade(3)}}return}
  if(quiz.mode=='ime'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.comp.join('')===quiz.tgt?3:1)}return}
- if(quiz.mode=='typew'||quiz.mode=='types'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.res?.ok?3:1)}return}
  if(quiz.mode=='build'||quiz.mode=='buildc'){if(e.key=='Enter'){e.preventDefault();if(!shown)$('bchk')?.click();else if(shown)grade(quiz.picked===quiz.tgt?3:1)}else if(e.key=='Backspace'&&!shown&&quiz.ans.length){const i=quiz.ans.pop();quiz.bank[i].u=false;renderCard()}return}
  if(quiz.mode=='recall'){if(!shown&&(e.key==' '||e.key=='Enter')){e.preventDefault();shown=true;renderCard();speak(Q[0],.75)}else if(shown&&quiz.flip){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter')grade(3)}else if(shown&&/^[1-4]$/.test(e.key))grade(+e.key);return}
  if(!shown&&/^[1-4]$/.test(e.key))pick(+e.key-1);else if(shown&&(e.key=='Enter'||e.key==' ')){e.preventDefault();grade(quiz.picked==quiz.ans?3:1)}}
@@ -885,7 +867,7 @@ $('cpy').addEventListener('click',async()=>{saveLocal();try{await navigator.clip
 $('rst').addEventListener('click',()=>{const t=$('bk');if(t.style.display!='block'||!t.value.trim()){t.style.display='block';t.value='';t.focus();return}
  try{const j=JSON.parse(t.value);if(!j.v)throw 0;S=Object.assign(blank(),j);KW=new Set(S.kw);KC=new Set(S.kc);save();pushAll();t.value='';t.style.display='none';route()}catch(e){t.value='';t.placeholder='That did not look like a backup. Paste the whole text you copied.'}});
 let rc=0;$('reset').addEventListener('click',()=>{if(!rc++){$('reset').textContent='Press again to erase all progress';setTimeout(()=>{rc=0;$('reset').textContent='Start over'},4000);return}
- const old=Object.keys(S.cards);S=blank();KW=new Set();KC=new Set();old.forEach(w=>pushCard(w,true));save();openSetup()});
+ const old=Object.keys(S.cards);const keepSet=S.set;S=blank();S.set=keepSet;S.resetAt=Date.now();KW=new Set();KC=new Set();old.forEach(w=>pushCard(w,true));save();openSetup()});
 
 /* ---------- setup ---------- */
 let SK=new Set();
@@ -893,7 +875,7 @@ function openSetup(){SK=new Set(KC.size?KC:CORDER.slice(0,120));drawSetup();$('s
 function drawSetup(){$('sg').innerHTML=CORDER.slice(0,400).map(c=>`<button class="${SK.has(c)?'on':''}" data-c="${esc(c)}" lang="zh-CN" title="${esc(CH.get(c)?.p)}">${esc(c)}</button>`).join('');$('sc').textContent=SK.size+' characters selected'}
 $('sg').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;SK.has(c)?SK.delete(c):SK.add(c);e.target.closest('button').classList.toggle('on');$('sc').textContent=SK.size+' characters selected'});
 $('sa').addEventListener('click',()=>{SK=new Set(CORDER.slice(0,Math.max(0,+$('sn').value||0)));drawSetup()});
-$('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);S.setup=true;save();$('setup').classList.remove('on');pushAll();route()});
+$('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);S.setup=true;save();$('setup').classList.remove('on');pushAll();if(SA)setTimeout(gsync,300);route()});
 
 /* ---------- routing ---------- */
 function stats(){
@@ -952,6 +934,8 @@ let gsBusy=false,gsAgain=false;
 const ghH=()=>({Authorization:'Bearer '+localStorage.getItem(TK),Accept:'application/vnd.github+json','Content-Type':'application/json'});
 function packS(){saveLocal();const o={...S};delete o.set;delete o.dirty;return o}
 function mergeIn(R){if(!R||!R.v)return;
+ if((R.resetAt||0)>(S.resetAt||0)){const keep=S.set;S=Object.assign(blank(),R);S.set=keep;KW=new Set(S.kw);KC=new Set(S.kc);return}
+ if((S.resetAt||0)>(R.resetAt||0))return;
  const mx=(a,b)=>{for(const k in b||{})if(typeof b[k]=='number')a[k]=Math.max(a[k]||0,b[k])};
  for(const f of ['ka','kx','del'])S[f]=S[f]||{};mx(S.ka,R.ka);mx(S.kx,R.kx);mx(S.del,R.del);
  const live=w=>!((S.kx[w]||0)>(S.ka[w]||0));
@@ -973,22 +957,22 @@ async function gsync(){if(!SA||!localStorage.getItem(TK))return;if(!navigator.on
   saveLocal();const out=JSON.stringify(packS());
   if(out!=txt&&S.setup){const p=await fetch(`${GH}/gists/${id}`,{method:'PATCH',headers:ghH(),body:JSON.stringify({files:{[GF]:{content:out}}})});if(!p.ok)throw p.status}
   if(out!=before){stats();if(location.hash!='#cards')route()}
-  setSync('Synced at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')
- }catch(e){res=e==401||e==403?'auth':'net';setSync(e==401||e==403?'GitHub did not accept this key. Paste a new one.':'Not synced yet. Progress is saved here and syncs when you are back online.')}
+  localStorage.removeItem('mgr1bad');$('syncwarn').hidden=true;setSync('Synced at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')
+ }catch(e){res=e==401||e==403?'auth':'net';if(res=='auth'&&S.setup){localStorage.removeItem(TK);localStorage.setItem('mgr1bad','1');$('syncwarn').hidden=false;renderGs()}setSync(e==401||e==403?'GitHub did not accept this key. Paste a new one.':'Not synced yet. Progress is saved here and syncs when you are back online.')}
  gsBusy=false;if(gsAgain){gsAgain=false;setTimeout(gsync,1000)}return res}
-function renderGs(){if(!SA)return;const on=!!localStorage.getItem(TK);$('gsrow').hidden=on;$('gsoff').hidden=!on;if(!on)setSync('Progress is saved on this device.')}
+function renderGs(){if(!SA)return;$('syncwarn').hidden=!localStorage.getItem('mgr1bad');const on=!!localStorage.getItem(TK);$('gsrow').hidden=on;$('gsoff').hidden=!on;if(!on)setSync('Progress is saved on this device.')}
 if(SA){
  let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=$('inst');b.hidden=false;b.textContent='Install app';b.onclick=async()=>{b.hidden=true;try{bip.prompt();await bip.userChoice}catch(_){}bip=null}});addEventListener('appinstalled',()=>{$('inst').hidden=true});
  $('remrow').hidden=true;$('remst').hidden=true;$('remh').textContent='Streak';$('gsbox').hidden=false;
- $('gsgo').addEventListener('click',()=>{const v=$('gstok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('gstok').value='';renderGs();setSync('Syncing…');gsync()});
+ $('gsgo').addEventListener('click',()=>{const v=$('gstok').value.trim();if(!v)return;localStorage.removeItem('mgr1bad');localStorage.setItem(TK,v);localStorage.removeItem(GK);$('gstok').value='';renderGs();setSync('Syncing…');gsync()});
  $('ssync').hidden=false;$('stgo').addEventListener('click',()=>{const v=$('stok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('stok').value='';$('stok').placeholder='Syncing…';renderGs();gsync().then(r=>{if(S.setup)return;if(r=='auth'){localStorage.removeItem(TK);renderGs();$('stok').placeholder='GitHub did not accept this key'}else if(r=='net')$('stok').placeholder='Could not reach GitHub. Try again online'; else{$('ssync').innerHTML='<span class="mute">Connected. This device will share its progress once you start.</span>'}})});
- $('gsoff').addEventListener('click',()=>{localStorage.removeItem(TK);localStorage.removeItem(GK);renderGs()});
+ $('gsoff').addEventListener('click',()=>{localStorage.removeItem(TK);localStorage.removeItem('mgr1bad');localStorage.removeItem(GK);renderGs()});
  addEventListener('online',gsync);
  document.addEventListener('visibilitychange',()=>gsync());
  setInterval(gsync,5*60000);
 }
 
-/* ---------- Mac app ---------- */
+/*<mac>*//* ---------- Mac app ---------- */
 let dk=null,remT=null,trayOn=false;
 function trayIcon(){const c=document.createElement('canvas');c.width=c.height=36;const x=c.getContext('2d');x.fillStyle='#000';x.font='700 30px "Noto Serif SC","Songti SC",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('读',18,20);return c.toDataURL('image/png')}
 function trayUpdate(due){if(!trayOn||!dk?.tray)return;dk.tray.set({icon:trayIcon(),title:due?String(due):'',toolTip:due?`${due} flashcards due · ${streak()}-day streak`:`${streak()}-day streak`,menu:[{label:'Open reader',click:()=>{dk.window.show();location.hash='#read'}},{label:due?`Review ${due} cards`:'Flashcards',click:()=>{dk.window.show();location.hash='#cards'}}]}).catch(()=>{trayOn=false})}
@@ -1017,8 +1001,8 @@ function appIcon(){const c=document.createElement('canvas');c.width=c.height=256
   if(open||st=='available'){b.hidden=false;b.textContent=open?'Open Mac app':'Install as Mac app';b.onclick=()=>dk.install[open?'open':'request']().then(offer,()=>{})}else b.hidden=true};
  try{offer(await dk.install.state())}catch(e){}
 })();
-
-boot().catch(e=>{$('load').textContent='Could not load the dictionary. Reload the page to try again.'});
+/*</mac>*/
+boot().catch(e=>{console.error(e);const l=$('load');if(l)l.textContent='Could not load the dictionary. Reload the page to try again.'});
 }
 </script>
 </body>

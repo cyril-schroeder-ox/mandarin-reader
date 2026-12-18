@@ -1,0 +1,12 @@
+{
+  "name": "mandarin-reader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 src/build/build.py",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

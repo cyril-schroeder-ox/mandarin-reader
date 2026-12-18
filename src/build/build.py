@@ -1,0 +1,89 @@
+"""Build both versions of the reader from src/.
+
+  python3 src/build/build.py
+
+- Repository root: the standalone offline app (PWA) served by GitHub Pages.
+- dist/claude/: the Claude artifact version (index.html + data files), not committed.
+"""
+import json, hashlib, shutil, os, re
+
+SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(SRC)
+DIST = os.path.join(ROOT, 'dist', 'claude')
+DATA = ['words.json', 'chars.json', 'parts.json']
+ICONS = ['icon-192.png', 'icon-512.png', 'any-192.png', 'any-512.png']
+FONTS = ['fonts/serif.woff2', 'fonts/sans.woff2']
+
+
+def rd(p):
+    return open(p, encoding='utf-8').read()
+
+
+def wr(p, s):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, 'w', encoding='utf-8', newline='\n').write(s)
+
+
+src = rd(os.path.join(SRC, 'index.src.html'))
+texts = json.dumps(json.load(open(os.path.join(SRC, 'texts.json'), encoding='utf-8')), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+assert src.count('__TEXTS__') == 1
+html = src.replace('__TEXTS__', texts)
+
+# ---- Claude artifact version
+wr(os.path.join(DIST, 'index.html'), html)
+for f in DATA:
+    shutil.copy(os.path.join(SRC, 'data', f), DIST)
+
+# ---- Standalone PWA
+s = html
+# Mac-app-only code cannot run outside Claude: replace with stubs.
+s, n = re.subn(r'/\*<mac>\*/.*?/\*</mac>\*/', 'let dk=null;function trayUpdate(){}function startRem(){}', s, flags=re.S)
+assert n == 1
+# Self-hosted, subset Chinese fonts instead of Google Fonts, so text renders offline.
+gf = re.search(r'<link rel="preconnect" href="https://fonts.googleapis.com">\s*<link href="https://fonts.googleapis.com/css2\?family=Noto\+Sans\+SC[^"]*" rel="stylesheet">', s)
+assert gf
+s = s[:gf.start()] + ('<style>'
+     '@font-face{font-family:"Noto Serif SC";src:url(fonts/serif.woff2) format("woff2");font-weight:500 700;font-display:swap}'
+     '@font-face{font-family:"Noto Sans SC";src:url(fonts/sans.woff2) format("woff2");font-weight:400 700;font-display:swap}'
+     '</style>') + s[gf.end():]
+head = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#c8281f">\n'
+        '<link rel="icon" href="any-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'
+        '<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n')
+s = s.replace('<title>', head + '<title>', 1)
+s = s.replace('</body>', '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");'
+              'try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>\n</body>', 1)
+wr(os.path.join(ROOT, 'index.html'), s)
+for f in DATA:
+    shutil.copy(os.path.join(SRC, 'data', f), ROOT)
+for f in ICONS:
+    shutil.copy(os.path.join(SRC, 'assets', f), ROOT)
+os.makedirs(os.path.join(ROOT, 'fonts'), exist_ok=True)
+for f in FONTS:
+    shutil.copy(os.path.join(SRC, 'assets', f), os.path.join(ROOT, f))
+
+files = ['index.html'] + DATA + FONTS
+h = hashlib.sha1()
+for f in files:
+    h.update(open(os.path.join(ROOT, f), 'rb').read())
+V = h.hexdigest()[:10]
+manifest = {"name": "Mandarin graded reader", "short_name": "读", "start_url": "./", "scope": "./", "display": "standalone",
+            "background_color": "#c8281f", "theme_color": "#c8281f",
+            "icons": [{"src": "any-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                      {"src": "any-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                      {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+                      {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+wr(os.path.join(ROOT, 'manifest.webmanifest'), json.dumps(manifest, ensure_ascii=False))
+core = ['./', 'manifest.webmanifest'] + files + ICONS
+wr(os.path.join(ROOT, 'sw.js'), '''const V='r-%s',F='fonts-1';
+const CORE=%s;
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=V&&k!=F).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+const FONT=/^https:\\/\\/(fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|cdn\\.jsdelivr\\.net)\\//;
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET')return;const u=new URL(r.url);
+ if(u.origin==location.origin){e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true})||(r.mode=='navigate'?await c.match('index.html'):null);
+  const net=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>hit);return hit||net}));return}
+ if(FONT.test(r.url)){e.respondWith(caches.open(F).then(async c=>{const hit=await c.match(r);if(hit)return hit;try{const x=await fetch(r);if(x.ok||x.type=='opaque')c.put(r,x.clone());return x}catch(err){return new Response('',{status:504})}}))}
+});
+''' % (V, json.dumps(core)))
+open(os.path.join(ROOT, '.nojekyll'), 'w').close()
+print('built', V)

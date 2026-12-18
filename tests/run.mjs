@@ -1,0 +1,160 @@
+// End-to-end checks for the standalone app. Run after `python3 src/build/build.py`:
+//   npm test          (uses Playwright's Chromium; set CHROME_PATH to use another Chrome)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, devices } from 'playwright';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || p.includes('/src/') || p.includes('/tests/')) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(r);
+});
+await new Promise(res => server.listen(0, res));
+const URL0 = `http://localhost:${server.address().port}/`;
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const phone = { ...devices['Pixel 7'] };
+let failed = 0;
+const ok = (name, cond, info = '') => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${info ? ' (' + info + ')' : ''}`); if (!cond) failed++; };
+
+// A fake private gist shared by every "device" in a test.
+function fakeGist(ctx, store, opts = {}) {
+  return ctx.route('https://api.github.com/**', async r => {
+    const req = r.request(), u = req.url(), m = req.method();
+    if (opts.reject || req.headers()['authorization'] !== 'Bearer good') return r.fulfill({ status: 401, json: {} });
+    if (u.includes('/gists?')) return r.fulfill({ json: store.c ? [{ id: 'g1', files: { 'reader-progress.json': {} } }] : [] });
+    if (m === 'POST' || m === 'PATCH') { store.c = JSON.parse(req.postData()).files['reader-progress.json'].content; return r.fulfill({ json: { id: 'g1' } }); }
+    return r.fulfill({ json: { files: { 'reader-progress.json': { content: store.c } } } });
+  });
+}
+async function device(store, opts) {
+  const ctx = await browser.newContext(phone);
+  if (store) await fakeGist(ctx, store, opts);
+  const p = await ctx.newPage();
+  p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  await p.goto(URL0); await p.waitForSelector('#sgo', { state: 'visible' });
+  return { ctx, p };
+}
+const setState = (p, fn, arg) => p.evaluate(([f, a]) => { const s = JSON.parse(localStorage.mgr1); new Function('s', 'a', f)(s, a); localStorage.mgr1 = JSON.stringify(s); }, [fn, arg]);
+const cards = p => p.evaluate(() => Object.keys(JSON.parse(localStorage.mgr1).cards).sort().join(','));
+const card = (w) => ({ ivl: 1, ease: 2.5, reps: 2, lapses: 0, due: Date.now() - 1000, add: Date.now(), m: Date.now(), zh: '', en: '' });
+
+try {
+  // 1. Offline: works after the first visit, with the bundled fonts.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(800);
+    await ctx.setOffline(true); await p.reload(); await p.waitForSelector('#txt .w');
+    const n = await p.$$eval('#txt .w', x => x.length);
+    const font = await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('500 20px "Noto Serif SC"', '我的家'); });
+    ok('offline reload shows the text', n > 10, n + ' words');
+    ok('bundled Chinese font available offline', font);
+    ok('no page errors (offline)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // 2. Sync between two devices.
+  {
+    const store = {};
+    const A = await device(store);
+    await A.p.click('#sgo'); await A.p.waitForTimeout(300);
+    await setState(A.p, "s.cards['朋友']=a;localStorage.mgr1tok='good'", card());
+    await A.p.reload(); await A.p.waitForTimeout(2000);
+    ok('first device uploads progress', !!store.c && JSON.parse(store.c).cards['朋友']);
+    const B = await device(store);
+    await B.p.fill('#stok', 'good'); await B.p.click('#stgo'); await B.p.waitForTimeout(2000);
+    ok('second device gets progress from the start screen', await cards(B.p) === '朋友' && !(await B.p.isVisible('#setup.on')));
+    await setState(B.p, "delete s.cards['朋友'];s.del={'朋友':Date.now()}"); await B.p.reload(); await B.p.waitForTimeout(2000);
+    await A.p.reload(); await A.p.waitForTimeout(2000);
+    ok('deleting a card syncs', await cards(A.p) === '');
+    await setState(A.p, "s.cards['学生']=a", card()); await A.p.reload(); await A.p.waitForTimeout(2000);
+    await A.p.goto(URL0 + '#words'); await A.p.click('#reset'); await A.p.click('#reset'); await A.p.waitForTimeout(300);
+    await A.p.click('#sgo'); await A.p.waitForTimeout(2500);
+    await setState(B.p, "s.cards['医生']=a;s.m=1", { ...card(), m: 1 }); await B.p.reload(); await B.p.waitForTimeout(2500);
+    ok('Start over reaches the other device', await cards(B.p) === '', await cards(B.p));
+    ok('no page errors (sync)', !A.p.errs.length && !B.p.errs.length, [...A.p.errs, ...B.p.errs].join('; '));
+    await A.ctx.close(); await B.ctx.close();
+  }
+  // 3. A rejected key shows the warning.
+  {
+    const store = { c: null };
+    const { ctx, p } = await device(store, { reject: true });
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "localStorage.mgr1tok='old'"); await p.reload(); await p.waitForTimeout(2000);
+    ok('expired key shows a warning', await p.isVisible('#syncwarn'));
+    await ctx.close();
+  }
+  // 4. Flip cards: answer buttons stay in place; swipe grades.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "for(const w of ['意思','朋友','地方'])s.cards[w]=a;s.set.mode='mcw';s.set.ans='f';s.set.pyu='w'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#show');
+    const y1 = (await (await p.$('#show')).boundingBox()).y;
+    await p.click('#show');
+    const y2 = (await (await p.$('.grades.yn')).boundingBox()).y;
+    ok('✓/✕ in the same place as Show answer', Math.abs(y1 - y2) < 1, `${y1} vs ${y2}`);
+    const before = await p.$eval('.cnt', e => e.textContent);
+    const b = await (await p.$('.card.fx')).boundingBox();
+    await p.mouse.move(b.x + 30, b.y + 30); await p.mouse.down();
+    for (let k = 1; k <= 10; k++) await p.mouse.move(b.x + 30 + 15 * k, b.y + 32);
+    await p.mouse.up(); await p.waitForTimeout(500);
+    const after = await p.$eval('.cnt', e => e.textContent);
+    ok('swipe right marks the card as known', parseInt(after) === parseInt(before) - 1, `${before} → ${after}`);
+    ok('no page errors (cards)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // 5. Text size is remembered.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const fs0 = await p.$eval('#txt', e => parseFloat(getComputedStyle(e).fontSize));
+    await p.click('#fsz [data-d="1"]'); await p.reload(); await p.waitForSelector('#txt .w');
+    const fs1 = await p.$eval('#txt', e => parseFloat(getComputedStyle(e).fontSize));
+    ok('text size control persists', fs1 > fs0, `${fs0} → ${fs1}`);
+    await ctx.close();
+  }
+  // 6. Every flashcard mode renders and answers without errors.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const modes = await p.evaluate(() => [...document.querySelectorAll('#fmode option')].map(o => o.value));
+    const bad = [];
+    for (const mode of ['mix', 'mcm', 'mcw', 'py', 'build', 'tones', 'parts'])
+      for (const ans of ['c', 'f']) for (const pyu of ['w', 's']) {
+        await setState(p, "s.cards={};for(const w of ['朋友','学生','医生','喜欢','看'])s.cards[w]={...a.c,zh:a.zh,en:a.en};Object.assign(s.set,a.set)",
+          { c: card(), zh: '他是我的好朋友。', en: 'He is my good friend.', set: { mode, ans, pyu } });
+        await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(500);
+        for (let i = 0; i < 4; i++) {
+          if (await p.$('#show')) await p.click('#show');
+          else if (await p.$('[data-o]:not([disabled])')) await p.click('[data-o]:not([disabled])');
+          else if (await p.$('[data-bb]:not([disabled])')) { await p.click('[data-bb]:not([disabled])'); await p.click('#bchk'); }
+          else if (await p.$('#ichk')) await p.click('#ichk');
+          await p.waitForTimeout(80);
+          const g = await p.$('[data-g]'); if (g) await g.click(); await p.waitForTimeout(80);
+        }
+        if (p.errs.length) { bad.push(`${mode}/${ans}/${pyu}: ${p.errs.join('; ')}`); p.errs = []; }
+      }
+    ok('all flashcard modes run without errors', !bad.length, bad.join(' | ') || modes.join(' '));
+    await ctx.close();
+  }
+  // 7. Speed round starts.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.set.mode='speed'");
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#spgo'); await p.click('#spgo'); await p.waitForTimeout(300);
+    if (await p.$('[data-sp]')) await p.click('[data-sp]');
+    ok('speed round runs', !!(await p.$('[data-sp]')) && !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+} finally {
+  await browser.close(); server.close();
+}
+if (failed) { console.log(`${failed} check(s) failed`); process.exit(1); }
+console.log('all checks passed');

@@ -1,0 +1,22 @@
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Build
+        run: python3 src/build/build.py
+      - name: Built files match the source
+        run: git diff --exit-code -- . ':(exclude)dist'
+      - name: Install Playwright
+        run: npm install && npx playwright install --with-deps chromium
+      - name: Test
+        run: npm test
