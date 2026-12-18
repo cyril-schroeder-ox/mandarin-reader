@@ -523,9 +523,9 @@ $('fok').addEventListener('click',()=>{
 /* ---------- library ---------- */
 function recommend(){
  const n=S.set.n;
- return allTexts().map(t=>({t,k:newWords(t).length})).sort((a,b)=>{
+ return allTexts().map(t=>{const nw=newWords(t);return {t,k:nw.length,sv:nw.reduce((a,w)=>a+(SURV[w]?4-SURV[w]:0),0)}}).sort((a,b)=>{
   const ra=S.read[a.t.id]?1:0,rb=S.read[b.t.id]?1:0;if(ra!=rb)return ra-rb;
-  const fa=a.k==0?99:Math.abs(a.k-n)+(a.k>n?1:0),fb=b.k==0?99:Math.abs(b.k-n)+(b.k>n?1:0);return fa-fb}).map(x=>x.t);
+  const fa=a.k==0?99:Math.abs(a.k-n)+(a.k>n?1:0)-Math.min(a.sv,9)/4,fb=b.k==0?99:Math.abs(b.k-n)+(b.k>n?1:0)-Math.min(b.sv,9)/4;return fa-fb}).map(x=>x.t);
 }
 const MEDALS=[[10,'Bronze'],[50,'Silver'],[100,'Gold']];
 function texMedal(){const n=Object.keys(S.read).length;return {n,got:MEDALS.filter(m=>n>=m[0]),next:MEDALS.find(m=>n<m[0])}}
@@ -545,11 +545,12 @@ $('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n
 $('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
 
 /* ---------- generate ---------- */
+const SURV=__SURV__;const SURVB={1:3000,2:1500,3:700};
 function targets(n){
  const out=[];
- for(let i=0;i<WORDS.length&&out.length<n*6;i++){const w=WORDS[i],e=D.get(w);
+ for(let i=0;i<WORDS.length&&(out.length<n*6||i<4000);i++){const w=WORDS[i],e=D.get(w);
   if(status(w)!='new'||!HAN.test(w)||/^[A-ZĀÁǍÀĒÉĚÈŌÓǑÒ]/.test(e.f[0][0]))continue;
-  const unk=[...w].filter(c=>!KC.has(c)).length;out.push({w,s:i+600*unk})}
+  const unk=[...w].filter(c=>!KC.has(c)).length;out.push({w,s:i+600*unk-(SURVB[SURV[w]]||0)})}
  return out.sort((a,b)=>a.s-b.s).slice(0,n).map(x=>x.w);
 }
 async function genText(topic){

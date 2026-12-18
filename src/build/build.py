@@ -28,6 +28,9 @@ src = rd(os.path.join(SRC, 'index.src.html'))
 texts = json.dumps(json.load(open(os.path.join(SRC, 'texts.json'), encoding='utf-8')), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 assert src.count('__TEXTS__') == 1
 html = src.replace('__TEXTS__', texts)
+surv = json.dumps(json.load(open(os.path.join(SRC, 'data', 'survival.json'), encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
+assert html.count('__SURV__') == 1
+html = html.replace('__SURV__', surv)
 
 # ---- Claude artifact version
 wr(os.path.join(DIST, 'index.html'), html)
