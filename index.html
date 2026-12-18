@@ -55,11 +55,11 @@ h2{font-size:var(--l);margin:0 0 12px}
 #txt.tr .sen{display:block;margin-bottom:18px}
 .sen .en{display:none}
 #txt.tr .sen .en{display:block;font:var(--m)/1.5 system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;color:var(--mute);letter-spacing:0}
-.w{border-radius:4px;cursor:pointer;padding:0 1px;transition:background .15s}
-.w.new{background:var(--newbg);box-shadow:inset 0 -2px 0 var(--red2)}
-.w.learn{background:var(--gold);box-shadow:inset 0 -2px 0 var(--goldl)}
-.w.act{background:var(--line)}
-.w.act{outline:2px solid var(--ink)}
+.w{--hb:transparent;border-radius:4px;cursor:pointer;padding:0 1px;background:linear-gradient(var(--hb),var(--hb)) left bottom/100% var(--hh,1.2em) no-repeat}
+.w.new{--hb:var(--newbg);box-shadow:inset 0 -2px 0 var(--red2)}
+.w.learn{--hb:var(--gold);box-shadow:inset 0 -2px 0 var(--goldl)}
+.w.act{--hb:var(--line);box-shadow:inset 0 -3px 0 var(--ink)}
+.w:focus-visible{outline:2px solid var(--ink)}
 ruby{ruby-align:center}rt{font:500 .42em system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;letter-spacing:0;ruby-align:center;white-space:nowrap;text-align:center}
 .t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
