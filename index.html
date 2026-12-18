@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8281f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mandarin graded reader</title>
+<meta name="claude:search" content="A Chinese graded reader for learners: read short simplified-Chinese texts, hover any word to see its pinyin, meanings and character breakdown, and hear it spoken. It tracks which words you know, picks texts with the number of new words you choose, can write new texts for you, and turns new words into spaced-repetition flashcards. Like a mix of a pop-up dictionary reader and a flashcard app.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--zh:"Noto Serif SC",serif;--hero:clamp(56px,12vw,96px);--xl:clamp(32px,5vw,48px);--l:clamp(22px,3vw,30px);--m:17px;--s:14px;color-scheme:light dark;--bg:light-dark(#ffffff,#141313);--ink:light-dark(#1b1918,#eeeae6);--mute:light-dark(#6b6461,#a69f9a);--line:light-dark(#e6e1dd,#2e2b29);--card:light-dark(#faf8f6,#1d1b1a);--red:#c8281f;--red2:light-dark(#c8281f,#ff6a5e);--newbg:light-dark(#fde7e4,#4a1d19);--gold:light-dark(#fff1c2,#4a3c10);--goldl:light-dark(#d6a400,#e8bd2c);--t1:light-dark(#d0261b,#ff6b5f);--t2:light-dark(#1f8a3a,#58cf75);--t3:light-dark(#1f5fd0,#74a4ff);--t4:light-dark(#8a2bb8,#cb7dff);--t5:var(--mute)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--m)/1.55 system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--goldl);outline-offset:2px}
+header{background:var(--red);color:#fff}
+.hin{max-width:1240px;margin:auto;padding:14px 20px 0;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:end;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;padding-bottom:12px}
+.seal{font:700 var(--l)/1 var(--zh);border:2px solid #fff;border-radius:6px;padding:6px 7px}
+.brand b{font-size:var(--l);display:block;line-height:1.1}.brand small{opacity:.85;font-size:var(--s)}
+.stats{display:flex;gap:18px;padding-bottom:12px;font-size:var(--s);opacity:.95}
+.stats b{font-size:var(--l);display:block;line-height:1.1}
+nav{display:flex;gap:4px;width:100%;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:500;white-space:nowrap;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+nav a .pill{background:#fff;color:var(--red);border-radius:9px;padding:0 7px;font-size:var(--s);margin-left:6px;font-weight:700}
+nav a.on .pill{background:var(--red);color:#fff}
+main{max-width:1240px;margin:auto;padding:24px 20px 80px}
+.view{display:none}.view.on{display:block}
+h1{font:700 var(--xl)/1.05 var(--zh);margin:0}
+h2{font-size:var(--l);margin:0 0 12px}
+.sub{color:var(--mute);margin:6px 0 0}
+.btn{background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:500}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{padding:8px 13px;min-height:42px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.tool{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);margin:18px 0 26px;font-size:var(--m);color:var(--mute)}
+.reading{display:block}
+.nwrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-10px 0 22px;font-size:var(--m)}.nwrow .newlist button{font-size:var(--l);padding:2px 10px}.nwrow .newlist{margin:0}.nwrow b{color:var(--ink)}
+@media(max-width:900px){.reading{grid-template-columns:minmax(0,1fr)}}
+#txt{font:500 var(--l)/2.2 var(--zh);letter-spacing:.02em}
+#txt.tr .sen{display:block;margin-bottom:18px}
+.sen .en{display:none}
+#txt.tr .sen .en{display:block;font:var(--m)/1.5 system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;color:var(--mute);letter-spacing:0}
+.w{border-radius:4px;cursor:pointer;padding:0 1px;transition:background .15s}
+.w.new{background:var(--newbg);box-shadow:inset 0 -2px 0 var(--red2)}
+.w.learn{background:var(--gold);box-shadow:inset 0 -2px 0 var(--goldl)}
+.w.act{background:var(--line)}
+.w.act{outline:2px solid var(--ink)}
+ruby{ruby-align:center}rt{font:500 .42em system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;letter-spacing:0;ruby-align:center;white-space:nowrap;text-align:center}
+.t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.legend span{display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px}
+.big{font-size:var(--xl);font-weight:700;line-height:1}
+.newlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.newlist button{font:500 var(--m) var(--zh);padding:2px 8px;border-radius:6px;background:var(--newbg)}
+#pop{position:fixed;z-index:50;width:min(380px,calc(100vw - 20px));max-height:min(70vh,560px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:16px 18px;display:none;font-size:var(--s)}
+#pop.on{display:block}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ph .hz{font:700 var(--xl)/1.1 var(--zh)}
+.ph .py{font-size:var(--l);font-weight:500}
+.lvl{font-size:var(--s);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mute)}
+.mean{margin:8px 0;font-size:var(--m)}
+.mean div+div{margin-top:4px}
+.chs{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.ch{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:5px 0}
+.ch .c{font:700 var(--l)/1.1 var(--zh)}
+.ch small{color:var(--mute);display:block}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts .btn{padding:8px 12px;min-height:40px;font-size:var(--s)}
+.sbox{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.sbox .out{white-space:pre-wrap;margin-top:8px;color:var(--ink)}
+.icon{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;border:1.5px solid var(--line)}
+.icon svg{width:18px;height:18px;fill:currentColor}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
+.tc{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:150px}
+.tc:hover{border-color:var(--ink)}
+.tc .hz{font:700 var(--l)/1.2 var(--zh)}
+.tnum{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}.tnum #tno{width:72px;flex:none;text-align:center;-moz-appearance:textfield}.tnum #tno::-webkit-inner-spin-button{display:none}
+.tc .meta{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;font-size:var(--s);color:var(--mute)}
+.tag{border-radius:6px;padding:1px 8px;font-size:var(--s);font-weight:500}
+.tag.fit{background:var(--red);color:#fff}.tag.read{background:var(--line);color:var(--ink)}.tag.ai{border:1px solid var(--line)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.gen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:10px}
+input[type=text],input[type=number],textarea{font-size:var(--m);padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;width:100%}
+.fc{max-width:620px;margin:10px auto 0;text-align:center}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 20px 22px;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.card.rev .hz{font-size:var(--xl)}
+.tap{cursor:pointer}.ctx.tap{cursor:pointer;text-decoration:underline dotted var(--mute);text-underline-offset:6px}.ctx.tap:hover{color:var(--ink)}
+.cnt{position:absolute;top:12px;right:16px;color:var(--mute)}
+.card .hz{font:700 var(--hero)/1.1 var(--zh)}
+.card .ctx{font:500 var(--l)/1.8 var(--zh);color:var(--mute)}
+.card .ctx mark{background:var(--gold);color:var(--ink);border-radius:4px}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.grades button{border-radius:12px;padding:10px 4px;min-height:58px;font-weight:600;border:1.5px solid var(--line)}
+.grades small{display:block;font-weight:400;color:var(--mute);font-size:inherit}
+.card .mean,.card .mute,.card .ctx,.card .py,.card .cb{font-size:var(--l);line-height:1.5;margin:0}.card .cb{color:var(--mute)}
+.grades .g1{border-color:var(--red2)}
+.prog{font-size:var(--s);color:var(--mute);margin-bottom:10px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;margin-top:12px}
+.cgrid button{font:500 var(--l)/1 var(--zh);aspect-ratio:1;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center}
+.cgrid button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0 26px}
+.kpis div{border-top:4px solid var(--red);padding-top:8px}.kpis b{font-size:var(--xl);display:block;line-height:1.1}
+.kpis div:nth-child(2){border-color:var(--goldl)}.kpis div:nth-child(3),.kpis div:nth-child(4){border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:var(--s)}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+td.hz{font:700 var(--l) var(--zh);white-space:nowrap}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:12px}
+.ov.on{display:flex}
+.dlg{background:var(--bg);border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:24px}
+.fin{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.fin .hz{font:700 var(--l) var(--zh)}
+.fin small{color:var(--mute)}
+.mute{color:var(--mute)}
+#load{padding:60px 0;text-align:center;color:var(--mute)}
+.scroll{overflow-x:auto}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){#pop{left:6px!important;right:6px;top:auto!important;bottom:6px;width:auto;max-height:65vh}
+.hin{padding:10px 14px 0;flex-wrap:nowrap;flex-direction:row;align-items:center;column-gap:10px;display:grid;grid-template-columns:auto 1fr}
+.brand{padding-bottom:10px;gap:9px}.brand small{display:none}.brand b{display:none}.seal{font-size:var(--m);padding:4px 5px;border-width:1.5px;border-radius:5px}
+.hin>.row{justify-self:end;padding-bottom:10px}.stats{gap:14px;padding-bottom:0;font-size:11px;line-height:1.2;text-align:right;white-space:nowrap}.stats b{font-size:var(--m)}
+nav{grid-column:1/-1;gap:0}nav a{flex:1 1 auto;text-align:center;padding:10px 6px;font-size:15px;min-height:42px}nav a .pill{margin-left:4px;padding:0 5px;font-size:11px}
+main{padding:18px 14px 64px}
+.tool{gap:10px;margin:14px 0 20px;padding:12px 0;font-size:15px}
+.tool>span:first-child{display:none}#pym{flex:1 1 100%}#pym button{flex:1;padding:8px 6px;min-height:40px}
+#fnt{order:1;flex:1 1 0;min-height:40px;padding-top:6px;padding-bottom:6px}#clz{order:3;min-height:40px;padding:6px 14px}#lsn{order:2;min-height:40px;padding:6px 14px}.tool label{order:3}
+#txt{line-height:2.5}.nwrow{margin:-6px 0 18px}.nwrow .newlist button{font-size:var(--m)}
+.tnum #tno{width:58px}#fin{flex:1 1 100%}#prv,#nxt{flex:1}
+.tc{min-height:0;padding:14px}.kpis{gap:12px;margin:14px 0 20px}.kpis b{font-size:var(--l)}h1{font-size:clamp(28px,8vw,40px)}}
+.inapp header{app-region:drag}.inapp header a,.inapp header button{app-region:no-drag}.inapp .hin{padding-top:34px}
+#inst{background:#fff;color:var(--red);border-radius:10px;padding:8px 14px;font-weight:700;min-height:40px;align-self:center}
+.bans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:56px;width:100%;border-bottom:1.5px solid var(--line);padding:8px 0;margin-top:6px}
+.pyin{width:100%;max-width:480px;margin-top:10px;text-align:center;font-size:var(--l)!important}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.bans button,.bank button{font:500 var(--l)/1 var(--zh);padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);min-width:48px;min-height:48px}
+.bans button{background:var(--card)}.bank button:disabled{opacity:.25}.bank button:not(:disabled):hover,.bans button:not(:disabled):hover{border-color:var(--ink)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.opts button{border:1.5px solid var(--line);border-radius:12px;min-height:72px;padding:10px;font:700 var(--l)/1.2 var(--zh);position:relative;background:var(--bg)}
+.quest{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:var(--s);color:var(--mute);margin:-8px 0 16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.quest b{color:var(--ink)}.quest i{font-style:normal;font-weight:600;color:var(--ink)}.quest .qok,.quest .qok i{color:var(--t2)}.quest .qf{margin-left:auto}.quest.done{border-color:var(--t2)}.quest:empty{display:none}
+.combo{position:absolute;top:12px;left:16px;font-weight:700;color:var(--red2)}.combo.hit{animation:pop .6s}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.8)}100%{transform:scale(1)}}
+.sptime{position:absolute;left:0;right:0;top:0;height:4px;border-radius:18px 18px 0 0;overflow:hidden}.sptime i{display:block;height:100%;background:var(--red);transition:width .2s linear}
+.wgrid.rc span.bad{border-color:var(--red2);color:var(--red2)}.wgrid.rc span.good{border-color:var(--t2)}
+.wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:4px 0 26px}.wk div{font-size:var(--s);color:var(--mute)}.wk b{display:block;font-size:var(--l);color:var(--ink)}
+.medals{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0;font-size:var(--s)}.md{border:1.5px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
+.md.on.mdB{border-color:#b87333;color:#b87333}.md.on.mdS{border-color:#9aa4ad;color:#9aa4ad}.md.on.mdG{border-color:var(--goldl);color:var(--goldl)}
+.gap{font:inherit;border:0;border-bottom:2px solid var(--ink);border-radius:4px 4px 0 0;background:var(--card);margin:0 2px;padding:0 4px;line-height:1.3;color:var(--ink);position:relative}
+.gap.miss{border-color:var(--red2)}.gap.sel{background:var(--gold);border-color:var(--goldl)}.gap.ok{border-color:var(--t2);color:var(--t2)}.gap.bad{border-color:var(--red2);color:var(--red2);text-decoration:line-through}
+.gap small{position:absolute;left:0;right:0;top:100%;font-size:.5em;line-height:1.2;color:var(--t2);text-decoration:none;white-space:nowrap}
+.czbank{justify-content:flex-start;margin:-6px 0 18px}#txt.cz{line-height:2.4}
+.opts.tn button{font-size:var(--l)}
+.opts.one{grid-template-columns:minmax(0,1fr)}.opts.one button{text-align:left;padding:12px 14px 12px 32px;min-height:56px}
+.seg.sm button{padding:6px 11px;min-height:40px;font-size:15px}
+.opts.zs button{font:500 var(--m)/1.4 var(--zh)}
+.opts.txt button{font:500 var(--m)/1.35 system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif}
+.opts button small{position:absolute;top:6px;left:9px;font:var(--s) system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;color:var(--mute)}
+.opts button:not(:disabled):hover{border-color:var(--ink)}
+.opts button.ok{border-color:var(--t2);background:light-dark(#e3f5e7,#143d1f)}.opts button.bad{border-color:var(--red2);background:var(--newbg)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:70}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+h1:not([lang=zh-CN]){font-family:system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;letter-spacing:-.01em}
+select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a8380' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;-webkit-appearance:none;appearance:none;cursor:pointer}
+.fold{border-top:1px solid var(--line);margin-top:26px}.fold:last-of-type{border-bottom:1px solid var(--line)}
+.fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 0;min-height:44px}.fold summary::-webkit-details-marker{display:none}
+.tleg{margin:0 0 10px;color:var(--mute);font-size:var(--s)}.tleg span{font-size:var(--m);font-weight:600;margin-left:10px}.tleg span:first-child{margin-left:0}
+.wgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.wgrid span{font:500 var(--m)/1 var(--zh);padding:8px 10px;border-radius:8px;border:1.5px solid var(--line)}.wgrid span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lvh{display:flex;align-items:center;gap:12px;margin:18px 0 0}.lvh .bar{flex:1;max-width:240px}
+.fold summary h2{margin:0}.fold summary span{font-size:var(--l)}.fold+.fold{margin-top:0}.fold summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+.fold[open] summary::after{transform:rotate(-135deg)}.fold[open]{padding-bottom:16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="hin">
+ <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Graded reader</b><small>Read, hover, remember</small></div></div>
+ <div class="row" style="gap:18px"><div class="stats" id="stats"></div><button id="inst" hidden></button></div>
+ <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
+</div></header>
+<main>
+ <div id="quest" class="quest"></div>
+ <div id="load">Loading dictionary… <span id="lp"></span></div>
+
+ <section class="view" id="v-read">
+  <div class="reading">
+   <div>
+    <h1 id="rt"></h1><p class="sub" id="ren"></p>
+    <div class="tool">
+     <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
+     <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
+     <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
+     <button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button>
+    </div>
+    <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
+    <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
+    <div id="txt" lang="zh-CN"></div>
+    <div class="row" id="czrow" style="margin-top:28px" hidden><button class="btn red" id="czchk">Check</button><button class="btn ghost" id="czagain">Try again</button></div>
+    <div class="row" id="finrow" style="margin-top:28px"><button class="btn red" id="fin">Finish text</button><button class="btn ghost" id="prv">Previous</button><span class="tnum"><input type="number" id="tno" min="1" aria-label="Text number"><span class="mute" id="tof"></span></span><button class="btn ghost" id="nxt">Next</button></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-library">
+  <h1>Library</h1>
+  <div class="medals" id="medals"></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span></div>
+  <div class="box" id="genbox" hidden>
+   <b>Write me a new text</b>
+   
+   <div class="gen"><input type="text" id="topic" placeholder="Topic (optional)"><button class="btn red" id="genb">Write text</button></div>
+   <p class="mute" id="genst" style="margin:8px 0 0"></p>
+  </div>
+  <div class="lib" id="lib"></div>
+ </section>
+
+ <section class="view" id="v-cards"><div class="fc" id="fc"></div></section>
+
+ <section class="view" id="v-words">
+  <h1>My words</h1>
+  <div class="kpis" id="kpis"></div>
+  <div id="recap"></div>
+  <h2>Learn ahead</h2>
+  <div class="row"><input type="text" id="sq" placeholder="Search by character, pinyin or English" style="flex:1;min-width:220px"><button class="btn ghost" id="ahead10">Add the next 10 useful words</button><button class="btn ghost" id="undo10" hidden>Undo</button></div>
+  <div class="scroll"><table id="sres"></table></div>
+  <details class="fold"><summary><h2>Flashcard words</h2><span class="mute" id="fcn"></span></summary>
+  <p class="tleg" id="tleg"><span class="t1">ā</span> 1st <span class="t2">á</span> 2nd <span class="t3">ǎ</span> 3rd <span class="t4">à</span> 4th <span class="t5">a</span> neutral</p>
+  <div class="scroll"><table id="ctab"></table></div></details>
+  <details class="fold"><summary><h2>Known words</h2><span class="mute" id="kwn"></span></summary>
+  <span class="seg" id="kwm"><button data-m="k" class="on">Known</button><button data-m="a">All</button></span>
+  <div id="kwg"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="kwmore" hidden>Show higher levels</button></div></details>
+  <details class="fold"><summary><h2>Known characters</h2><span class="mute" id="kcn"></span></summary>
+  <div id="cg"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="more">Show higher levels</button></div></details>
+  <h2 style="margin-top:34px" id="remh">Streak and reminders</h2>
+  <p class="mute" style="margin-top:-6px"><span id="bestx"></span></p>
+  <div class="row" id="remrow" style="margin-top:14px"><span>Morning reminder at</span><input type="time" id="remt" value="08:00" style="width:140px"><button class="btn ghost" id="remb">Turn on reminders</button></div>
+  <p class="mute" id="remst" style="margin:8px 0 0"></p>
+  <h2 style="margin-top:34px">Backup</h2>
+  <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
+  <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
+  <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
+  <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
+ </section>
+</main>
+
+<div id="toast" role="status"></div>
+<div id="pop" role="dialog" aria-label="Word details"></div>
+
+<div class="ov" id="setup"><div class="dlg">
+ <h1 style="font-size:var(--xl)">Which characters do you know?</h1>
+ <p class="sub">Tap to select the ones you know.</p>
+ <div class="row" style="margin-top:14px"><span>Select the first</span><input type="number" id="sn" value="120" min="0" max="1500" style="width:100px"><span>characters</span><button class="btn ghost" id="sa">Apply</button></div>
+ <div class="cgrid" id="sg"></div>
+ <div class="row" style="margin-top:18px;justify-content:space-between"><span class="mute" id="sc"></span><button class="btn red" id="sgo">Start reading</button></div>
+ <div class="row" id="ssync" hidden style="margin-top:12px"><input id="stok" type="password" autocomplete="off" placeholder="GitHub key from your other device" style="flex:1;min-width:160px"><button class="btn ghost" id="stgo">Sync</button></div>
+</div></div>
+
+<div class="ov" id="finish"><div class="dlg">
+ <h1 style="font-size:var(--xl)">Nice work</h1>
+ <p class="sub" id="fsub"></p>
+ <div id="fl" style="margin-top:12px"></div>
+ <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" id="fcx">Back to text</button><button class="btn red" id="fok">Save words</button></div>
+</div></div>
+
+<script>
+{
+const TEXTS=[{"id":"t01","title":"我的家","en":"My family","s":[["我叫小明。","My name is Xiaoming."],["我是学生。","I am a student."],["我家有四个​人：爸爸、妈妈、姐姐和我。","There are four people in my family: dad, mom, my older sister and me."],["爸爸是医生，妈妈是老师。","Dad is a doctor, mom is a teacher."],["姐姐在大学学习中文。","My older sister studies Chinese at university."],["我很爱我的家。","I love my family very much."]]},{"id":"t02","title":"今天天气很好","en":"The weather is nice today","s":[["今天天气很好，不冷也不热。","The weather is very nice today, neither cold nor hot."],["我和朋友去公园。","My friend and I go to the park."],["公园里有很多人。","There are many people in the park."],["有的人在跑步，有的人在看书。","Some people are running, some are reading."],["我们坐在树下喝茶，说了很多话。","We sit under a tree drinking tea and talk a lot."]]},{"id":"t03","title":"在饭店","en":"At the restaurant","s":[["服务员：你好！你们几位？","Waiter: Hello! How many of you?"],["我：两位。","Me: Two."],["服务员：请坐。你们想吃什么？","Waiter: Please sit. What would you like to eat?"],["我：我们要一个鱼，一个米饭，还有两杯茶。","Me: We'd like a fish, a rice, and two cups of tea."],["服务员：好的，请等一下。","Waiter: OK, please wait a moment."],["朋友：这里的菜很好吃！","Friend: The food here is delicious!"],["我：是啊，下次我们再来。","Me: Yes, next time we'll come again."]]},{"id":"t04","title":"我的一天","en":"My day","s":[["我每天早上七点起床。","I get up at seven every morning."],["起床以后，我先洗脸，然后吃早饭。","After getting up, I first wash my face, then eat breakfast."],["八点我坐公共汽车去学校。","At eight I take the bus to school."],["中午我在学校吃饭。","At noon I eat at school."],["下午四点下课，我常常去打篮球。","Class ends at four in the afternoon, and I often go play basketball."],["晚上我做作业，十一点睡觉。","In the evening I do homework and go to sleep at eleven."]]},{"id":"t05","title":"买衣服","en":"Buying clothes","s":[["星期六上午，我去商店买东西。","On Saturday morning I went to the shop to buy things."],["我想买一件新衣服。","I wanted to buy a new piece of clothing."],["商店里的衣服很多，有红的、白的、黑的。","There were lots of clothes in the shop: red ones, white ones, black ones."],["我看了很久，最后买了一件蓝色的。","I looked for a long time and finally bought a blue one."],["这件衣服两百块钱，有一点儿贵，但是我很喜欢。","This piece cost two hundred kuai, a bit expensive, but I really like it."]]},{"id":"t06","title":"学中文","en":"Learning Chinese","s":[["我学中文学了三个月了。","I have been learning Chinese for three months."],["中文很难，汉字特别难。","Chinese is hard, and characters are especially hard."],["可是我觉得很有意思。","But I find it very interesting."],["我的老师说，每天看一点儿中文书，听一点儿中文歌，就会越来越好。","My teacher says that if you read a little Chinese and listen to a few Chinese songs every day, you'll get better and better."],["现在我能看懂一些简单的句子了。","Now I can understand some simple sentences."]]},{"id":"t07","title":"生日","en":"The birthday","s":[["昨天是我朋友的生日。","Yesterday was my friend's birthday."],["我们一起去她家给她过生日。","We went to her home together to celebrate her birthday."],["她妈妈做了很多菜，我们还买了一个大蛋糕。","Her mother cooked lots of dishes, and we also bought a big cake."],["大家一起唱歌、吃蛋糕，玩得很高兴。","Everyone sang and ate cake together and had a great time."],["我送给她一本书，她说她非常喜欢。","I gave her a book, and she said she liked it a lot."]]},{"id":"t08","title":"下雨了","en":"It started raining","s":[["下午我准备出门的时候，外面突然下雨了。","In the afternoon, just as I was getting ready to go out, it suddenly started raining."],["我没有带伞，只好在家里等。","I didn't have an umbrella, so I had no choice but to wait at home."],["雨越下越大，我就给朋友打电话，说我晚一点儿到。","The rain got heavier and heavier, so I called my friend and said I'd arrive a little late."],["半个小时以后，雨停了。","Half an hour later the rain stopped."],["我走出门，看见天上有一道很漂亮的彩虹。","I walked out the door and saw a beautiful rainbow in the sky."]]},{"id":"t09","title":"周末打算","en":"Weekend plans","s":[["A：这个周末你有什么打算？","A: What are your plans this weekend?"],["B：我还没想好。你呢？","B: I haven't decided yet. And you?"],["A：我想去爬山。天气预报说星期六是晴天。","A: I want to go hiking. The weather forecast says Saturday will be sunny."],["B：好主意！我也好久没运动了。我们几点出发？","B: Good idea! I haven't exercised in ages either. What time do we leave?"],["A：早上八点在地铁站见面，怎么样？","A: Meet at the subway station at eight in the morning, how's that?"],["B：没问题。我带水和水果。","B: No problem. I'll bring water and fruit."]]},{"id":"t10","title":"坐火车去北京","en":"By train to Beijing","s":[["上个月我坐火车去北京旅游。","Last month I took the train to Beijing for a trip."],["从上海到北京坐高铁只要五个小时，又快又舒服。","From Shanghai to Beijing the high-speed train takes only five hours, fast and comfortable."],["在北京，我去了长城和故宫。","In Beijing I went to the Great Wall and the Forbidden City."],["长城非常长，人也非常多。","The Great Wall is very long, and there were very many people too."],["我拍了很多照片，还吃了有名的北京烤鸭。","I took lots of photos and also ate the famous Peking duck."]]},{"id":"t11","title":"看医生","en":"Seeing the doctor","s":[["上星期我感冒了，头疼，还有点儿发烧。","Last week I caught a cold, had a headache and a bit of a fever."],["我去医院看医生。","I went to the hospital to see a doctor."],["医生问我哪儿不舒服，然后给我开了一些药。","The doctor asked me where I felt unwell, then prescribed me some medicine."],["他告诉我要多喝水，多休息，不要吃太辣的东西。","He told me to drink more water, rest more, and not eat anything too spicy."],["吃了三天药，我的病就好了。","After three days of medicine, I was better."]]},{"id":"t12","title":"我的小猫","en":"My kitten","s":[["我家有一只小猫，它是白色的，眼睛是蓝色的。","My family has a kitten; it's white and its eyes are blue."],["它很喜欢睡觉，一天能睡十几个小时。","It loves sleeping and can sleep over ten hours a day."],["每天我回家的时候，它都​会跑到门口来等我。","Every day when I come home, it runs to the door to wait for me."],["有时候它很调皮，把我的书从桌子上推下去。","Sometimes it's naughty and pushes my books off the table."],["虽然这样，我还是很爱它。","Even so, I still love it very much."]]},{"id":"t13","title":"中国的茶","en":"Chinese tea","s":[["中国人喝茶已经有几千年的历史了。","Chinese people have been drinking tea for several thousand years."],["茶的种类很多，比如绿茶、红茶、花茶等等。","There are many kinds of tea, for example green tea, black tea, flower tea and so on."],["不同的地方，人们喜欢喝的茶也不一样。","In different places, the tea people like to drink is also different."],["很多中国人觉得，喝茶不只是为了解渴，也是一种生活的方式。","Many Chinese feel that drinking tea is not only to quench thirst, but also a way of life."],["朋友来家里的时候，主人常常会先请他们喝一杯茶。","When friends come over, the host will often first offer them a cup of tea."]]},{"id":"t14","title":"守株待兔","en":"Waiting by the stump for a rabbit (a fable)","s":[["很久以前，有一个农民，他每天都在田里工作。","Long ago there was a farmer who worked in his field every day."],["有一天，一只兔子跑得太快，撞在了一棵树上，死了。","One day a rabbit ran too fast, crashed into a tree and died."],["农民很高兴，他没有花力气就得到了一只兔子。","The farmer was delighted: he had got a rabbit without any effort."],["从那天起，他不再工作了，每天都坐在树旁边，等着兔子再来。","From that day on he stopped working and sat by the tree every day, waiting for another rabbit."],["可是，再也没有兔子来了，他的田里也什么都没有了。","But no rabbit ever came again, and nothing was left growing in his field."],["这个故事告诉我们，不能只靠运气，要靠自己的努力。","This story tells us that we can't rely only on luck; we must rely on our own effort."]]},{"id":"t15","title":"在网上买东西","en":"Shopping online","s":[["现在越来越多的人喜欢在网上买东西。","Nowadays more and more people like to shop online."],["在网上买东西很方便，不用出门，用手机就可以买到各种各样的东西。","Shopping online is convenient: you don't have to go out, and you can buy all kinds of things with your phone."],["而且，价格常常比商店便宜。","Moreover, prices are often cheaper than in shops."],["但是，网上买东西也有一些问题。","But online shopping also has some problems."],["有时候收到的东西和照片上的不一样，质量也不太好。","Sometimes what you receive is different from the photo, and the quality isn't great."],["所以买东西以前，最好先看看别人的评价。","So before buying, it's best to look at other people's reviews first."]]},{"id":"t16","title":"搬家","en":"Moving house","s":[["上个周末，我们搬家了。","Last weekend we moved house."],["新家离我的公司很近，走路只要十​分钟。","The new home is close to my company, only a ten-minute walk."],["以前我每天要坐一个小时的地铁，非常累。","Before, I had to ride the subway for an hour every day, which was very tiring."],["新家虽然不大，但是很安静，窗户外面还有一个小花园。","Although the new home isn't big, it's quiet, and there's a little garden outside the window."],["搬家很辛苦，不过现在我每天都能多睡一会儿了。","Moving was hard work, but now I can sleep a little longer every day."]]},{"id":"t17","title":"早饭","en":"Breakfast","s":[["我每天都吃早饭。","I eat breakfast every day."],["我喜欢吃包子，也喜欢喝牛奶。","I like eating steamed buns, and I also like drinking milk."],["我妈妈不喝牛奶，她喝茶。","My mom doesn't drink milk; she drinks tea."],["爸爸早上很忙，常常不吃早饭。","Dad is busy in the morning and often skips breakfast."],["妈妈说，不吃早饭对身体不好。","Mom says not eating breakfast is bad for your health."]]},{"id":"t18","title":"问路","en":"Asking the way","s":[["A：你好，请问火车站在哪儿？","A: Hello, excuse me, where is the train station?"],["B：火车站？不太远。你往前走，到第二个路口往右走。","B: The train station? Not too far. Go straight ahead, and at the second intersection turn right."],["A：走路要多长时间？","A: How long does it take on foot?"],["B：大概十​分钟。","B: About ten minutes."],["A：太好了，谢谢你！","A: Great, thank you!"],["B：不客气。","B: You're welcome."]]},{"id":"t19","title":"打电话","en":"A phone call","s":[["A：喂，你好！是小王吗？","A: Hello! Is this Xiao Wang?"],["B：是我。你是哪位？","B: It's me. Who is this?"],["A：我是李明。你明天下午有​时间吗？","A: It's Li Ming. Do you have time tomorrow afternoon?"],["B：有​时间。什么事？","B: I do. What's up?"],["A：我想请你喝咖啡。","A: I'd like to invite you for coffee."],["B：好啊！三点在学校门口见吧。","B: Sure! Let's meet at the school gate at three."]]},{"id":"t20","title":"我的朋友","en":"My friend","s":[["我有一个好朋友，她叫安娜。","I have a good friend called Anna."],["她是美国人，今年二十五岁。","She is American and twenty-five this year."],["她会说英语和法语，现在也在学中文。","She speaks English and French, and now she's also learning Chinese."],["我们常常一起吃饭、看电影。","We often eat and watch movies together."],["她说话很有意思，我很喜欢和她在一起。","She's very funny to talk to, and I really like being with her."]]},{"id":"t21","title":"在超市","en":"At the supermarket","s":[["今天我去超市买菜。","Today I went to the supermarket to buy groceries."],["我买了鸡蛋、西红柿、苹果和面包。","I bought eggs, tomatoes, apples and bread."],["苹果很新鲜，一斤只要五块钱。","The apples were very fresh, only five kuai per jin."],["付钱的时候，我发现我没带钱包。","When it was time to pay, I discovered I hadn't brought my wallet."],["还好，我可以用手机付钱。","Luckily, I could pay with my phone."]]},{"id":"t22","title":"看电影","en":"Going to the movies","s":[["昨天晚上我和姐姐去看电影了。","Last night my older sister and I went to see a movie."],["电影是七点半开始的，我们七点就到了。","The movie started at seven thirty, and we arrived at seven."],["我们买了两杯可乐和一些吃的。","We bought two colas and some snacks."],["这个电影很好看，可是有点儿长，看了三个小时。","The movie was very good, but a bit long; it lasted three hours."],["回家的时候已经十一点了。","By the time we got home it was already eleven."]]},{"id":"t23","title":"冬天","en":"Winter","s":[["我的城市冬天很冷，常常下雪。","Winter in my city is very cold, and it often snows."],["下雪以后，外面都是白色的，非常漂亮。","After it snows, everything outside is white and very beautiful."],["孩子们喜欢在雪里玩儿。","Children love to play in the snow."],["我不太喜欢冬天，因为我怕冷。","I don't really like winter because I can't stand the cold."],["冬天我最喜欢做的事是在家里喝热茶、看书。","My favourite thing to do in winter is to drink hot tea and read at home."]]},{"id":"t24","title":"我的房间","en":"My room","s":[["我的房间不大，但是很干净。","My room isn't big, but it's very clean."],["房间里有一张床、一张桌子和两把椅子。","In the room there's a bed, a table and two chairs."],["桌子上有一台电脑和很多书。","On the table there's a computer and lots of books."],["床的旁边有一个窗户，早上太阳会照进来。","Next to the bed there's a window, and the sun shines in in the morning."],["我很喜欢我的房间。","I really like my room."]]},{"id":"t25","title":"坐出租车","en":"Taking a taxi","s":[["司机：您好，去哪儿？","Driver: Hello, where to?"],["我：去北京饭店，谢谢。","Me: To the Beijing Hotel, thanks."],["司机：好的。现在路上车很多，可能要半个小时。","Driver: OK. There's a lot of traffic now; it might take half an hour."],["我：没关系，我不着急。","Me: That's fine, I'm not in a hurry."],["司机：到了，一共四十八块。","Driver: We're here, forty-eight kuai altogether."],["我：给您五十，不用找了。","Me: Here's fifty, keep the change."]]},{"id":"t26","title":"做饭","en":"Cooking","s":[["我以前不会做饭，每天都在外面吃。","I used to not know how to cook and ate out every day."],["在外面吃饭又贵又不健康。","Eating out is both expensive and unhealthy."],["所以上个月我开始学做饭。","So last month I started learning to cook."],["我第一次做的菜是西红柿炒鸡蛋。","The first dish I made was tomato and scrambled eggs."],["虽然不太好吃，但是我很高兴。","Although it didn't taste great, I was very happy."],["现在我已经会做五六个菜了。","Now I can already make five or six dishes."]]},{"id":"t27","title":"春节","en":"Spring Festival","s":[["春节是中国最重要的节日。","Spring Festival is China's most important holiday."],["春节的时候，很多人都要回家，和家人在一起。","During Spring Festival many people go home to be with their families."],["除夕晚上，大家一起吃饺子，看电视。","On New Year's Eve everyone eats dumplings and watches TV together."],["孩子们最喜欢春节，因为可以拿到红包。","Children love Spring Festival most, because they get red envelopes."],["红包里面有钱，是长辈给孩子的。","Red envelopes contain money and are given to children by their elders."]]},{"id":"t28","title":"在咖啡馆","en":"At the café","s":[["服务员：你好，想喝点儿什么？","Server: Hi, what would you like to drink?"],["我：我要一杯咖啡，不要糖。","Me: I'd like a coffee, no sugar."],["服务员：大杯还是小杯？","Server: Large or small?"],["我：大杯。你们有蛋糕吗？","Me: Large. Do you have cake?"],["服务员：有，今天的巧克力蛋糕很好吃。","Server: Yes, today's chocolate cake is very good."],["我：那再要一块巧克力蛋糕。","Me: Then I'll also have a slice of chocolate cake."]]},{"id":"t29","title":"我的爱好","en":"My hobbies","s":[["我的爱好很多。","I have lots of hobbies."],["我喜欢游泳、听音乐，还喜欢画画儿。","I like swimming, listening to music and drawing."],["每个星期六上午我都去游泳。","Every Saturday morning I go swimming."],["晚上睡觉以前，我常常听一会儿音乐。","Before going to sleep at night I often listen to music for a while."],["画画儿让我觉得很放松。","Drawing makes me feel very relaxed."],["你的爱好是什么？","What are your hobbies?"]]},{"id":"t30","title":"迟到了","en":"Late again","s":[["今天早上我起晚了。","This morning I got up late."],["我的手机没电了，所以闹钟没有响。","My phone's battery died, so the alarm didn't go off."],["我没吃早饭就跑出了门。","I ran out of the door without eating breakfast."],["可是路上堵车，我还是迟到了二十​分钟。","But there was a traffic jam, and I was still twenty minutes late."],["老板看了看我，什么也没说。","My boss looked at me and said nothing."],["从今天开始，我每天晚上都要给手机充电。","From today on, I'll charge my phone every night."]]},{"id":"t31","title":"在图书馆","en":"At the library","s":[["我家附近有一个图书馆。","There's a library near my home."],["图书馆很安静，书也很多。","The library is quiet, and there are lots of books."],["周末我常常去那儿看书、写作业。","On weekends I often go there to read and do homework."],["借书不要钱，一次可以借五本。","Borrowing books is free, and you can borrow five at a time."],["上个星期我借了两本中文小说。","Last week I borrowed two Chinese novels."],["虽然有很多字我不认识，但是我觉得很有意思。","Although there are many characters I don't know, I find them very interesting."]]},{"id":"t32","title":"我的狗","en":"My dog","s":[["我养了一只狗，它叫小黑。","I have a dog called Xiaohei."],["小黑三岁了，很聪明，也很听话。","Xiaohei is three, very clever and very obedient."],["每天早上和晚上，我都带它出去散步。","Every morning and evening I take it out for a walk."],["它最喜欢在公园里跑来跑去。","It loves running around in the park most of all."],["有一次它跑得太远了，我找了一个小时才找到它。","Once it ran too far, and it took me an hour to find it."]]},{"id":"t33","title":"去机场","en":"Going to the airport","s":[["明天我要去上海出差。","Tomorrow I'm going to Shanghai on a business trip."],["飞机是早上八点的，所以我六点就要出门。","The flight is at eight in the morning, so I have to leave at six."],["从我家到机场坐地铁要一个小时。","From my home to the airport takes an hour by subway."],["我已经准备好了行李和护照。","I've already got my luggage and passport ready."],["希望明天天气好，飞机不会晚点。","I hope the weather is good tomorrow and the flight isn't delayed."]]},{"id":"t34","title":"运动","en":"Exercise","s":[["医生说我应该多运动。","The doctor said I should exercise more."],["所以我每天下班以后都去跑步。","So every day after work I go running."],["刚开始的时候，我跑十​分钟就很累。","At the beginning, I was tired after running ten minutes."],["两个月以后，我能跑半个小时了。","Two months later, I could run for half an hour."],["现在我睡得比以前好，身体也越来越好。","Now I sleep better than before, and my health keeps improving."]]},{"id":"t35","title":"中秋节","en":"Mid-Autumn Festival","s":[["每年八月十五是中秋节。","Every year the fifteenth day of the eighth month is the Mid-Autumn Festival."],["这一天的月亮又大又圆。","On this day the moon is big and round."],["晚上，一家人坐在一起，一边吃月饼，一边看月亮。","In the evening the family sits together, eating mooncakes while looking at the moon."],["月饼有很多种，有甜的，也有咸的。","There are many kinds of mooncakes, sweet ones and salty ones."],["离家很远的人，这一天会特别想家。","People far from home miss home especially on this day."]]},{"id":"t36","title":"找工作","en":"Looking for a job","s":[["我哥哥今年大学毕业，正在找工作。","My older brother graduates from university this year and is looking for a job."],["他想找一个和电脑有​关系的工作。","He wants to find a job related to computers."],["上个星期他去了三家公司面试。","Last week he had interviews at three companies."],["面试以前他很紧张，准备了很长时间。","Before the interviews he was very nervous and prepared for a long time."],["昨天有一家公司给他打电话，说他被录取了。","Yesterday one company called him and said he got the job."],["我们全家都为他高兴。","Our whole family is happy for him."]]},{"id":"t37","title":"生病的一天","en":"A sick day","s":[["今天我觉得很不舒服，没有去上班。","Today I felt unwell and didn't go to work."],["我给老板发了一条信息，说我生病了。","I sent my boss a message saying I was sick."],["我在床上睡了一上午。","I slept in bed all morning."],["中午我的室友给我做了一碗热汤面。","At noon my roommate made me a bowl of hot noodle soup."],["吃完以后，我觉得好多了。","After eating it I felt much better."]]},{"id":"t38","title":"周末的早上","en":"A weekend morning","s":[["周末的早上，我不用早起。","On weekend mornings I don't have to get up early."],["我常常九点多才起床。","I often don't get up until after nine."],["起床以后，我先给自己做一杯咖啡。","After getting up, I first make myself a cup of coffee."],["然后我坐在窗户旁边，看看外面的人和车。","Then I sit by the window and watch the people and cars outside."],["这是我一个星期里最喜欢的时间。","This is my favourite time of the whole week."]]},{"id":"t39","title":"学开车","en":"Learning to drive","s":[["我今年开始学开车。","I started learning to drive this year."],["我的老师很有耐心，他说我学得很快。","My instructor is very patient; he says I'm learning quickly."],["可是第一次在大路上开车的时候，我非常紧张。","But the first time I drove on a big road, I was very nervous."],["旁边的车都开得很快，我的手一直在出汗。","The cars around me were all fast, and my hands kept sweating."],["下个月我就要考试了，希望能一次通过。","Next month I take the test; I hope I pass the first time."]]},{"id":"t40","title":"一封信","en":"A letter","s":[["亲爱的妈妈：","Dear Mom,"],["您好！我来北京已经一个月了。","Hello! I've been in Beijing for a month now."],["这里的生活很好，同事们对我都很热情。","Life here is good, and my colleagues are all very warm to me."],["就是天气太干燥了，我还不太习惯。","It's just that the weather is too dry; I'm not quite used to it yet."],["您和爸爸要注意身体，不要太累了。","You and Dad should take care of your health and not get too tired."],["春节我一定回家看你们。","I'll definitely come home to see you at Spring Festival."]]},{"id":"t41","title":"我的名字","en":"My name","s":[["你好！我姓王，名字叫王小月。","Hello! My surname is Wang, and my name is Wang Xiaoyue."],["我是中学生，我妹妹是小学生。","I'm a middle school student, and my younger sister is a primary school student."],["我们都在这儿上学。","We both go to school here."],["我弟弟还很小，是个小朋友。","My little brother is still very young, just a little kid."],["你叫什么名字？你住在哪里？","What's your name? Where do you live?"]]},{"id":"t42","title":"去书店","en":"Going to the bookstore","s":[["星期天上午，我和同学去书店。","On Sunday morning, I go to the bookstore with a classmate."],["书店在学校外边，不远。","The bookstore is outside the school, not far."],["我想买一本汉语书。","I want to buy a Chinese book."],["这本书多少钱？","How much is this book?"],["三十五元。不贵，我买了。","Thirty-five yuan. Not expensive, so I bought it."],["书店里人很少，很安静，我喜欢在这儿读书。","There are few people in the bookstore and it's quiet. I like reading here."]]},{"id":"t43","title":"打电话","en":"On the phone","s":[["喂，你好！请问李先生在吗？","Hello! May I ask if Mr. Li is in?"],["对不起，他不在，他去学校了。","Sorry, he's not here. He went to the school."],["他什么时候回来？","When will he come back?"],["他下班以后回来，六点左右。","He'll come back after work, around six."],["好的，我晚上再打电话。再见！","Okay, I'll call again in the evening. Goodbye!"]]},{"id":"t44","title":"吃饭","en":"Meals","s":[["我早上七点吃早饭，十二点吃午饭。","I eat breakfast at seven and lunch at twelve."],["晚饭我常常在家吃。","I usually eat dinner at home."],["我妈妈做的饭很好吃。","The food my mom makes is delicious."],["今天中午我们吃面条儿。","Today at noon we're eating noodles."],["我吃了一半，弟弟吃了一半。","I ate half, and my brother ate half."]]},{"id":"t45","title":"我的一天","en":"My day","s":[["我每天早上六点起床。","I get up at six every morning."],["七点半去上课，十二点下课。","I go to class at seven thirty and class ends at twelve."],["下午我在家写字，读课文。","In the afternoon I practice writing characters at home and read the lesson text."],["白天我很忙，晚上我看电视。","I'm busy during the day, and I watch TV in the evening."],["十点我去睡觉。","At ten I go to sleep."]]},{"id":"t46","title":"坐出租车","en":"Taking a taxi","s":[["今天下雨了，我们坐出租车吧。","It's raining today, let's take a taxi."],["师傅，我们去电影院。","Driver, we're going to the cinema."],["从这儿到电影院要多少分钟？","How many minutes from here to the cinema?"],["二十​分钟。","Twenty minutes."],["到了！一共三十元。","We're here! Thirty yuan in total."]]},{"id":"t47","title":"男朋友和女朋友","en":"Boyfriend and girlfriend","s":[["我姐姐有男朋友了。","My older sister has a boyfriend now."],["他是大学生，学习汉语。","He's a university student studying Chinese."],["我哥哥也有女朋友，她是医生。","My older brother also has a girlfriend; she's a doctor."],["他们这些年轻人都很忙。","These young people are all very busy."],["可是星期天他们都来我们家吃饭。","But on Sundays they all come to our house to eat."]]},{"id":"t48","title":"看病","en":"Seeing a doctor","s":[["我今天不舒服，去医院看病。","I don't feel well today, so I went to the hospital to see a doctor."],["医生问我：你哪里不舒服？","The doctor asked me: where do you feel unwell?"],["我说：我头疼，不想吃饭。","I said: I have a headache and don't want to eat."],["医生说：你要多喝水，多休息。","The doctor said: you should drink more water and rest more."],["明天就会好了。","You'll be better tomorrow."]]},{"id":"t49","title":"唱歌","en":"Singing","s":[["我女儿很喜欢唱歌。","My daughter loves to sing."],["她唱的歌很好听。","The songs she sings sound lovely."],["她们班的同学也都喜欢唱歌。","The students in her class all like singing too."],["明年她想去学习唱歌。","Next year she wants to go study singing."],["你喜欢唱歌吗？","Do you like singing?"]]},{"id":"t50","title":"杯子","en":"The cup","s":[["桌子上有一个杯子。","There's a cup on the table."],["这是谁的杯子？","Whose cup is this?"],["是我儿子的。","It's my son's."],["杯子里有茶，你喝吧。","There's tea in the cup, go ahead and drink it."],["不了，谢谢，我不喝茶，我喝水。","No thanks, I don't drink tea, I drink water."]]},{"id":"t51","title":"星期天","en":"Sunday","s":[["星期日我不上班。","I don't go to work on Sundays."],["上午我去商店买东西，下午我去朋友家玩。","In the morning I go shopping, and in the afternoon I visit a friend."],["我朋友家有一只小狗，很好玩儿。","My friend has a little dog that's lots of fun."],["晚上我们去饭店吃晚饭。","In the evening we go to a restaurant for dinner."],["星期天真好！","Sundays are great!"]]},{"id":"t52","title":"买水果","en":"Buying fruit","s":[["这个店卖水果。","This shop sells fruit."],["苹果多少钱一斤？","How much is a jin of apples?"],["五元一斤。","Five yuan a jin."],["我要两斤。你那边的也很好吗？","I'll take two jin. Are the ones over there good too?"],["那些都很好，你看看吧。","Those are all good, take a look."]]},{"id":"t53","title":"我的家人","en":"My family members","s":[["我家有五口人：爸爸、妈妈、哥哥、妹妹和我。","There are five people in my family: Dad, Mom, my older brother, my younger sister and me."],["我爸爸是老师，我妈妈在医院工作。","My dad is a teacher, and my mom works at a hospital."],["哥哥是大学生，他去年去北京读书了。","My brother is a university student; he went to Beijing to study last year."],["妹妹还是小学生。","My sister is still in primary school."],["我们家很好，我爱我的家人。","Our family is good; I love my family."]]},{"id":"t54","title":"认识新朋友","en":"Meeting a new friend","s":[["我在学校认识了一个新同学。","I met a new classmate at school."],["她是第一次来中国。","It's her first time in China."],["她说她听见别人说汉语，很高兴。","She said she's happy when she hears other people speaking Chinese."],["我们一起吃午饭，一起去上课。","We eat lunch together and go to class together."],["她现在是我的好朋友了。","She's my good friend now."]]},{"id":"t55","title":"零","en":"Zero","s":[["今天外边很冷，零度。","It's very cold outside today, zero degrees."],["我穿了很多衣服。","I'm wearing a lot of clothes."],["小朋友们还在外边玩。","The little kids are still playing outside."],["他们不怕冷吗？","Aren't they afraid of the cold?"],["我想快点儿回家喝热水。","I want to hurry home and drink hot water."]]},{"id":"t56","title":"问路","en":"Asking the way","s":[["不好意思，请问车站怎么走？","Excuse me, how do I get to the station?"],["你往前面走，到了路口往左边走。","Walk ahead, and at the intersection go left."],["车站在商场的后面。","The station is behind the shopping mall."],["远不远？我要走多少分钟？","Is it far? How many minutes do I need to walk?"],["不远，走十​分钟就到了。","Not far, you'll be there in ten minutes."],["谢谢你！不客气。","Thank you! You're welcome."]]},{"id":"t57","title":"我的书包","en":"My schoolbag","s":[["我的书包是黑色的。","My schoolbag is black."],["书包里有书、本子和笔。","In my schoolbag there are books, notebooks and pens."],["上面还有一个小包，可以放​手机。","On top there's also a small pocket where I can put my phone."],["今天我忘了带书包，没有书上课。","Today I forgot my schoolbag and had no books for class."],["老师笑了，说：没关系，你跟同学一起看吧。","The teacher laughed and said: it's fine, share with a classmate."]]},{"id":"t58","title":"踢足球","en":"Playing football","s":[["我从小就喜欢踢足球。","I've liked playing football since I was little."],["每个周末我和男孩儿们去学校踢球。","Every weekend I go play football at school with the boys."],["我哥哥喜欢打篮球，他个子很高。","My brother likes playing basketball; he's very tall."],["女孩儿们喜欢跳舞。","The girls like dancing."],["运动让我们很快乐。","Sports make us very happy."]]},{"id":"t59","title":"过年","en":"Celebrating the New Year","s":[["过年的时候，我们都回爷爷奶奶家。","At New Year we all go back to Grandpa and Grandma's home."],["奶奶做很多好吃的菜，有鱼也有肉。","Grandma cooks lots of tasty dishes, with fish and meat."],["爷爷给小孩儿们红色的包，里面有钱。","Grandpa gives the kids red envelopes with money inside."],["大家一起吃饭、说话、笑。","Everyone eats, chats and laughs together."],["我最喜欢过年了！","I like New Year best of all!"]]},{"id":"t60","title":"买衣服","en":"Buying clothes","s":[["这条裤子太小了，有没有大一点儿的？","These trousers are too small; are there any a bit bigger?"],["有，你试试这条。","Yes, try this pair."],["这条不错。有绿色的吗？","This pair is good. Do you have it in green?"],["对不起，只有黑色和红色的。","Sorry, only black and red."],["那我要黑色的吧。","Then I'll take the black one."]]},{"id":"t61","title":"我的手表","en":"My watch","s":[["这是我丈夫送给我的手表。","This is a watch my husband gave me."],["它很好看，颜色是白的。","It's very pretty, and the color is white."],["可是今天它坏了，走得很慢。","But today it broke and runs very slow."],["我想拿去商店看看。","I want to take it to a shop to have a look."],["我的手表很贵，我很喜欢它。","My watch is expensive, and I like it a lot."]]},{"id":"t62","title":"坐公交车","en":"Taking the bus","s":[["我每天坐公交车上班。","I take the bus to work every day."],["车站离我家很近。","The bus stop is very close to my home."],["早上车上人很多，没有地方坐。","In the morning there are lots of people on the bus and nowhere to sit."],["有时候我站一个小时。","Sometimes I stand for an hour."],["下雨的时候，我打车去。","When it rains, I take a taxi."]]},{"id":"t63","title":"天气怎么样","en":"What's the weather like","s":[["今天天气怎么样？","What's the weather like today?"],["早上是晴天，下午是阴天。","It was sunny this morning and cloudy this afternoon."],["晚上可能会下雨。","It might rain tonight."],["你出去的时候别忘了带伞。","Don't forget to take an umbrella when you go out."],["好的，谢谢你。","Okay, thank you."]]},{"id":"t64","title":"去饭馆","en":"Going to a restaurant","s":[["这个饭馆的菜很有名。","This restaurant's food is very famous."],["我们点了一个鱼和一个肉。","We ordered a fish dish and a meat dish."],["服务员问：要喝什么？","The waiter asked: what would you like to drink?"],["我要一杯奶茶，妻子要一杯茶。","I'd like a milk tea, and my wife would like tea."],["菜很快就上来了，非常好吃。","The food came out quickly and was very tasty."]]},{"id":"t65","title":"开学了","en":"School has started","s":[["今天开学了，同学们都回来了。","School started today and all the students are back."],["我们的教室在三楼。","Our classroom is on the third floor."],["老师给我们介绍了一个新同学。","The teacher introduced a new classmate to us."],["他是外国人，叫大卫。","He's a foreigner named David."],["他的汉语说得不错。","He speaks Chinese pretty well."]]},{"id":"t66","title":"鸟","en":"The bird","s":[["我家前面有一棵大树。","There's a big tree in front of my house."],["树上有一只小鸟。","There's a little bird in the tree."],["它每天早上都唱歌。","It sings every morning."],["有一天，它飞进了我的房间。","One day it flew into my room."],["我打开窗户，它又飞出去了。","I opened the window, and it flew out again."]]},{"id":"t67","title":"考试","en":"The exam","s":[["明天我们要考汉语。","Tomorrow we have a Chinese exam."],["我还有很多词不记得。","There are still many words I don't remember."],["今天晚上我要在家学习，不出去玩了。","Tonight I'll study at home and not go out."],["我希望这次考得好。","I hope I do well this time."],["上次的题太难了，我错了很多。","The questions last time were too hard, and I got many wrong."]]},{"id":"t68","title":"出国","en":"Going abroad","s":[["我妹妹下个月要出国了。","My younger sister is going abroad next month."],["她已经买好了机票。","She has already bought her plane ticket."],["她要去外国读大学。","She's going to study at a university abroad."],["妈妈有点儿不高兴，她说：路上小心！","Mom is a bit unhappy. She says: be careful on the way!"],["我会经常给她打电话。","I'll call her often."]]},{"id":"t69","title":"药店","en":"The pharmacy","s":[["我感冒了，嗓子很疼。","I have a cold and my throat hurts a lot."],["我去药店买药。","I go to the pharmacy to buy medicine."],["药店在洗手间的右边。","The pharmacy is to the right of the restroom."],["卖药的人说：这个药一天吃三次。","The pharmacist said: take this medicine three times a day."],["我吃了药，过了两天就好了。","I took the medicine, and two days later I was better."]]},{"id":"t70","title":"上网","en":"Going online","s":[["我弟弟每天都上网。","My younger brother goes online every day."],["他在网上看电影、玩游戏。","He watches movies and plays games online."],["妈妈说：别上网了，快去做作业！","Mom says: stop going online and go do your homework!"],["弟弟说：我马上就去。","My brother says: I'll go right away."],["可是过了一个小时，他还在上网。","But an hour later, he's still online."]]},{"id":"t71","title":"第一天上班","en":"First day at work","s":[["今天是我第一天​上班。","Today is my first day at work."],["我早上八点就到了办公室。","I got to the office at eight in the morning."],["经理给我介绍了同事们。","The manager introduced my colleagues to me."],["他们都很热情，问我从哪里来。","They were all very warm and asked where I'm from."],["中午我们一起去吃饭，下午开会。","At noon we went to eat together, and in the afternoon we had a meeting."],["第一天很累，但是我很开心。","The first day was tiring, but I was very happy."]]},{"id":"t72","title":"我的邻居","en":"My neighbor","s":[["我的邻居是一位老人，我叫她王阿姨。","My neighbor is an old lady; I call her Auntie Wang."],["她一个​人住，她的儿子在外地工作。","She lives alone; her son works in another city."],["我常常帮她拿东西，她常常给我做好吃的。","I often help her carry things, and she often makes me tasty food."],["上个月她生病住院了，我去医院看她。","Last month she got sick and went into hospital, and I visited her."],["现在她已经出院了，身体好多了。","Now she's out of hospital and much better."]]},{"id":"t73","title":"四季","en":"The four seasons","s":[["一年有四个季节：春天、夏天、秋天和冬天。","A year has four seasons: spring, summer, autumn and winter."],["春天花都开了，很好看。","In spring all the flowers bloom; it's beautiful."],["夏天很热，我们常常去河里游泳。","Summer is hot, and we often swim in the river."],["秋天很凉快，是我最喜欢的季节。","Autumn is cool, my favorite season."],["冬天北方很冷，南方不太冷。","In winter the north is very cold, while the south isn't too cold."]]},{"id":"t74","title":"搬家","en":"Moving house","s":[["我们下个星期要搬家了。","We're moving next week."],["新​房子在一个小区里，有电梯。","The new apartment is in a residential complex with an elevator."],["旧房子在六层，没有电梯，每天爬楼梯太累了。","The old apartment is on the sixth floor with no elevator; climbing the stairs every day is too tiring."],["我们买了新的沙发、冰箱和洗衣机。","We bought a new sofa, fridge and washing machine."],["搬家以后，我要请朋友们来做客。","After moving, I'll invite friends over."]]},{"id":"t75","title":"去动物园","en":"Going to the zoo","s":[["周末我带女儿去动物园。","On the weekend I took my daughter to the zoo."],["动物园里有很多动物：熊猫、马、牛、羊，还有鸟。","There are lots of animals in the zoo: pandas, horses, cows, sheep and birds."],["女儿最喜欢大熊猫，她说熊猫太可爱了。","My daughter likes the giant pandas most; she says they're so cute."],["我们在熊猫前面拍照。","We took photos in front of the pandas."],["那天游客很多，可是我们玩得很开心。","There were lots of visitors that day, but we had a great time."]]},{"id":"t76","title":"锻炼身体","en":"Exercising","s":[["最近我有点儿胖了。","Recently I've gotten a bit fat."],["医生说我需要多锻炼身体。","The doctor says I need to exercise more."],["所以我每天早上去公园跑步。","So every morning I go running in the park."],["周末我去体育馆打羽毛球或者网球。","On weekends I go to the gym to play badminton or tennis."],["坚持了两个月，我瘦了五公斤。","After keeping it up for two months, I've lost five kilos."]]},{"id":"t77","title":"生日礼物","en":"A birthday present","s":[["明天是我妻子的生日。","Tomorrow is my wife's birthday."],["我想送她一个礼物，可是不​知道送什么。","I want to give her a present, but I don't know what."],["去年我送了她一条裙子，她很满意。","Last year I gave her a dress, and she was very pleased."],["今年我想送她一个相机，因为她喜欢拍照。","This year I want to give her a camera, because she likes taking photos."],["希望她会喜欢。","I hope she'll like it."]]},{"id":"t78","title":"丢了钱包","en":"Lost wallet","s":[["今天我在公交车上丢了钱包。","Today I lost my wallet on the bus."],["钱包里有银行卡、信用卡和一百块钱。","In the wallet were my bank card, credit card and a hundred yuan."],["我很着急，不​知道怎么办。","I was very anxious and didn't know what to do."],["我马上给银行打电话，关了卡。","I immediately called the bank and froze my cards."],["晚上，一个​人打电话说他找到了我的钱包。我真高兴！","In the evening, someone called and said he had found my wallet. I was so happy!"]]},{"id":"t79","title":"参加比赛","en":"Taking part in a competition","s":[["我们学校下个月有一个运动会。","Our school has a sports day next month."],["我参加了跑步比赛。","I signed up for the running race."],["每天放学以后，我都去球场练习。","Every day after school I go to the sports field to practice."],["老师说我跑得很快，有​机会得第一。","The teacher says I run fast and have a chance to come first."],["我有点儿担心，可是我会努力的。","I'm a bit worried, but I'll work hard."]]},{"id":"t80","title":"学做菜","en":"Learning to cook","s":[["我以前不会做饭，总是吃外卖或者方便面。","I couldn't cook before, so I always ate takeout or instant noodles."],["最近我开始学做菜了。","Recently I started learning to cook."],["我妈妈教我做鸡和鱼。","My mom taught me how to cook chicken and fish."],["第一次做的菜不太好吃，太咸了。","The first dish I made wasn't very tasty; it was too salty."],["可是我没有放弃，现在做得越来越好了。","But I didn't give up, and now I'm getting better and better."]]},{"id":"t81","title":"请假","en":"Asking for leave","s":[["今天我身体不舒服，想请假。","I don't feel well today and want to ask for leave."],["我给经理发了一封邮件。","I sent the manager an email."],["经理很快回答我：好好休息，别担心工作。","The manager quickly replied: rest well, don't worry about work."],["我在家睡了一天，喝了很多水。","I slept at home all day and drank lots of water."],["晚上我感到好多了。","By the evening I felt much better."]]},{"id":"t82","title":"我的爱好","en":"My interests","s":[["我对很多东西都感兴趣。","I'm interested in lots of things."],["我喜欢画画，以后想当画家。","I like drawing and want to be an artist in the future."],["我也喜欢看报纸和新闻，了解世界上发生的事情。","I also like reading newspapers and the news to understand what's happening in the world."],["我哥哥对体育感兴趣，他是运动员。","My brother is interested in sports; he's an athlete."],["你对什么感兴趣？","What are you interested in?"]]},{"id":"t83","title":"留学生活","en":"Life as an exchange student","s":[["我是留学生，来中国学习汉语已经一年了。","I'm an international student and have been studying Chinese in China for a year."],["刚来的时候，我听不懂别人说话。","When I first came, I couldn't understand what people said."],["现在我可以跟中国人聊天儿了。","Now I can chat with Chinese people."],["我住在学校的宿舍，我的同屋是韩国人。","I live in the school dorm, and my roommate is Korean."],["我们常常一起复习课文，一起做作业。","We often review the lessons and do homework together."]]},{"id":"t84","title":"一双鞋","en":"A pair of shoes","s":[["我的鞋太旧了，我想买一双新的。","My shoes are too old; I want to buy a new pair."],["商场里的鞋很多，可是都不太合适。","The mall has lots of shoes, but none fit well."],["有的太大，有的太小，有的颜色太难看。","Some are too big, some too small, and some are an ugly color."],["最后我选了一双蓝色的，穿​着很舒服。","In the end I picked a blue pair that's very comfortable."],["我很满意。","I'm very satisfied."]]},{"id":"t85","title":"洗澡","en":"Bath time","s":[["我儿子不喜欢洗澡。","My son doesn't like taking baths."],["每天晚上我都要叫他很多遍。","Every evening I have to call him many times."],["他说：我不脏，今天不用洗了。","He says: I'm not dirty, I don't need to wash today."],["我说：你看你的脚和手，多脏啊！","I say: look at your feet and hands, so dirty!"],["洗完澡以后，他又说：洗澡真舒服！","After his bath he says: baths are so nice!"]]},{"id":"t86","title":"去旅游","en":"Going on a trip","s":[["放假的时候，我和姐妹们去南方旅游。","During the holidays, my sisters and I traveled to the south."],["我们住在一个宾馆里，离海边很近。","We stayed in a hotel close to the beach."],["白天我们去爬山，晚上在路边吃东西。","During the day we climbed mountains, and in the evening we ate at roadside stalls."],["那里的环境很好，空气也很干净。","The environment there is great and the air is clean."],["我们拍了很多照片，玩得非常开心。","We took lots of photos and had a great time."]]},{"id":"t87","title":"机场","en":"At the airport","s":[["飞机下午三点起飞。","The plane takes off at three in the afternoon."],["我们一点就到了机场。","We got to the airport at one."],["我的箱子太重了，有二十五公斤。","My suitcase was too heavy, twenty-five kilos."],["服务员帮我检查了机票和护照。","The staff member checked my ticket and passport."],["等飞机的时候，我在机场买了一瓶矿泉水。","While waiting for the plane, I bought a bottle of mineral water at the airport."]]},{"id":"t88","title":"一个好习惯","en":"A good habit","s":[["我爸爸有一个好习惯。","My dad has a good habit."],["他每天都写笔记，记下当天发生的事情。","He writes notes every day, recording what happened that day."],["他说，写笔记可以让人记得更清楚。","He says writing notes helps you remember more clearly."],["我也想像他一样，所以买了一个笔记本。","I want to be like him, so I bought a notebook."],["可是我只写了三天就忘记了。","But I only wrote for three days and then forgot."]]},{"id":"t89","title":"下大雨了","en":"A big downpour","s":[["下午突然刮大风，下大雨了。","In the afternoon, a strong wind suddenly blew and it rained heavily."],["我没有带雨衣，也没有带伞。","I didn't bring a raincoat or an umbrella."],["我在路边的商店里等了半天。","I waited in a roadside shop for ages."],["雨一直不停，我只能打车回家。","The rain wouldn't stop, so I had to take a taxi home."],["到家的时候，我的衬衫和上衣都湿了。","When I got home, my shirt and jacket were soaked."]]},{"id":"t90","title":"我的老师","en":"My teacher","s":[["我们的汉语老师姓张，她很年轻。","Our Chinese teacher's surname is Zhang; she's very young."],["她上课很认真，也很关心学生。","She teaches carefully and cares about her students."],["如果我们有不懂的地方，她会讲很多遍。","If there's something we don't understand, she explains it many times."],["她常说：学语言要多听、多说、多练习。","She often says: to learn a language you must listen, speak and practice a lot."],["我们都很喜欢她。","We all like her very much."]]},{"id":"t91","title":"打扫房间","en":"Cleaning the room","s":[["今天是星期六，我要打扫房间。","Today is Saturday, and I'm going to clean my room."],["我先扫地，然后擦桌子。","First I sweep the floor, then I wipe the table."],["我的屋子太乱了，到处都是书和衣服。","My room is so messy, with books and clothes everywhere."],["我把衣服放进洗衣机里。","I put the clothes in the washing machine."],["打扫完以后，房间干净多了，我心里也很舒服。","After cleaning, the room is much cleaner and I feel good inside."]]},{"id":"t92","title":"结婚","en":"Getting married","s":[["我叔叔下个月要结婚了。","My uncle is getting married next month."],["他和他的爱人是在大学认识的。","He met his partner at university."],["他们已经在一起五年了。","They've been together for five years."],["我们全家都要去参加他们的婚礼。","Our whole family is going to their wedding."],["我希望他们这对夫妻永远快乐。","I hope this couple will always be happy."]]},{"id":"t93","title":"自行车","en":"The bicycle","s":[["我每天骑自行车去学校。","I ride my bike to school every day."],["骑车比坐车更快，因为路上车太多了。","Riding is faster than taking a car because there's too much traffic."],["骑车也是一种锻炼。","Cycling is also a kind of exercise."],["可是下雨的时候，骑车不太安全。","But when it rains, cycling isn't very safe."],["妈妈总是说：骑车要小心！","Mom always says: be careful riding!"]]},{"id":"t94","title":"看节目","en":"Watching a show","s":[["昨天晚上电视上有一个很好的节目。","Last night there was a great show on TV."],["很多名人都来表演了，有唱歌的，有跳舞的。","Many celebrities performed; some sang and some danced."],["我和家人一边吃饭一边看。","My family and I watched while eating."],["奶奶最喜欢那个老人唱的歌。","Grandma liked the song the old man sang best."],["节目十一点才结束。","The show didn't end until eleven."]]},{"id":"t95","title":"水平提高了","en":"My level has improved","s":[["我学汉语已经半年了。","I've been studying Chinese for half a year."],["刚开始的时候，我觉得汉字很难。","At first I thought Chinese characters were very hard."],["可是我每天坚持读课文、记生词。","But I kept reading lesson texts and memorizing new words every day."],["现在我的水平提高了很多。","Now my level has improved a lot."],["老师说我的成绩是班级里最好的。","The teacher says my grades are the best in the class."]]},{"id":"t96","title":"饿了","en":"Hungry","s":[["我早上没有吃饭，现在很饿。","I didn't eat breakfast, so now I'm very hungry."],["我们去吃点儿东西吧。","Let's go get something to eat."],["服务员，请给我菜单。","Waiter, please give me the menu."],["我要一碗面条儿，一盘鸡蛋和一个西瓜。","I'd like a bowl of noodles, a plate of eggs and a watermelon."],["吃完以后，我饱了。","After eating, I'm full."]]},{"id":"t97","title":"牙疼","en":"Toothache","s":[["昨天晚上我牙疼得没睡好。","Last night my tooth hurt so much I couldn't sleep."],["今天早上我去医院检查。","This morning I went to the hospital for a check-up."],["医生说我吃了太多糖。","The doctor said I ate too much sugar."],["他让我每天刷两次牙。","He told me to brush my teeth twice a day."],["我买了一个新牙刷。","I bought a new toothbrush."]]},{"id":"t98","title":"开车","en":"Driving","s":[["我哥哥最近买了一辆汽车。","My brother recently bought a car."],["他开车很小心，从来不喝酒。","He drives very carefully and never drinks."],["周末他开车带我们去城市东边的公园。","On weekends he drives us to the park on the east side of the city."],["路上车很多，我们开了一个多小时。","There was a lot of traffic, and we drove for over an hour."],["到了公园，我们坐在草地上休息。","At the park, we sat on the grass to rest."]]},{"id":"t99","title":"写信","en":"Writing a letter","s":[["现在大家都用手机，很少写信了。","Nowadays everyone uses their phones and rarely writes letters."],["可是我奶奶还喜欢写信。","But my grandma still likes writing letters."],["她每个月都给我写一封信。","She writes me a letter every month."],["信里她告诉我家里的变化。","In the letters she tells me about changes at home."],["我也给她回信，告诉她我的学习和生活。","I write back too, telling her about my studies and life."]]},{"id":"t100","title":"不见了","en":"It's gone","s":[["我的耳机不见了。","My earphones are gone."],["我找了半天，桌子上、沙发上都没有。","I searched for ages; not on the table, not on the sofa."],["我问妹妹：你看见我的耳机了吗？","I asked my sister: have you seen my earphones?"],["她笑了，说：在你的耳朵上啊！","She laughed and said: they're on your ears!"],["我真是太奇怪了。","I really am too strange."]]},{"id":"t101","title":"新年晚会","en":"The New Year party","s":[["新年快要到了，我们班要开一个晚会。","New Year is almost here, and our class is holding a party."],["校长和老师们也会来参加。","The principal and teachers will come too."],["男生们准备唱歌，女生们准备跳舞。","The boys are preparing to sing, and the girls are preparing to dance."],["我们还买了很多饮料、香蕉和西瓜。","We also bought lots of drinks, bananas and watermelons."],["大家都希望晚会能开得很成功。","Everyone hopes the party will be a success."]]},{"id":"t102","title":"看地图","en":"Reading the map","s":[["我们第一次来这个城市，不认得路。","It's our first time in this city, and we don't know the way."],["我打开手机上的地图看了看。","I opened the map on my phone and had a look."],["宾馆在东北边，我们在西南边。","The hotel is to the northeast, and we're to the southwest."],["我们往东走，过了两条马路就到了。","We walked east, crossed two roads and arrived."],["有了地图，我们就不怕走错了。","With a map, we're not afraid of going the wrong way."]]},{"id":"t103","title":"生气","en":"Angry","s":[["今天我妈妈很生气。","My mom is very angry today."],["因为我弟弟又把盘子打破了。","Because my brother broke a plate again."],["上个星期他已经打破了一个杯子。","Last week he already broke a cup."],["弟弟哭了，说：对不起，我不是故意的。","My brother cried and said: sorry, I didn't mean to."],["妈妈听了，就不生气了。","When Mom heard that, she stopped being angry."]]},{"id":"t104","title":"一个好消息","en":"Good news","s":[["刚才我收到了一封邮件。","I just received an email."],["邮件里说，我可以去美国留学了！","The email said I can go study abroad in America!"],["我马上给爸爸妈妈打电话，告诉他们这个好消息。","I immediately called my parents to tell them the good news."],["他们听了非常高兴。","They were very happy to hear it."],["我还要准备很多东西，可是我一点儿也不着急。","I still have lots to prepare, but I'm not worried at all."]]},{"id":"t105","title":"吃饺子","en":"Eating dumplings","s":[["在中国北方，过节的时候大家都喜欢吃饺子。","In northern China, everyone likes eating dumplings during festivals."],["南方人喜欢吃米饭和面条儿。","Southerners like eating rice and noodles."],["我第一次用筷子吃饺子，觉得很难。","The first time I ate dumplings with chopsticks, I found it hard."],["朋友给了我一个勺子。","My friend gave me a spoon."],["饺子很好吃，你也尝尝吧！","The dumplings are delicious, try some too!"]]},{"id":"t106","title":"东方和西方","en":"East and West","s":[["我是从西方来的，我的朋友是东方人。","I'm from the West, and my friend is from the East."],["我们的文化很不一样。","Our cultures are very different."],["比如说，中国人见面常常问：吃了吗？","For example, when Chinese people meet they often ask: have you eaten?"],["刚开始我以为他们要请客。","At first I thought they wanted to treat me to a meal."],["后来我才明白，这只是打招呼。","Later I understood it's just a greeting."]]},{"id":"t107","title":"夏天","en":"Summer","s":[["今年夏天特别热。","This summer is especially hot."],["在家里我一直开着空调。","At home I keep the air conditioning on all the time."],["冰箱里有很多冰水和冰淇淋。","There's lots of iced water and ice cream in the fridge."],["我穿短裤和短衣服也觉得很热。","Even in shorts and a short-sleeved shirt I feel hot."],["我希望秋天快点儿来。","I hope autumn comes soon."]]},{"id":"t108","title":"考试成绩","en":"Exam results","s":[["今天数学考试的成绩出来了。","Today the math exam results came out."],["我考了九十五分，是全班最高的。","I scored ninety-five, the highest in the class."],["我同学只​得了六十​分，他很难过。","My classmate only got sixty and is very sad."],["我对他说：没关系，下次一定能考好。","I said to him: it's okay, next time you'll definitely do well."],["以后我们可以一块儿复习。","From now on we can review together."]]},{"id":"t109","title":"换工作","en":"Changing jobs","s":[["我在这个公司工作了三年了。","I've worked at this company for three years."],["最近我想换一个工作。","Recently I've been thinking about changing jobs."],["现在的工作离家太远，每天要坐两个小时的车。","My current job is too far from home; I spend two hours a day commuting."],["我爱人也同意我换工作。","My partner also agrees that I should change jobs."],["可是找一个合适的工作不太容易。","But finding a suitable job isn't easy."]]},{"id":"t110","title":"照顾小狗","en":"Looking after the puppy","s":[["我朋友去外地休假了，让我帮他照顾他的小狗。","My friend went away on vacation and asked me to look after his puppy."],["小狗的毛是黄色的，很漂亮。","The puppy's fur is yellow and very pretty."],["我每天早上带它去外面走一走。","Every morning I take it out for a walk."],["它很听话，不会到处跑。","It's very obedient and doesn't run all over the place."],["朋友回来的时候，我有点儿不想把它还给他。","When my friend came back, I kind of didn't want to give it back."]]},{"id":"t111","title":"身高","en":"Height","s":[["我的身高是一米六五。","I'm one meter sixty-five tall."],["我弟弟比我矮，可是他还小。","My brother is shorter than me, but he's still young."],["医生说他以后可能会比我高。","The doctor says he might be taller than me later."],["弟弟每天喝很多牛奶，因为他想长高。","My brother drinks lots of milk every day because he wants to grow taller."],["我们家的人都不太高。","People in our family are all not very tall."]]},{"id":"t112","title":"字典","en":"The dictionary","s":[["学汉语的时候，字典很有用。","When learning Chinese, a dictionary is very useful."],["以前我用的是一本很重的词典。","I used to use a very heavy dictionary."],["现在我用手机上的字典，很方便。","Now I use the dictionary on my phone, which is very convenient."],["遇到不认识的字，我马上就可以查。","When I come across a character I don't know, I can look it up right away."],["可是老师说，常用的字还是要记住。","But the teacher says you still have to memorize the common characters."]]},{"id":"t113","title":"坐船","en":"Taking a boat","s":[["上个周末，我们一家人去坐船。","Last weekend, our family went on a boat ride."],["船在河上走得很慢。","The boat moved slowly on the river."],["河两边有很多树和花。","There were many trees and flowers on both sides of the river."],["女儿看见河里的鱼，非常兴奋。","My daughter got really excited when she saw the fish in the river."],["那天风很小，天很蓝，我们都很放心。","There was little wind that day and the sky was blue, so we all felt at ease."]]},{"id":"t114","title":"开会","en":"A meeting","s":[["明天上午九点要开会。","There's a meeting tomorrow at nine."],["经理让我准备会议的材料。","The manager asked me to prepare materials for the meeting."],["我要先查一下参加会议的名单。","First I need to check the list of people attending."],["会议的地点在公司二楼。","The meeting is on the second floor of the company."],["我今天要很晚才​能下班。","I'll have to leave work very late today."]]},{"id":"t115","title":"过生日","en":"Celebrating a birthday","s":[["今天是我儿子十岁的生日。","Today is my son's tenth birthday."],["我们请了他的几个同学来家里做客。","We invited a few of his classmates over."],["孩子们在客厅里玩游戏，又跳又笑。","The children played games in the living room, jumping and laughing."],["我做了很多好吃的，还买了一个大蛋糕。","I made lots of tasty food and bought a big cake."],["儿子说这是他最快乐的一天。","My son said this was his happiest day."]]},{"id":"t116","title":"好久不见","en":"Long time no see","s":[["昨天我在街上遇见了一个老同学。","Yesterday I ran into an old classmate on the street."],["我们好久不见了，差不多有十年了。","We hadn't seen each other in ages, almost ten years."],["他的变化很大，头发都白了。","He's changed a lot; his hair has gone white."],["我们一起去喝咖啡，聊了很长时间。","We went for coffee together and chatted for a long time."],["分开的时候，我们说以后要常常见面。","When we parted, we said we'd see each other often from now on."]]},{"id":"t117","title":"下雪了","en":"It's snowing","s":[["今天早上起床，我看见外面下雪了。","When I got up this morning, I saw it was snowing outside."],["到处都是白的，非常漂亮。","Everything was white and very beautiful."],["小孩儿们在外面玩雪，大人们在路上走得很慢。","Children played in the snow while adults walked slowly on the road."],["我穿上大衣，出去拍照。","I put on my coat and went out to take photos."],["这是今年的第一场雪。","This is the first snow of the year."]]},{"id":"t118","title":"我知道了","en":"I've got it","s":[["上课的时候，我有一个词不明白。","In class there was a word I didn't understand."],["老师给我讲了两遍，我还是不懂。","The teacher explained it twice, and I still didn't get it."],["后来她用这个词说了一句话。","Then she made a sentence with the word."],["我马上说：我知道了！","I said right away: I've got it!"],["老师笑着说：用句子学词，比较容易记。","The teacher smiled and said: learning words through sentences makes them easier to remember."]]},{"id":"t119","title":"小时候","en":"When I was little","s":[["小时候我家住在山下的一个小村子里。","When I was little, my family lived in a small village at the foot of a mountain."],["那里没有高楼，也没有汽车。","There were no tall buildings and no cars."],["我常常和朋友们去河边玩，或者去山上爬树。","I often played by the river with friends or climbed trees on the mountain."],["那时候生活很简单，可是我们很快乐。","Life was simple then, but we were happy."],["现在想起来，我还是很喜欢那个地方。","Thinking back now, I still love that place."]]},{"id":"t120","title":"一张门票","en":"A ticket","s":[["这个周末有一场篮球比赛。","There's a basketball game this weekend."],["我很想去看，可是门票太贵了。","I really want to go, but the tickets are too expensive."],["一张票要五百块钱。","One ticket costs five hundred yuan."],["后来我朋友送了我一张票。","Later my friend gave me a ticket."],["我高兴得跳了起来。","I jumped up with joy."]]},{"id":"t121","title":"我的同屋","en":"My roommate","s":[["我的同屋是男生，来自英国。","My roommate is a guy from Britain."],["他每天很早起床，晚上很早睡觉。","He gets up early every day and goes to bed early at night."],["我平时很晚才睡，可是他从来不说什么。","I usually go to bed very late, but he never says anything."],["我们有时候一起做饭，一起看电影。","Sometimes we cook together and watch movies together."],["他是一个很好的同屋。","He's a really good roommate."]]},{"id":"t122","title":"帮忙","en":"Helping out","s":[["我的邻居要搬家，请我帮忙。","My neighbor is moving and asked me to help."],["他的东西很多，有十几个箱子。","He has lots of stuff, more than a dozen boxes."],["我们从下午一点搬到晚上七点。","We moved things from one in the afternoon until seven in the evening."],["搬完以后，我的腿和手都很疼。","After moving, my legs and arms really hurt."],["邻居很感谢我，请我吃了晚饭。","My neighbor was very grateful and treated me to dinner."]]},{"id":"t123","title":"去酒店","en":"Going to the hotel","s":[["下了飞机，我们坐出租车去酒店。","After getting off the plane, we took a taxi to the hotel."],["酒店的服务很好，房间也很干净。","The hotel's service is very good, and the rooms are clean."],["我们的房间在十二层，可以看见整个城市。","Our room is on the twelfth floor, and we can see the whole city."],["晚上我们在酒店里吃饭。","In the evening we ate at the hotel."],["我觉得这次旅游一定会很有意思。","I think this trip will definitely be interesting."]]},{"id":"t124","title":"为什么","en":"Why","s":[["我女儿今年四岁，她总是问为什么。","My daughter is four this year, and she's always asking why."],["为什么天是蓝的？为什么草是绿的？","Why is the sky blue? Why is the grass green?"],["为什么鱼可以在水里，人不可以？","Why can fish live in water but people can't?"],["有的问题我也不​知道怎么回答。","Some of her questions I don't know how to answer either."],["我想，这说明她对世界很感兴趣。","I think it shows she's very interested in the world."]]},{"id":"t125","title":"坐火车","en":"Taking the train","s":[["我比较喜欢坐火车，不太喜欢坐飞机。","I prefer taking the train to flying."],["坐火车可以看外面的风景。","On the train you can see the scenery outside."],["火车经过很多小城市和小村子。","The train passes many small towns and villages."],["我在火车上看书、听音乐、睡觉。","On the train I read, listen to music and sleep."],["十个小时很快就过去了。","Ten hours go by quickly."]]},{"id":"t126","title":"上高中","en":"Starting high school","s":[["我今年九月上高中了。","I started high school this September."],["初中的时候我学习不太好。","In middle school I didn't do very well."],["现在我决定要认真学习。","Now I've decided to study seriously."],["我每天在黑板上写下今天要做的事情。","Every day I write on the blackboard what I need to do that day."],["我相信我的成绩会越来越好。","I believe my grades will keep getting better."]]},{"id":"t127","title":"害怕","en":"Afraid","s":[["我小时候很害怕狗。","When I was little I was very afraid of dogs."],["有一次，一只大狗向我跑过来，我吓哭了。","Once a big dog ran toward me, and I burst into tears."],["从那以后，我看见狗就走开。","From then on, whenever I saw a dog I walked away."],["后来我的邻居送了我一只小狗。","Later my neighbor gave me a puppy."],["现在我一点儿也不害怕狗了。","Now I'm not afraid of dogs at all."]]},{"id":"t128","title":"网上买东西","en":"Shopping online","s":[["现在很多人都在网上买东西。","Nowadays lots of people shop online."],["网站上的东西又多又便宜。","Online stores have lots of things, and they're cheap."],["我昨天在网上买了一件衬衫和一双鞋。","Yesterday I bought a shirt and a pair of shoes online."],["今天下午就送到了，真快！","They were delivered this afternoon, really fast!"],["可是衬衫太大了，我要换一件小一点儿的。","But the shirt is too big, so I need to exchange it for a smaller one."]]},{"id":"t129","title":"头发","en":"Hair","s":[["我的头发太长了，我想去剪头发。","My hair is too long; I want to get a haircut."],["理发店离我家只有五分钟。","The barbershop is only five minutes from my home."],["我对理发师说：短一点儿，可是不要太短。","I said to the barber: a bit shorter, but not too short."],["可是他剪得太短了。","But he cut it too short."],["我很不​满意，可是没有办法，只能等它长长。","I wasn't happy, but there was nothing to do except wait for it to grow."]]},{"id":"t130","title":"打篮球","en":"Playing basketball","s":[["我们公司有一个篮球队。","Our company has a basketball team."],["每个星期三下班以后，我们去球场打球。","Every Wednesday after work, we go to the court to play."],["我个子不高，可是跑得很快。","I'm not tall, but I run fast."],["上次比赛，我得了二十​分。","In the last game, I scored twenty points."],["打完球大家一起去喝啤酒。","After playing, everyone goes for beer together."]]},{"id":"t131","title":"我的家乡","en":"My hometown","s":[["我的家乡在中国的西北。","My hometown is in northwest China."],["那里冬天很冷，夏天不太热。","Winters there are very cold, and summers aren't too hot."],["那里的人很热情，常常请客人到家里吃饭。","People there are very warm and often invite guests to eat at their homes."],["我已经离开家乡十年了。","I left my hometown ten years ago."],["我很想回去看看。","I really want to go back and visit."]]},{"id":"t132","title":"去银行","en":"Going to the bank","s":[["今天我去银行办一张银行卡。","Today I went to the bank to get a bank card."],["银行里人很多，我等了半个小时。","There were lots of people at the bank, and I waited half an hour."],["服务员让我写我的姓名、出生日期和电话号码。","The clerk asked me to write my name, date of birth and phone number."],["办完以后，她又给我介绍了怎么在手机上用。","When it was done, she showed me how to use it on my phone."],["银行的服务员很有耐心。","The bank clerk was very patient."]]},{"id":"t133","title":"关机","en":"Switching off","s":[["晚上睡觉以前，我常常玩手机玩到很晚。","Before sleeping, I often play on my phone until very late."],["第二天早上起不来，上课的时候也很累。","The next morning I can't get up and I'm tired in class."],["所以我决定晚上十点以后关机。","So I decided to switch off my phone after ten at night."],["开始的时候不太习惯，可是我坚持下来了。","It was hard to get used to at first, but I stuck with it."],["现在我睡得很好，第二天早上开机的时候精神很好。","Now I sleep well and feel great when I switch it on the next morning."]]},{"id":"t134","title":"我认为","en":"In my opinion","s":[["我认为学习一门外语，最重要的是坚持。","I think the most important thing in learning a foreign language is to keep at it."],["很多人开始的时候很认真，可是不久就不学了。","Many people are serious at the start but soon stop studying."],["其实每天学十​分钟，比一个星期学一次更好。","In fact, studying ten minutes every day is better than studying once a week."],["我每天都读一段课文，记五个新词。","Every day I read a passage and learn five new words."],["你觉得呢？你有什么好方法？","What do you think? Do you have any good methods?"]]},{"id":"t135","title":"当然可以","en":"Of course","s":[["同学问我：我可以用一下你的铅笔吗？","A classmate asked me: can I use your pencil?"],["我说：当然可以。","I said: of course."],["他又问：你的课本可以借我看看吗？","He asked again: can I borrow your textbook?"],["我说：行，可是下课以后要还给我。","I said: okay, but give it back after class."],["下课以后，他把课本和铅笔都还给了我，还说了谢谢。","After class, he gave back both the textbook and pencil and said thanks."]]},{"id":"t136","title":"机会","en":"An opportunity","s":[["公司要选一个​人去外国工作一年。","The company wants to choose someone to work abroad for a year."],["这是一个很好的机会。","This is a great opportunity."],["可是我有点儿担心，因为我的外语不太好。","But I'm a bit worried because my foreign language isn't great."],["我爱人说：你应该去试试，我支持你。","My partner said: you should give it a try; I support you."],["最后经理选择了我，我太高兴了！","In the end the manager chose me, and I was so happy!"]]},{"id":"t137","title":"解决问题","en":"Solving the problem","s":[["我家的灯坏了，晚上什么都看不见。","The light in my home broke, and I can't see anything at night."],["我不​知道怎么办，只能给我叔叔打电话。","I didn't know what to do, so I called my uncle."],["叔叔很快就来了，他看了看，说：没问题。","My uncle came quickly, looked, and said: no problem."],["他换了一个新灯，十​分钟就解决了问题。","He put in a new bulb and solved the problem in ten minutes."],["我说：叔叔，你真是什么都​会！","I said: Uncle, you really can do everything!"]]},{"id":"t138","title":"南方和北方","en":"South and North","s":[["中国很大，南方和北方很不一样。","China is big, and the south and north are very different."],["北方人喜欢吃面，南方人喜欢吃米饭。","Northerners like noodles, and southerners like rice."],["北方冬天下雪，南方冬天很少下雪。","It snows in the north in winter, while it rarely snows in the south."],["南方人说话的声音和北方人也不一样。","Southerners' voices sound different from northerners' too."],["你喜欢南方还是北方？","Do you prefer the south or the north?"]]},{"id":"t139","title":"假期","en":"The holidays","s":[["这个学期快要结束了。","This semester is almost over."],["下个星期就放假了，有一个月的假期。","The holidays start next week, a month off."],["很多同学要回国，有的要去旅游。","Many classmates are going home, and some are going traveling."],["我打算留在学校，练习汉语。","I plan to stay at school and practice Chinese."],["我还想找一个工作，一边工作一边学习。","I also want to find a job and work while studying."]]},{"id":"t140","title":"天气变化","en":"Weather changes","s":[["最近天气变化很大。","Recently the weather has been changing a lot."],["前天很热，昨天突然变冷了。","The day before yesterday was hot, and yesterday it suddenly turned cold."],["很多人感冒了，医院里的病人很多。","Lots of people caught colds, and the hospital is full of patients."],["妈妈说：天冷了，要多穿衣服。","Mom says: it's getting cold, wear more clothes."],["我听了她的​话，所以没有感冒。","I listened to her, so I didn't catch a cold."]]},{"id":"t141","title":"一个好主意","en":"A good idea","s":[["我的生日快到了，我不​知道怎么过。","My birthday is coming, and I don't know how to celebrate."],["我的好朋友说：咱们去爬山吧！","My good friend said: let's go mountain climbing!"],["我觉得这是一个好主意。","I thought this was a good idea."],["那天天气很好，山上开花了，特别漂亮。","The weather was great that day, and the flowers on the mountain were blooming, especially beautiful."],["这是我过得最有意思的一个生日。","That was the most interesting birthday I've ever had."]]},{"id":"t142","title":"校园","en":"The campus","s":[["我们大学的校园很大，也很漂亮。","Our university campus is big and beautiful."],["校园里有很多树，还有一个小湖。","There are lots of trees on campus and a small lake."],["图书馆在校园中间，教学楼在东边。","The library is in the middle of campus, and the teaching buildings are on the east side."],["学生们常常在湖边看书、聊天。","Students often read and chat by the lake."],["我很喜欢在校园里走走。","I really like taking walks around campus."]]},{"id":"t143","title":"帮助别人","en":"Helping others","s":[["我觉得帮助别人是一件快乐的事情。","I think helping others is a happy thing."],["上个星期，我在路上看见一个老人摔倒了。","Last week, I saw an old man fall down on the road."],["我马上走过去，把他扶了起来。","I immediately went over and helped him up."],["他说他的腿有点儿疼，我就送他回家了。","He said his leg hurt a little, so I took him home."],["他的家人很感谢我。","His family was very grateful to me."]]},{"id":"t144","title":"好像","en":"It seems","s":[["今天我的同事好像不太高兴。","Today my colleague seems a bit unhappy."],["她一句话也不说，也不吃午饭。","She doesn't say a word and isn't eating lunch."],["我问她：你怎么了？","I asked her: what's wrong?"],["她说她的猫丢了，找了一个晚上也没找到。","She said her cat got lost, and she searched all night without finding it."],["下班以后，我帮她一起找，最后在楼下找到了。","After work, I helped her look, and we finally found it downstairs."]]},{"id":"t145","title":"欢迎","en":"Welcome","s":[["欢迎大家来我们公司参观！","Welcome, everyone, to our company!"],["我们公司有二十年的历史了。","Our company has a twenty-year history."],["这一层是办公室，楼上是会议室。","This floor is offices, and upstairs are the meeting rooms."],["卫生间在电梯的左边。","The restroom is to the left of the elevator."],["如果大家有什么问题，可以问我。","If anyone has questions, you can ask me."]]},{"id":"t146","title":"发展","en":"Development","s":[["这十年，我的家乡发展得很快。","Over the past ten years, my hometown has developed rapidly."],["以前这里只有一条马路，现在有很多条。","Before there was only one road here; now there are many."],["以前没有大商场，现在有好几个。","There used to be no big malls; now there are several."],["很多​年轻人以前要去外地工作，现在都回来了。","Many young people used to have to work elsewhere; now they've come back."],["我希望家乡越来越好。","I hope my hometown keeps getting better."]]},{"id":"t147","title":"关注新闻","en":"Following the news","s":[["我爸爸每天都很关注新闻。","My dad follows the news closely every day."],["早上他看报纸，晚上他看电视新闻。","In the morning he reads the paper, and in the evening he watches the TV news."],["他说一个​人要了解国家和世界的事情。","He says a person should understand what's going on in the country and the world."],["我比较喜欢在手机上看新闻。","I prefer reading the news on my phone."],["我们吃饭的时候常常聊新闻。","We often talk about the news over meals."]]},{"id":"t148","title":"一个人生活","en":"Living alone","s":[["我大学毕业以后，开始一个​人生活。","After graduating from university, I started living on my own."],["以前都是妈妈做饭、洗衣服，现在什么都要自己做。","Before, Mom cooked and did the laundry; now I have to do everything myself."],["刚开始的时候我很不习惯，常常吃外卖。","At first I wasn't used to it and often ate takeout."],["后来我学会了做饭，也学会了照顾自己。","Later I learned to cook and to take care of myself."],["我觉得一个​人生活让我长大了。","I feel living alone has helped me grow up."]]},{"id":"t149","title":"写邮件","en":"Writing an email","s":[["今天我要给经理写一封邮件。","Today I need to write an email to the manager."],["我先打开邮箱，写下经理的名字。","First I open my mailbox and write the manager's name."],["邮件里我说明了下个星期要请假的原因。","In the email I explained why I need to take leave next week."],["写完以后，我又检查了一遍，看看有没有错字。","After writing, I checked it again for typos."],["然后我才发出去了。","Only then did I send it."]]},{"id":"t150","title":"学校的运动会","en":"The school sports day","s":[["今天是学校运动会。","Today is the school sports day."],["每个年级都有学生参加比赛。","Students from every grade are competing."],["我们班的男生得了跑步第一名。","The boys in our class came first in running."],["女生们在跳高比赛里也得了很好的成绩。","The girls also did very well in the high jump."],["校长说：大家都是最棒的！","The principal said: you're all the best!"]]},{"id":"t151","title":"有意思和没意思","en":"Fun and boring","s":[["有些电影很有意思，有些电影没意思。","Some movies are interesting, and some are boring."],["昨天我看的那个电影太没意思了。","The movie I watched yesterday was so boring."],["我看了一半就睡着了。","I fell asleep halfway through."],["我朋友说：那么没意思的电影，你为什么要看？","My friend said: why would you watch such a boring movie?"],["我说：因为票是别人送的。","I said: because someone gave me the ticket."]]},{"id":"t152","title":"女士们，先生们","en":"Ladies and gentlemen","s":[["女士们，先生们，欢迎来到今天的晚会！","Ladies and gentlemen, welcome to tonight's party!"],["请大家坐这边，饮料和水果在那边。","Please sit over here; drinks and fruit are over there."],["下面，请我们的校长讲几句话。","Next, let's ask our principal to say a few words."],["校长说：谢谢大家，希望大家玩得开心！","The principal said: thank you all, I hope you have fun!"],["晚会一直开到很晚。","The party went on until very late."]]},{"id":"t153","title":"必须早睡","en":"Must sleep early","s":[["后天我要参加一个很重要的考试。","The day after tomorrow I have a very important exam."],["老师说考试以前必须早睡早起。","The teacher says before an exam you must go to bed early and get up early."],["除了复习课本以外，我还做了很多难题。","Besides reviewing the textbook, I also did many hard problems."],["我终于完成了所有的练习。","I finally finished all the exercises."],["现在我一点儿也不担心了。","Now I'm not worried at all."]]},{"id":"t154","title":"小学和中学","en":"Primary and middle school","s":[["我在这个城市读了小学和中学。","I went to primary and middle school in this city."],["小学离我家很近，走路五分钟就到。","My primary school was close to home, a five-minute walk."],["中学比较远，我必须坐公交车去。","Middle school was farther; I had to take the bus."],["那时候的同学，现在还是我最好的朋友。","The classmates from back then are still my best friends now."],["我们常常一起聊小时候的事情。","We often chat about our childhood together."]]},{"id":"t155","title":"照相","en":"Taking pictures","s":[["我爸爸很喜欢照相。","My dad loves taking photos."],["每次出去玩，他都要给我们照很多张。","Every time we go out, he takes lots of pictures of us."],["他说照相可以记下生活里的美好时刻。","He says photos capture the beautiful moments in life."],["家里的墙上有很多我们的照片，有前年的，也有去年的。","There are lots of our photos on the walls at home, from the year before last and from last year."],["看着这些照片，我觉得很幸福。","Looking at these photos, I feel very happy."]]},{"id":"t156","title":"工作日和周末","en":"Weekdays and weekends","s":[["工作日我每天都很忙，没有​时间做别的事情。","On weekdays I'm very busy every day, with no time for anything else."],["早上八点上班，晚上六点下班。","I start work at eight in the morning and leave at six in the evening."],["周末我一般在家休息，或者去看朋友。","On weekends I usually rest at home or go see friends."],["听说下个月公司要让大家周五早点儿下班。","I heard that next month the company will let everyone leave early on Fridays."],["如果是真的，那就太好了！","If it's true, that would be great!"]]},{"id":"t157","title":"一个瓶子","en":"A bottle","s":[["桌子上有一个瓶子，瓶子里有一些花。","There's a bottle on the table with some flowers in it."],["这些花是我女儿从园子里拿进来的。","My daughter brought these flowers in from the garden."],["她说：妈妈，这是我送你的礼物。","She said: Mom, this is a present for you."],["那些花不大，可是颜色很漂亮。","The flowers aren't big, but their colors are beautiful."],["我把它们放在我的面前，看了很长时间。","I put them in front of me and looked at them for a long time."]]},{"id":"t158","title":"四季的颜色","en":"The colors of the four seasons","s":[["我很喜爱四季的变化。","I love the changes of the four seasons."],["春天是绿色的，到处都开花。","Spring is green, and flowers bloom everywhere."],["夏天是蓝色的，天很高，水很清。","Summer is blue; the sky is high and the water is clear."],["秋天是黄色的，树叶都黄了。","Autumn is yellow; the leaves all turn yellow."],["冬天是白色的，常常下雪。","Winter is white, and it often snows."]]},{"id":"t159","title":"客人来了","en":"Guests are coming","s":[["今天晚上有客人要来我们家。","Tonight we have guests coming to our home."],["妈妈从早上开始就在打扫房间。","Mom has been cleaning since this morning."],["爸爸去商店买了鱼、肉和啤酒。","Dad went to the store and bought fish, meat and beer."],["我帮妈妈洗菜，弟弟帮爸爸拿东西。","I helped Mom wash vegetables, and my brother helped Dad carry things."],["客人到的时候，菜都已经准备好了。","By the time the guests arrived, the food was ready."]]}];
+const EXTRA={"小明":[["Xiǎo Míng","Xiaoming (a given name)"]],"小王":[["Xiǎo Wáng","Xiao Wang (a name)"]],"李明":[["Lǐ Míng","Li Ming (a name)"]],"安娜":[["Ān nà","Anna"]],"小黑":[["Xiǎo Hēi","Xiaohei (a pet name: little black)"]],"点儿":[["diǎnr","a little; a bit"]],"画画儿":[["huà huàr","to draw; to paint"]],"室友":[["shì yǒu","roommate"]],"玩儿":[["wánr","to play; to have fun"]],"哪儿":[["nǎr","where?"]],"一点儿":[["yī diǎnr","a little"]],"一只":[["yī zhī","one (classifier for animals)"]],"得了":[["dé le","got; scored (了 marks completion)"]],"得第一":[["dé dì yī","to come first"]],"长高":[["zhǎng gāo","to grow taller"]],"长长":[["zhǎng cháng","to grow long"]],"扫地":[["sǎo dì","to sweep the floor"]],"场雪":[["cháng xuě","a snowfall"]],"村子":[["cūn zi","village"]],"园子":[["yuán zi","garden"]]};
+const HAN=/\p{Script=Han}/u;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5;
+let D=new Map(),CH=new Map(),CORDER=[],WORDS=[],MAXL=6;
+let S=null,db=null,uid=null,sample=null,tts=null,ready=false;const SA=!window.claude;let gsT=null;
+const KEY='mgr1';
+const blank=()=>({v:1,setup:false,kc:'',kw:[],cards:{},set:{n:5,py:'new',tr:false,cur:'t01',mode:'mix',goal:20,rem:{on:false,t:'08:00'}},read:{},gen:[],days:{},log:{},g:{frz:0,frozen:{},fe:{},qd:{},best60:0,lv:[],med:[]},dirty:false});
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v){const o=Object.assign(blank(),j);o.set=Object.assign(blank().set,j.set||{});o.g=Object.assign(blank().g,j.g||{});o.log=j.log||{};return o}}catch(e){}return blank()}
+S=loadLocal();
+let KW=new Set(S.kw),KC=new Set(S.kc);
+function saveLocal(){S.kw=[...KW];S.kc=[...KC].join('');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let pt=null;
+function mergeGx(x){try{const o=JSON.parse(x||'{}');const L=o.log||{};for(const k in L)if(!S.log[k]||L[k].length>S.log[k].length)S.log[k]=L[k];const g=o.g||{};
+ S.g.frz=Math.max(S.g.frz,g.frz||0);S.g.best60=Math.max(S.g.best60,g.best60||0);for(const f of ['frozen','fe','qd'])Object.assign(S.g[f],g[f]||{});for(const f of ['lv','med'])S.g[f]=[...new Set([...S.g[f],...(g[f]||[])])]}catch(e){}}
+function save(){saveLocal();clearTimeout(pt);pt=setTimeout(pushProfile,800);stats();if(SA){clearTimeout(gsT);gsT=setTimeout(gsync,15000)}}
+function kStamp(w,on){(S[on?'ka':'kx']=S[on?'ka':'kx']||{})[w]=Date.now()}
+
+/* ---------- data loading ---------- */
+async function getJSON(u,label){
+ const r=await fetch(u);const rd=r.body.getReader();let n=0,parts=[];
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('lp').textContent=label+' '+Math.round(n/1024)+' KB'}
+ const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
+ return JSON.parse(new TextDecoder().decode(b));
+}
+async function boot(){
+ const w=await getJSON('words.json','words');
+ w.forEach((x,i)=>{if(!D.has(x[0]))D.set(x[0],{f:x[1],lv:x[2],r:i})});WORDS=w.map(x=>x[0]);
+ for(const k in EXTRA)D.set(k,{f:EXTRA[k],lv:D.get(k)?.lv??null,r:D.get(k)?.r??99999});
+ const c=await getJSON('chars.json','characters');
+ c.forEach((x,i)=>{CH.set(x[0],{p:x[1],d:x[2],h:x[3],r:i});CORDER.push(x[0])});
+ ready=true;$("load").remove();if(SA){renderGs();gsync()}if(S.setup){applyFreeze();lvCheck(true)}
+ if(!S.setup)openSetup();
+ route();stats();
+}
+
+/* ---------- word knowledge ---------- */
+function status(w){
+ if(!HAN.test(w))return 'p';
+ const c=S.cards[w];
+ if(c)return c.ivl>=21?'known':'learn';
+ if(KW.has(w))return 'known';
+ if(w.length==1&&KC.has(w))return 'known';
+ return 'new';
+}
+function autoKnown(){
+ for(const [w,e] of D){if(e.lv&&e.lv<=3&&w.length>1&&[...w].every(c=>KC.has(c)))KW.add(w)}
+}
+function pyOf(w,gl){
+ const e=D.get(w);if(e)return e.f[0][0];
+ if(gl&&gl[w])return gl[w][0];
+ return [...w].map(c=>(CH.get(c)?.p||'').split('/')[0]).join(' ');
+}
+function meanOf(w,gl){const e=D.get(w);if(e)return e.f.map(f=>f[1]).join('; ');if(gl&&gl[w])return gl[w][1];return [...w].map(c=>CH.get(c)?.d||'').join(' + ')}
+function tone(s){const n=s.normalize('NFD');if(/̄/.test(n))return 1;if(/́/.test(n))return 2;if(/̌/.test(n))return 3;if(/̀/.test(n))return 4;return 5}
+function pyHTML(p){return String(p).normalize('NFC').split(/\s+/).map(s=>`<span class="t${tone(s)}">${esc(s)}</span>`).join(' ')}
+
+/* ---------- segmentation ---------- */
+const segCache=new Map();
+function seg(s,gl){
+ const k=s+'|'+(gl?Object.keys(gl).join(''):'');if(segCache.has(k))return segCache.get(k);
+ const out=[];let i=0;const a=[...s];
+ while(i<a.length){
+  if(!HAN.test(a[i])){let j=i;while(j<a.length&&!HAN.test(a[j]))j++;out.push(a.slice(i,j).join(''));i=j;continue}
+  let L=Math.min(MAXL,a.length-i);
+  for(;L>1;L--){const p=a.slice(i,i+L).join('');if(D.has(p)||(gl&&gl[p]))break}
+  out.push(a.slice(i,i+L).join(''));i+=L;
+ }
+ segCache.set(k,out);return out;
+}
+const allTexts=()=>[...TEXTS,...S.gen];
+const textById=id=>allTexts().find(t=>t.id==id)||TEXTS[0];
+function newWords(t){const s=new Set();for(const [zh] of t.s)for(const w of seg(zh,t.gl))if(status(w)=='new')s.add(w);return [...s]}
+function unknownInText(t){const s=new Set();for(const [zh] of t.s)for(const w of seg(zh,t.gl)){const st=status(w);if(st=='new'||st=='learn')s.add(w)}return [...s]}
+
+/* ---------- speech ---------- */
+let zhVoice=null;
+function vScore(x){const n=x.name+' '+(x.voiceURI||'');let r=0;if(/^zh[-_]CN/i.test(x.lang))r+=4;if(/lili/i.test(n))r+=20;if(/premium/i.test(n))r+=12;if(/enhanced|neural|natural|online/i.test(n))r+=8;if(/google/i.test(n))r+=6;if(/xiaoxiao|yunxi|xiaoyi/i.test(n))r+=5;if(/tingting|meijia|sinji/i.test(n))r+=1;if(x.localService===false)r+=1;return r}
+function pickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^(zh|cmn)/i.test(x.lang)&&!/HK|yue/i.test(x.lang));v.sort((a,b)=>vScore(b)-vScore(a));zhVoice=v[0]||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+let sayT=0;
+function setLsn(on){const b=$('lsn');if(b)b.textContent=on?'Stop':'Listen';clearInterval(sayT);if(on)sayT=setInterval(()=>{try{if(!speechSynthesis.speaking&&!speechSynthesis.pending)setLsn(false)}catch(e){setLsn(false)}},400)}
+function isSpeaking(){try{return speechSynthesis.speaking||speechSynthesis.pending}catch(e){return false}}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}setLsn(false)}
+function speak(t,rate=.85,track){
+ const go=u=>{if(track){u.onend=u.onerror=()=>setLsn(false);setLsn(true)}speechSynthesis.speak(u)};
+ if(zhVoice){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=zhVoice;u.lang=zhVoice.lang;u.rate=rate;go(u);return}catch(e){}}
+ if(tts){tts.speak(t,{language:'zh-CN',rate:Math.max(.7,rate)}).catch(()=>{});return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=rate;go(u)}catch(e){}
+}
+const SPK='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+
+/* ---------- reader ---------- */
+let cur=null,hist=[],hp=-1;
+function renderRead(){
+ applyFont();
+ cur=textById(S.set.cur);
+ if(hist[hp]!==cur.id){hist=hist.slice(0,hp+1);hist.push(cur.id);hp=hist.length-1}$('prv').disabled=hp<=0;{const a=allTexts();$('tno').value=a.findIndex(t=>t.id==cur.id)+1;$('tno').max=a.length;$('tof').textContent='of '+a.length}
+ $('rt').textContent=cur.title;$('rt').lang='zh-CN';$('ren').textContent=cur.en+(cur.gen?' · written for you':'');
+ document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
+ $('trc').checked=S.set.tr;$('txt').classList.toggle('tr',S.set.tr);
+ if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
+ $('txt').classList.toggle('cz',!!CZ);$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
+ $('txt').innerHTML=cur.s.map(([zh,en],i)=>`<span class="sen" data-i="${i}">${seg(zh,cur.gl).map(w=>{
+   const st=status(w);if(st=='p')return esc(w);
+   if(CZ){const gi=CZ.at[i+':'+(CZ.k[i]=(CZ.k[i]??-1)+1)];if(gi!=null){const g=CZ.g[gi];const cls=CZ.done?(g.f==g.w?'ok':g.f?'bad':'miss'):(CZ.sel==gi?'sel':'');
+     return `<button class="gap ${cls}" data-gi="${gi}" lang="zh-CN" style="min-width:${[...g.w].length*1.1+.6}em">${g.f?esc(g.f):'&nbsp;'}${CZ.done&&g.f!=g.w?`<small>${esc(g.w)}</small>`:''}</button>`}}
+   const showPy=S.set.py=='all'||(S.set.py=='new'&&st!='known');
+   const inner=showPy?`<ruby>${esc(w)}<rt>${esc(String(pyOf(w,cur.gl)).normalize('NFC'))}</rt></ruby>`:esc(w);
+   return `<span class="w ${st}" data-w="${esc(w)}" tabindex="0">${inner}</span>`}).join('')}<span class="en">${esc(en)}</span></span>`).join('');
+ document.querySelector('.nwrow').hidden=!!CZ;$('czbank').hidden=!CZ;$('czrow').hidden=!CZ;$('finrow').hidden=!!CZ;
+ if(CZ){const used=CZ.g.map(g=>g.f).filter(Boolean);const left=[...CZ.bank];for(const u of used){const i=left.indexOf(u);if(i>=0)left.splice(i,1)}
+  $('czbank').innerHTML=CZ.done?`<span class="mute"><b>${CZ.g.filter(g=>g.f==g.w).length}</b> of ${CZ.g.length} right</span>`:left.map(w=>`<button data-cb="${esc(w)}" lang="zh-CN">${esc(w)}</button>`).join('')||'<span class="mute">All gaps filled</span>';
+  $('czchk').hidden=CZ.done;$('czagain').hidden=!CZ.done}
+ const nw=newWords(cur);$('nnew').textContent=nw.length;
+ $('nl').innerHTML=nw.map(w=>`<button data-w="${esc(w)}" lang="zh-CN">${esc(w)}</button>`).join('')||'';
+}
+function refreshMarks(){if(!cur)return;renderRead()}
+
+/* ---------- popover ---------- */
+const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
+function popHTML(w,sen){
+ const e=D.get(w),gl=cur?.gl;const st=status(w);
+ const forms=e?e.f:(gl&&gl[w]?[gl[w]]:[[pyOf(w),meanOf(w)]]);
+ const chars=[...w].filter(c=>HAN.test(c));
+ const card=S.cards[w];
+ return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
+ <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${esc(f[1])}</div>`).join('')}</div>
+ ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
+ ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
+ <div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>
+ ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
+}
+function showPop(el,pin){
+ clearTimeout(hideT);
+ const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
+ const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
+ pop.innerHTML=popHTML(w,popSen);pop.classList.add('on');pinned=pin;
+ if(innerWidth>600){const r=el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
+  let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
+  let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
+}
+let popSen=null;
+function hidePop(){pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
+const fine=matchMedia('(hover:hover) and (pointer:fine)');
+document.addEventListener('pointerover',e=>{
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w');
+ if(el){clearTimeout(hideT);clearTimeout(showT);showT=setTimeout(()=>showPop(el,false),250)}
+});
+document.addEventListener('pointerout',e=>{
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #pop');
+ if(el&&!el.contains(e.relatedTarget)&&!e.relatedTarget?.closest?.('#pop')){clearTimeout(showT);hideT=setTimeout(hidePop,280)}
+});
+pop.addEventListener('pointerenter',()=>clearTimeout(hideT));
+document.addEventListener('click',e=>{
+ const w=e.target.closest('#txt .w');
+ if(w){if(pinned&&popEl==w){hidePop();return}showPop(w,true);return}
+ const nl=e.target.closest('#nl button');
+ if(nl){const el=[...document.querySelectorAll('#txt .w')].find(x=>x.dataset.w==nl.dataset.w);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>showPop(el,true),250)}return}
+ if(!e.target.closest('#pop')&&pop.classList.contains('on'))hidePop();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key=='Escape'){hidePop();if(isSpeaking())stopSpeak()}
+ if(e.key=='Enter'&&e.target.matches?.('#txt .w'))showPop(e.target,true);
+ if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
+});
+pop.addEventListener('click',async e=>{
+ const s=e.target.closest('[data-say]');if(s){speak(s.dataset.say,.7);return}
+ const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;const w=popW;
+ const sen=popSen!=null?cur.s[popSen]:null;
+ if(a=='card'){addCard(w,sen?.[0],sen?.[1])}
+ if(a=='uncard'){delCard(w)}
+ if(a=='know'){if(S.cards[w]){S.cards[w].ivl=Math.max(21,S.cards[w].ivl);S.cards[w].due=Date.now()+21*DAY;pushCard(w)}else{KW.add(w);kStamp(w,1);if(w.length==1){KC.add(w);lvCheck()}}save()}
+ if(a=='unknow'){KW.delete(w);kStamp(w,0);if(w.length==1)KC.delete(w);save()}
+ if(a=='ssay'){speak(sen[0]);return}
+ if(a=='str'){$('sout').textContent=sen[1];return}
+ if(a=='sx'){explain(sen[0]);return}
+ const el=popEl;const idx=el?[...document.querySelectorAll('#txt .w')].indexOf(el):-1;
+ renderRead();const n=document.querySelectorAll('#txt .w')[idx];if(n)showPop(n,true);else hidePop();
+});
+async function explain(zh){
+ const o=$('sout');o.textContent='Thinking…';
+ const known=[...KW].slice(0,0);
+ try{const r=await sample(`You are a patient Mandarin tutor. A beginner (knows about ${KC.size} characters) is reading this sentence:\n${zh}\nExplain it briefly: first a natural English translation, then go through it word by word (word, pinyin, meaning in this context), then name any grammar pattern in one or two sentences. Plain text only, no Markdown, under 150 words.`,{modelTier:'quick',onText:({text})=>{o.textContent=text}});o.textContent=r.text}
+ catch(err){o.textContent=err?.code=='rate_limited'?'Too many requests right now. Try again in a minute.':'Explanations are not available here.'}
+}
+
+$('pym').addEventListener('click',e=>{const m=e.target.dataset.m;if(m){S.set.py=m;save();renderRead()}});
+$('trc').addEventListener('change',e=>{S.set.tr=e.target.checked;save();renderRead()});
+const FONTS={song:['Noto Serif SC'],hei:['Noto Sans SC'],kai:['LXGW WenKai','https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css'],xing:['Zhi Mang Xing','https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap'],cao:['Liu Jian Mao Cao','https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&display=swap']};
+function applyFont(){const k=FONTS[S.set.font]?S.set.font:'song',[f,u]=FONTS[k];
+ if(u&&!document.querySelector(`link[data-f="${k}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=u;l.dataset.f=k;document.head.appendChild(l)}
+ document.documentElement.style.setProperty('--zh',`"${f}","Noto Serif SC",serif`);$('fnt').value=k}
+$('fnt').addEventListener('change',e=>{S.set.font=e.target.value;save();applyFont()});
+applyFont();
+let CZ=null;
+function startCloze(){const t=cur;let ws=unknownInText(t);
+ if(ws.length<4){const extra=shuf([...new Set(t.s.flatMap(([zh])=>seg(zh,t.gl)).filter(w=>HAN.test(w)&&w.length>1&&!ws.includes(w)))]);ws=ws.concat(extra.slice(0,6-ws.length))}
+ ws=new Set(ws.slice(0,12));const g=[],at={};
+ t.s.forEach(([zh],i)=>{const k={};seg(zh,t.gl).forEach(w=>{if(!HAN.test(w))return;k[w]=(k[w]??-1)+1;})});
+ t.s.forEach(([zh],i)=>{let n=-1;seg(zh,t.gl).forEach(w=>{if(!HAN.test(w)||status(w)=='p')return;n++;if(ws.has(w)){at[i+':'+n]=g.length;g.push({w,f:null})}})});
+ CZ={id:t.id,g,at,bank:shuf(g.map(x=>x.w)),sel:0,done:false,k:{}};renderRead()}
+$('clz').addEventListener('click',()=>{if(CZ){CZ=null;renderRead()}else startCloze()});
+$('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.g.filter(g=>g.f==g.w).length;if(ok)addXP(1);save();renderRead()});
+$('czagain').addEventListener('click',()=>startCloze());
+$('czbank').addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b||!CZ||CZ.done)return;let i=CZ.g[CZ.sel]&&!CZ.g[CZ.sel].f?CZ.sel:CZ.g.findIndex(g=>!g.f);if(i<0)return;CZ.g[i].f=b.dataset.cb;const nx=CZ.g.findIndex(g=>!g.f);CZ.sel=nx<0?i:nx;renderRead()});
+$('txt').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(!b||!CZ||CZ.done)return;const i=+b.dataset.gi;if(CZ.g[i].f){CZ.g[i].f=null}CZ.sel=i;renderRead()});
+$('lsn').addEventListener('click',()=>{if($('lsn').textContent=='Stop'||isSpeaking()){stopSpeak();return}speak(cur.s.map(x=>x[0]).join(''),.8,1)});
+const skipped=new Set();
+function openText(id){S.set.cur=id;save();renderRead();scrollTo(0,0)}
+$('nxt').addEventListener('click',()=>{if(hp<hist.length-1){hp++;return openText(hist[hp])}
+ skipped.add(cur.id);const seen=new Set(hist);let r=recommend().filter(t=>t.id!=cur.id);let t=r.find(t=>!skipped.has(t.id)&&!seen.has(t.id))||r.find(t=>!skipped.has(t.id));if(!t){skipped.clear();skipped.add(cur.id);t=r[0]}if(t)openText(t.id)});
+$('tno').addEventListener('change',()=>{const a=allTexts(),n=Math.round(+$('tno').value);if(n>=1&&n<=a.length&&a[n-1].id!=cur.id)openText(a[n-1].id);else $('tno').value=a.findIndex(t=>t.id==cur.id)+1});
+$('tno').addEventListener('keydown',e=>{if(e.key=='Enter')e.target.blur()});
+$('prv').addEventListener('click',()=>{if(hp>0){hp--;openText(hist[hp])}});
+
+/* ---------- finish ---------- */
+let finSel={};
+$('fin').addEventListener('click',()=>{
+ const nw=newWords(cur);finSel={};nw.forEach(w=>finSel[w]='card');
+ $('fsub').textContent=nw.length?'Choose which new words go into your flashcards. Mark the ones you already knew.':'No new words in this text. It will be marked as read.';$('fok').textContent=nw.length?'Save words':'Done';
+ $('fl').innerHTML=nw.length?nw.map(w=>`<div class="fin"><span class="hz" lang="zh-CN">${esc(w)}</span><div><span>${pyHTML(pyOf(w,cur.gl))}</span><br><small>${esc(meanOf(w,cur.gl).slice(0,90))}</small></div><span class="seg" data-w="${esc(w)}"><button data-c="card" class="on">Study</button><button data-c="know">Knew it</button></span></div>`).join(''):'';
+ $('finish').classList.add('on');
+});
+$('fl').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const sg=b.parentElement;finSel[sg.dataset.w]=b.dataset.c;sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b))});
+$('fcx').addEventListener('click',()=>$('finish').classList.remove('on'));
+$('fok').addEventListener('click',()=>{
+ for(const w in finSel){if(finSel[w]=='know'){KW.add(w);kStamp(w,1)}else{const s=cur.s.find(x=>x[0].includes(w));addCard(w,s?.[0],s?.[1],true)}}
+ S.read[cur.id]=Date.now();addXP(10);medalCheck();save();setTimeout(topUp,1500);$('finish').classList.remove('on');
+ const t=recommend().find(t=>t.id!=cur.id&&!S.read[t.id]);
+ if(t){S.set.cur=t.id;save()}
+ location.hash='#cards';route();
+});
+
+/* ---------- library ---------- */
+function recommend(){
+ const n=S.set.n;
+ return allTexts().map(t=>({t,k:newWords(t).length})).sort((a,b)=>{
+  const ra=S.read[a.t.id]?1:0,rb=S.read[b.t.id]?1:0;if(ra!=rb)return ra-rb;
+  const fa=a.k==0?99:Math.abs(a.k-n)+(a.k>n?1:0),fb=b.k==0?99:Math.abs(b.k-n)+(b.k>n?1:0);return fa-fb}).map(x=>x.t);
+}
+const MEDALS=[[10,'Bronze'],[50,'Silver'],[100,'Gold']];
+function texMedal(){const n=Object.keys(S.read).length;return {n,got:MEDALS.filter(m=>n>=m[0]),next:MEDALS.find(m=>n<m[0])}}
+function medalCheck(){const m=texMedal();for(const [k,l] of m.got)if(!S.g.med.includes(l)){S.g.med.push(l);toast(`${l} medal: ${k} texts read!`)}}
+function renderLib(){
+ {const m=texMedal();$('medals').innerHTML=MEDALS.map(([k,l])=>`<span class="md md${l[0]}${m.n>=k?' on':''}" title="${k} texts">${l}</span>`).join('')+`<span class="mute">${m.n} text${m.n==1?'':'s'} read${m.next?` · ${m.next[0]-m.n} to ${m.next[1]}`:''}</span>`}
+ $('nw').innerHTML=[3,5,8,12,20].map(n=>`<button data-n="${n}" class="${S.set.n==n?'on':''}">${n}</button>`).join('');
+ const n=S.set.n;
+ const all=allTexts();$('lib').innerHTML=recommend().map(t=>{
+  let tot=0,kn=0;for(const [zh] of t.s)for(const w of seg(zh,t.gl)){const st=status(w);if(st!='p'){tot++;if(st=='known')kn++}}
+  const k=newWords(t).length,fit=k>0&&k<=n+2&&k>=Math.max(1,n-3)&&!S.read[t.id];const pct=tot?Math.round(kn/tot*100):0;
+  return `<button class="tc" data-id="${esc(t.id)}"><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
+}
+$('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n;save();renderLib()}});
+$('lib').addEventListener('click',e=>{const b=e.target.closest('.tc');if(b){S.set.cur=b.dataset.id;save();location.hash='#read'}});
+
+/* ---------- generate ---------- */
+function targets(n){
+ const out=[];
+ for(let i=0;i<WORDS.length&&out.length<n*6;i++){const w=WORDS[i],e=D.get(w);
+  if(status(w)!='new'||!HAN.test(w)||/^[A-ZĀÁǍÀĒÉĚÈŌÓǑÒ]/.test(e.f[0][0]))continue;
+  const unk=[...w].filter(c=>!KC.has(c)).length;out.push({w,s:i+600*unk})}
+ return out.sort((a,b)=>a.s-b.s).slice(0,n).map(x=>x.w);
+}
+async function genText(topic){
+ const n=S.set.n,pend=new Set(S.gen.filter(t=>!S.read[t.id]).flatMap(t=>t.tg||[]));
+ const tg=targets(n+pend.size).filter(w=>!pend.has(w)).slice(0,n);
+ const known=WORDS.filter(w=>status(w)=='known'||status(w)=='learn').slice(0,700);
+ const prompt=`Write a short graded reading text in simplified Chinese for a learner.
+The learner knows these characters: ${[...KC].join('')}
+and these words: ${known.join(' ')}
+New target words to teach (use EACH at least twice, in clear context): ${tg.join(' ')}
+Rules: besides the target words, use only the known words and characters above (very common grammar particles are fine). Write 6 to 10 short, natural sentences that form one coherent ${topic?'text about: '+topic:'everyday story or dialogue'}. No pinyin in the Chinese.
+Return JSON only: {"title": "short Chinese title", "title_en": "English title", "sentences": [{"zh": "one sentence with its punctuation", "en": "natural English translation"}], "glossary": [{"w": "any name or word you used that is not a standard dictionary word", "py": "pinyin with tone marks", "en": "meaning"}]}`;
+ const r=await sample.json(prompt,{modelTier:'default'});
+ if(!r||!Array.isArray(r.sentences)||!r.sentences.length)throw {code:'bad'};
+ const gl={};(r.glossary||[]).forEach(g=>{if(g&&g.w&&HAN.test(g.w))gl[String(g.w)]=[String(g.py||''),String(g.en||'')]});
+ const t={id:'g'+Date.now(),gen:true,title:String(r.title||'新课文'),en:String(r.title_en||'New text'),s:r.sentences.map(x=>[String(x.zh||''),String(x.en||'')]).filter(x=>x[0]),gl,tg};
+ S.gen.unshift(t);save();pushText(t);return t;
+}
+$('genb').addEventListener('click',async()=>{
+ const b=$('genb'),st=$('genst');b.disabled=true;st.textContent='Writing a text for you…';
+ try{const t=await genText($('topic').value.trim());st.textContent='';S.set.cur=t.id;save();location.hash='#read'}
+ catch(err){st.textContent=err?.code=='rate_limited'?'Too many requests right now. Try again in a minute.':err?.code=='not_granted'?'Text writing is turned off for this page.':'Something went wrong writing the text. Please try again.'}
+ b.disabled=false;
+});
+/* keep a couple of fresh texts ready for offline reading, once the person has used text writing */
+let topping=false;
+async function topUp(){if(topping||!sample||!S.gen.length||!navigator.onLine)return;topping=true;
+ try{while(S.gen.filter(t=>!S.read[t.id]).length<2)await genText('')}catch(e){}topping=false;if(location.hash=='#library')renderLib()}
+
+/* ---------- flashcards (SM-2 style) ---------- */
+function addCard(w,zh,en,quiet){if(S.cards[w])return;S.cards[w]={ivl:0,ease:2.5,reps:0,lapses:0,due:Date.now(),add:Date.now(),zh:zh||'',en:en||''};KW.delete(w);pushCard(w);save()}
+function delCard(w){delete S.cards[w];pushCard(w,true);save()}
+function next(c,g){
+ const x={...c};const now=Date.now();
+ if(g==1){if(x.reps>0)x.lapses++;x.reps=0;x.ivl=0;x.ease=Math.max(1.3,x.ease-.2);x.due=now+60e3;return x}
+ if(g==2){x.ivl=x.reps==0?.5:Math.max(1,x.ivl*1.2);x.ease=Math.max(1.3,x.ease-.15)}
+ if(g==3){x.ivl=x.reps==0?1:x.reps==1?3:x.ivl*x.ease}
+ if(g==4){x.ivl=x.reps==0?4:Math.max(x.ivl+1,x.ivl*x.ease*1.3);x.ease+=.15}
+ x.ivl=Math.round(x.ivl*10)/10;x.reps++;x.due=now+x.ivl*DAY-36e5;return x;
+}
+const fmt=d=>d<1?'12 h':d<30?Math.round(d)+' d':d<365?Math.round(d/30)+' mo':(d/365).toFixed(1)+' y';
+let Q=[],shown=false,done=0,quiz=null;
+const dueList=()=>Object.keys(S.cards).filter(w=>S.cards[w].due<=Date.now()).sort((a,b)=>S.cards[a].due-S.cards[b].due);
+const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['mcw','Meaning → 中'],['py','EN → 中 typed'],['gap','Missing character'],['build','EN → 中 tiles'],['tones','Tones'],['parts','Character parts'],['speed','Speed round']];
+const OLDM={recall:'mix',typew:'py',types:'py',buildc:'build'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
+const short=m=>{const p=String(m).split(/;\s*/).filter(x=>x&&!/^(variant|surname|old variant)/.test(x));return (p[0]||String(m)).slice(0,60)};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function pool(w){
+ const r=D.get(w)?.r??500;const cand=Object.keys(S.cards).filter(x=>x!=w);
+ for(let i=Math.max(0,r-200);i<Math.min(WORDS.length,r+200)&&cand.length<80;i++){const x=WORDS[i];if(x!=w&&HAN.test(x)&&x.length==w.length)cand.push(x)}
+ return shuf(cand);
+}
+const stripT=x=>x.normalize('NFD').replace(/[\u0304\u0301\u030c\u0300]/g,'').normalize('NFC');
+function retone(syl,t){const b=stripT(syl);if(t==5||!/[aeiouü]/i.test(b))return b;const mk=['','\u0304','\u0301','\u030c','\u0300'][t];
+ let i=b.search(/[ae]/i);if(i<0)i=b.search(/ou/i);if(i<0){for(let j=b.length-1;j>=0;j--)if(/[iouü]/i.test(b[j])){i=j;break}}
+ return (b.slice(0,i+1)+mk+b.slice(i+1)).normalize('NFC')}
+function toneOpts(w){const syl=String(pyOf(w)).normalize('NFC').split(/\s+/).filter(Boolean);const ans=syl.join(' ');const ts=syl.map(x=>tone(x));const set=new Set([ans]);let guard=0;
+ while(set.size<4&&guard++<60){const v=syl.map((x,i)=>{if(ts[i]==5&&Math.random()<.7)return x;return retone(x,1+(Math.random()*4|0))}).join(' ');set.add(v)}
+ return {ans,opts:shuf([...set])}}
+let PARTS=null;fetch('parts.json').then(r=>r.json()).then(j=>PARTS=j).catch(()=>{});
+function partChar(w){const cs=[...w].filter(c=>PARTS?.p[c]);return cs.length?cs.find(c=>!KC.has(c))||cs[Math.random()*cs.length|0]:null}
+let UNIT=null;
+function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
+function pickMode(w){UNIT=null;
+ const c=S.cards[w],n=[...w].length,sn=sentFor(w);let m=curMode();
+ if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py'];if(n>1||sn)o.push('gap');o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
+ const us=unitS(w);
+ if(m=='gap'&&n<2&&!us)m='mcw';
+ if(m=='py')m='ime';
+ if(m=='parts'&&!(PARTS&&partChar(w)))m='mcw';
+ if(m=='build')m=!us?'buildw':hanLen(sn[0])<=10&&Math.random()<.5?'buildc':'build';
+ return m;
+}
+const pyLetters=x=>x.normalize('NFD').toLowerCase().replace(/u:|ü/g,'v').replace(/u\u0308/g,'v').replace(/[^a-z]/g,'');
+const pyTones=x=>{const n=x.normalize('NFD');const t=[];for(const ch of n){if(ch=='\u0304')t.push(1);else if(ch=='\u0301')t.push(2);else if(ch=='\u030c')t.push(3);else if(ch=='\u0300')t.push(4);else if(/[1-4]/.test(ch))t.push(+ch)}return t.join('')};
+function checkPy(inp,ans){const ok=pyLetters(inp)==pyLetters(ans);const it=pyTones(inp);const tonesGiven=it.length>0;const tok=!tonesGiven||it==pyTones(ans);return {ok:ok&&tok,letters:ok,tonesGiven,tok}}
+let PYIDX=null;
+function pyIdx(){if(PYIDX)return PYIDX;PYIDX=[];for(const [w,e] of D){if(!HAN.test(w)||w.length>4)continue;const ks=new Set(e.f.map(f=>pyLetters(f[0])));for(const k of ks)if(k)PYIDX.push([k,w,e.r??99999])}PYIDX.sort((a,b)=>a[2]-b[2]);return PYIDX}
+function imeCands(v){v=pyLetters(v);if(!v)return [];const ix=pyIdx();
+ const exact=[],pre=[],seen=new Set();for(const [k,w] of ix){if(seen.has(w))continue;if(k==v){exact.push([w,k.length]);seen.add(w)}else if(k.startsWith(v)&&pre.length<20){pre.push([w,v.length]);seen.add(w)}}
+ let out=exact.concat(pre);
+ if(!out.length){for(let L=v.length-1;L>0&&!out.length;L--){const p=v.slice(0,L);for(const [k,w] of ix)if(k==p&&!out.some(x=>x[0]==w))out.push([w,L])}}
+ return out.slice(0,9);
+}
+const hanLen=z=>[...z].filter(ch=>HAN.test(ch)).length;
+const unlabel=x=>{const m=x[0].match(/^[^，。！？：]{1,4}：/),n=x[1].match(/^[^:]{1,12}:\s*/);return m&&n?[x[0].slice(m[0].length),x[1].slice(n[0].length)]:x};
+function sentFor(w){
+ const ok=x=>x&&x[0].includes(w)&&x[1]&&hanLen(x[0])<=22&&hanLen(x[0])>=w.length+2;
+ const c=S.cards[w];if(c?.zh&&ok(unlabel([c.zh,c.en])))return unlabel([c.zh,c.en]);
+ let best=null;for(const t of allTexts())for(const x0 of t.s){const x=unlabel(x0);if(ok(x)&&(!best||Math.abs(hanLen(x[0])-11)<Math.abs(hanLen(best[0])-11)))best=x}
+ return best;
+}
+function buildTiles(w,chars){
+ const [zh,en]=sentFor(w);const words=seg(zh).filter(x=>HAN.test(x));
+ const toks=chars?words.join('').split(''):words;const tgt=toks.join('');
+ const extra=[];const known=Object.keys(S.cards).concat(WORDS.slice(0,600)).filter(x=>HAN.test(x));
+ const src=chars?shuf(pool(w).concat(known).join('').split('')).filter(ch=>HAN.test(ch)):shuf(pool(w).filter(x=>x.length<=2).concat(shuf(known.filter(x=>x.length<=2)).slice(0,40)));
+ for(const x of src){if(!tgt.includes(x)&&!extra.includes(x))extra.push(x);if(extra.length==(chars?4:3))break}
+ return {zh,en,tgt,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[]};
+}
+function buildQuiz(w){
+ const mode=pickMode(w);if(mode=='recall')return {mode};
+ if(mode=='build'||mode=='buildc')return {mode,...buildTiles(w,mode=='buildc'),picked:null};
+ if(mode=='tones'){const t=toneOpts(w);return {mode,ans:t.ans,opts:t.opts,picked:null}}
+ if(mode=='parts'){const ch=partChar(w),pt=PARTS.p[ch];const extra=[];const all=shuf(Object.values(PARTS.p).flat());for(const x of all){if(!pt.includes(x)&&!extra.includes(x))extra.push(x);if(extra.length==4)break}
+  return {mode,ch,pt,zh:ch,en:'',tgt:pt.slice().sort().join(''),bank:shuf([...pt,...extra]).map(t=>({t,u:false})),ans:[],picked:null}}
+ if(mode=='buildw'){const toks=[...w],extra=[];for(const ch of shuf(pool(w).join('').split('').concat(CORDER.slice(0,500)))){if(HAN.test(ch)&&!w.includes(ch)&&!extra.includes(ch))extra.push(ch);if(extra.length==4)break}
+  return {mode:'build',zh:w,en:mean3(w),tgt:w,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[],picked:null}}
+ if(mode=='ime'){const sn=sentFor(w),useS=unitS(w);const zh=useS?sn[0]:w;return {mode,zh,en:useS?sn[1]:mean3(w),tgt:[...zh].filter(ch=>HAN.test(ch)).join(''),comp:[],val:'',hint:false}}
+ if(mode=='typew')return {mode,zh:w,en:short(meanOf(w)),py:String(pyOf(w)),val:'',res:null};
+ if(mode=='types'){const [zh,en]=sentFor(w);return {mode,zh,en,py:seg(zh).filter(x=>HAN.test(x)).map(x=>String(pyOf(x))).join(' '),val:'',res:null}}
+ const pl=pool(w);let opts=[],ans,gap=null;
+ if(unitS(w)&&(mode=='mcm'||mode=='mcw'||mode=='gap')){const [zh,en]=sentFor(w);const L=hanLen(zh);
+  if(mode=='gap'){ans=w;gap=zh.split(w).join('＿'.repeat([...w].length));for(const x of [...pl.filter(x=>x.length==w.length),...pl]){if(!opts.includes(x)&&!zh.includes(x))opts.push(x);if(opts.length==3)break}}
+  else{const others=shuf(allTexts().flatMap(t=>t.s).map(unlabel).filter(x=>x[1]&&x[0]!=zh&&Math.abs(hanLen(x[0])-L)<=Math.max(3,L*.4)));ans=mode=='mcm'?en:zh;for(const x of others){const v=mode=='mcm'?x[1]:x[0];if(!opts.includes(v)&&v!=ans)opts.push(v);if(opts.length==3)break}}
+  return {mode,sent:true,zh,en,ans,gap,opts:shuf([ans,...opts]),picked:null}}
+ if(mode=='mcm'){ans=short(meanOf(w));const seen=new Set([ans]);for(const x of pl){const m=short(meanOf(x));if(!seen.has(m)){seen.add(m);opts.push(m)}if(opts.length==3)break}}
+ if(mode=='mcw'){ans=w;const same=pl.filter(x=>x.length==w.length);for(const x of [...same,...pl]){if(!opts.includes(x))opts.push(x);if(opts.length==3)break}}
+ if(mode=='gap'){const a=[...w];const i=Math.random()*a.length|0;ans=a[i];gap=a.map((c,j)=>j==i?'＿':c).join('');
+  const near=pl.map(x=>[...x][i]).filter(c=>c&&c!=ans&&!a.includes(c));
+  const fill=shuf(CORDER.slice(0,900).filter(c=>c!=ans&&!a.includes(c)));
+  for(const c of [...near,...fill]){if(!opts.includes(c))opts.push(c);if(opts.length==3)break}}
+ return {mode,ans,gap,opts:shuf([ans,...opts]),picked:null};
+}
+let SP=null;
+function spItem(){const known=WORDS.slice(0,1500).filter(w=>status(w)=='known'||S.cards[w]);const pool2=known.length>=8?known:WORDS.slice(0,300);
+ const w=pool2[Math.random()*pool2.length|0];const opts=[w];for(const x of shuf(pool2.slice())){if(opts.length==4)break;if(!opts.includes(x)&&short(meanOf(x))!=short(meanOf(w)))opts.push(x)}
+ return {w,m:short(meanOf(w)),opts:shuf(opts)}}
+function renderSpeed(){const fc=$('fc');clearInterval(SP?.iv);
+ if(!SP||SP.state=='idle'){SP={state:'idle'};fc.innerHTML=modesHTML()+`<div class="card"><div class="hz" style="font-size:var(--hero)">快</div><h2>60 seconds</h2><p class="mute">Pick the right word for each meaning.${S.g.best60?` Best: ${S.g.best60}`:''}</p><button class="btn red" id="spgo">Start</button></div>`;return}
+ if(SP.state=='end'){const nb=SP.score>S.g.best60&&SP.score>0;if(nb){S.g.best60=SP.score;save()}SP.state='over';SP.nb=nb}
+ if(SP.state=='over'){fc.innerHTML=modesHTML()+`<div class="card"><div class="big">${SP.score}</div><h2>${SP.nb?'New best!':'Time!'}</h2><p class="mute">${SP.wrong.length?'Missed: '+SP.wrong.map(w=>esc(w)).join(' '):'No mistakes.'}${SP.nb||!S.g.best60?'':` Best: ${S.g.best60}`}</p><button class="btn red" id="spgo">Play again</button></div>`;return}
+ spDraw();SP.iv=setInterval(()=>{const left=Math.max(0,SP.end-Date.now());const b=$('sptime');if(b)b.style.width=(left/600)+'%';if(!left){clearInterval(SP.iv);SP.state='end';if(SP.score)addXP(1);renderSpeed()}},200)}
+function spDraw(){const it=SP.it;$('fc').innerHTML=modesHTML()+`<div class="card"><span class="combo">${SP.score}</span><div class="sptime"><i id="sptime" style="width:${Math.max(0,SP.end-Date.now())/600}%"></i></div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc(it.m)}</div></div><div class="opts">${it.opts.map((o,i)=>`<button data-sp="${i}" lang="zh-CN" class="${SP.flash&&o==it.w?'ok':SP.flash&&o==SP.flash?'bad':''}"><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`}
+function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
+function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:nowrap">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
+let practice=false;
+function startCards(ahead){practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
+let trOpen=false;
+const mean3=w=>meanOf(w).split(/;\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,3).join('; ');
+function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
+function renderCard(){
+ const fc=$('fc');const w=Q[0];
+ const modes=modesHTML();
+ if(!w){const tot=Object.keys(S.cards).length;const nx=Object.values(S.cards).map(c=>c.due).sort((a,b)=>a-b)[0];
+  fc.innerHTML=modes+`<div class="card"><div class="hz" style="font-size:var(--hero)">好</div><h2>${done?`Done for now: ${done} review${done==1?'':'s'}`:tot?'No cards due':'No flashcards yet'}</h2><p class="mute">${tot?`Next card due ${nx?new Date(nx).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}.`:'Finish a text or click a word and choose Add to flashcards.'}</p><div class="row" style="justify-content:center"><a class="btn red" href="#read" style="text-decoration:none">Keep reading</a>${tot?'<button class="btn ghost" id="ahead">Practise anyway</button>':''}</div></div>`;
+  $('ahead')?.addEventListener('click',()=>startCards(true));return}
+ const c=S.cards[w];if(!quiz)quiz=buildQuiz(w);const q=quiz;
+ const ctx=c.zh?esc(c.zh).split(esc(w)).join(q.mode=='mcw'&&!shown?'<mark>＿＿</mark>':`<mark>${esc(w)}</mark>`):'';
+ const canTr=shown&&c.en;
+ const ctxH=ctx?`<div class="ctx${canTr?' tap':''}" lang="zh-CN" ${canTr?`id="ftr" role="button" tabindex="0" title="${trOpen?'Hide':'Show'} translation"`:''}>${ctx}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
+ let front='',ask='';
+ if(q.mode=='recall'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${ctxH}`}
+ const zs=q.sent?esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`):'';
+ if(q.mode=='tones'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${shown?'':`<div><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div>`}`;ask='Which tones?'}
+ else if(q.sent){front=q.mode=='mcm'?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${zs}</div>${shown?`<div class="mute">${esc(q.en)}</div>`:''}`:q.mode=='mcw'?`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${shown?`<div class="ctx" lang="zh-CN">${zs}</div>`:''}`:`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${shown?zs:esc(q.gap)}</div><div class="mute">${esc(q.en)}</div>`;ask=''}
+ else if(q.mode=='mcm'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${ctxH}`;ask='What does it mean?'}
+ else if(q.mode=='mcw'){front=`${shown?`<div class="hz" lang="zh-CN">${esc(w)}</div>`:`<div style="font-size:var(--l);font-weight:700;max-width:480px">${esc(short(meanOf(w)))}</div>`}${ctxH}`;ask='Which word is it?'}
+ else if(q.mode=='gap'){front=`<div class="hz" lang="zh-CN">${shown?esc(w):esc(q.gap)}</div>${shown?'':`<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span></div><div class="mean">${esc(short(meanOf(w)))}</div>`}`;ask='Which character is missing?'}
+ if(q.mode=='build'||q.mode=='buildc'){
+  const got=q.ans.map(i=>q.bank[i].t).join('');
+  front=`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div><div class="bans" lang="zh-CN">${q.ans.map((i,k)=>`<button data-ba="${k}" ${shown?'disabled':''}>${esc(q.bank[i].t)}</button>`).join('')||'<span class="mute">&nbsp;</span>'}</div>${shown?`<div class="ctx" lang="zh-CN">${got==q.tgt?'':esc(q.zh)}</div>`:''}`;
+  ask='';
+ }
+ const isT=q.mode=='typew'||q.mode=='types';const isI=q.mode=='ime';
+ if(isI){front=`<div class="tap" id="fhint" role="button" tabindex="0" style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${q.hint&&!shown?`<div class="py mute" style="font-size:var(--m)">${esc(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</div>`:''}<div class="bans" id="comp" lang="zh-CN"></div>${shown?(q.comp.join('')==q.tgt?'':`<div class="ctx" lang="zh-CN">${esc(q.zh)}</div>`):`<input type="text" id="ime" class="pyin" placeholder="Type pinyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(q.val)}">`}`}
+ if(isT){
+  front=`<div class="${q.mode=='typew'?'hz':'ctx'} tap" id="fhint" role="button" tabindex="0" lang="zh-CN" ${q.mode=='types'?'style="color:var(--ink)"':''}>${esc(q.zh)}</div>${q.hint||shown?`<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div>`:''}<input type="text" id="fty" class="pyin" value="${esc(q.val)}" placeholder="Pinyin, e.g. xue2sheng" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${shown?'disabled':''}>`;
+ }
+ if(q.mode=='parts'){const chd=CH.get(q.ch);front=shown?`<div class="hz" lang="zh-CN">${esc(q.ch)}</div><div class="mean" lang="zh-CN">${q.pt.map(x=>`${esc(x)} <span class="mute">${esc(PARTS.d[x]||'')}</span>`).join(' + ')}</div>${chd?.h?`<div class="mute" style="font-size:var(--m);max-width:480px">${esc(chd.h)}</div>`:''}`:`<div class="py" style="font-size:var(--l)">${pyHTML(chd?.p?.split('/')[0]||'')}</div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc((chd?.d||'').split(/[;,]/)[0])}</div><div class="ctx" lang="zh-CN">${esc(w.split(q.ch).join('＿'))}</div><div class="bans" lang="zh-CN">${q.ans.map((i,k)=>`<button data-ba="${k}">${esc(q.bank[i].t)}</button>`).join('')||'<span class="mute">&nbsp;</span>'}</div>`}
+ const right=q.mode=='parts'?[...(q.picked||'')].sort().join('')===q.tgt:isI?q.comp.join('')===q.tgt:isT?!!q.res?.ok:q.mode=='build'||q.mode=='buildc'?q.picked===q.tgt:q.picked!=null&&q.picked==q.ans;
+ const isB=q.mode=='build'||q.mode=='buildc'||q.mode=='parts';
+ const opts=isI?(shown?'':'<div class="bank" id="cands" lang="zh-CN"></div>'):isT?'':isB?(shown?'':`<div class="bank" lang="zh-CN">${q.bank.map((b,i)=>`<button data-bb="${i}" ${b.u?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`):q.mode=='recall'?'':`<div class="opts ${q.mode=='tones'?'txt tn':q.mode=='mcm'?'txt':q.sent&&q.mode=='mcw'?'zs':''} ${q.sent&&q.mode!='gap'?'one':''}">${q.opts.map((o,i)=>`<button data-o="${i}" lang="${q.mode=='mcm'||q.mode=='tones'?'en':'zh-CN'}" class="${q.picked!=null?(o==q.ans?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
+ let foot;
+ if(q.mode=='recall')foot=shown?`<div class="grades">${[['Again',1],['Hard',2],['Good',3],['Easy',4]].map(([l,g])=>`<button class="g${g}" data-g="${g}">${l}<small>${g==1?'1 min':fmt(next(c,g).ivl)}</small></button>`).join('')}</div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
+ else if(isI&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="ichk" style="width:100%">Check</button></div>`;
+ else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
+ else if(isT&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="tchk" style="width:100%">Check</button></div>`;
+ else if(isT)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?(q.res.tonesGiven?'Correct':'Correct, tones not checked'):!q.val.trim()?'This card comes back in a minute.':q.res.letters?'Letters right, tones off. This card comes back in a minute.':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
+ else if(isB&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="bchk" style="width:100%">Check</button></div>`;
+ else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
+ fc.innerHTML=modes+`<div class="card${shown?' rev':''}">${combo>=2?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}<span class="cnt">${Q.length} left</span>${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&isT?`<div><span class="py" style="font-size:var(--l)">${pyHTML(q.py)}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isT&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
+ if(isT&&!shown)$('fty')?.focus({preventScroll:true});
+ if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
+}
+function imeDraw(){const q=quiz;if(!q||q.mode!='ime')return;
+ $('comp').innerHTML=q.comp.map((t,k)=>`<button data-ic="${k}" ${shown?'disabled':''}>${esc(t)}</button>`).join('')||'<span class="mute">&nbsp;</span>';
+ if($('cands'))$('cands').innerHTML=imeCands(q.val).map(([w,n],i)=>`<button data-ip="${i}" data-w="${esc(w)}" data-n="${n}"><small style="font:var(--s) system-ui;color:var(--mute);margin-right:4px">${i+1}</small>${esc(w)}</button>`).join('')}
+function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`);if(!b)return false;q.comp.push(b.dataset.w);
+ const v=pyLetters(q.val).slice(+b.dataset.n);q.val=v;const inp=$('ime');if(inp)inp.value=v;imeDraw();inp?.focus();return true}
+function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
+function tcheck(){const q=quiz;if(!q||shown)return;q.val=$('fty')?.value||'';q.res=checkPy(q.val,q.py);shown=true;renderCard();speak(q.zh,.8)}
+function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();speak(Q[0],.75)}
+let combo=0,comboHit=false;
+function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(g==1)Q.push(w);else done++;shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
+$('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}if(e.target.id=='fty'&&quiz)quiz.val=e.target.value});
+$('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
+  if(/^[1-9]$/.test(e.key)&&q.val){e.preventDefault();imePick(+e.key-1);return}
+  if(e.key==' '&&q.val){e.preventDefault();imePick(0);return}
+  if(e.key=='Enter'){e.preventDefault();if(q.val&&imePick(0))return;icheck();return}
+  if(e.key=='Backspace'&&!e.target.value&&q.comp.length){e.preventDefault();q.comp.pop();imeDraw();return}
+  return}
+ if(e.target.id=='fty'&&e.key=='Enter'){e.preventDefault();tcheck()}});
+$('fc').addEventListener('change',e=>{if(e.target.id=='fmode'){const was=curMode();S.set.mode=e.target.value;save();if(curMode()=='speed'||was=='speed'){startCards();return}quiz=Q[0]&&!shown?buildQuiz(Q[0]):quiz;renderCard()}});
+$('fc').addEventListener('click',e=>{
+ if(e.target.closest('#ftr')){trOpen=!trOpen;renderCard();return}
+ if(e.target.closest('#show')){shown=true;renderCard();if(Q[0])speak(Q[0],.75);return}
+ const o=e.target.closest('[data-o]');if(o){pick(+o.dataset.o);return}
+ const bb=e.target.closest('[data-bb]');if(bb&&quiz&&!shown){const i=+bb.dataset.bb;if(!quiz.bank[i].u){quiz.bank[i].u=true;quiz.ans.push(i);renderCard()}return}
+ const ba=e.target.closest('[data-ba]');if(ba&&quiz&&!shown){const i=quiz.ans.splice(+ba.dataset.ba,1)[0];quiz.bank[i].u=false;renderCard();return}
+ if(e.target.closest('#fhint')&&quiz&&!shown){quiz.hint=!quiz.hint;renderCard();return}
+ const pu=e.target.closest('#pyu [data-u]');if(pu){S.set.pyu=pu.dataset.u;save();if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
+ if(e.target.closest('#spgo')){SP={state:'run',score:0,wrong:[],end:Date.now()+60000,it:spItem()};renderSpeed();return}
+ const sp=e.target.closest('[data-sp]');if(sp){spPick(+sp.dataset.sp);return}
+ if(e.target.closest('#tchk')&&quiz){tcheck();return}
+ if(e.target.closest('#ichk')&&quiz){icheck();return}
+ const ip=e.target.closest('[data-ip]');if(ip&&quiz){imePick(+ip.dataset.ip);return}
+ const ic=e.target.closest('[data-ic]');if(ic&&quiz&&!shown){quiz.comp.splice(+ic.dataset.ic,1);imeDraw();$('ime')?.focus();return}
+ if(e.target.closest('#bchk')&&quiz){quiz.picked=quiz.ans.map(i=>quiz.bank[i].t).join('');shown=true;renderCard();speak(quiz.zh,.8);return}
+ const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say,.7)});
+function fcKey(e){if(SP&&SP.state=='run'&&curMode()=='speed'){if(/^[1-4]$/.test(e.key))spPick(+e.key-1);return}
+ if(!Q[0]||!quiz)return;
+ if(quiz.mode=='ime'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.comp.join('')===quiz.tgt?3:1)}return}
+ if(quiz.mode=='typew'||quiz.mode=='types'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.res?.ok?3:1)}return}
+ if(quiz.mode=='build'||quiz.mode=='buildc'){if(e.key=='Enter'){e.preventDefault();if(!shown)$('bchk')?.click();else if(shown)grade(quiz.picked===quiz.tgt?3:1)}else if(e.key=='Backspace'&&!shown&&quiz.ans.length){const i=quiz.ans.pop();quiz.bank[i].u=false;renderCard()}return}
+ if(quiz.mode=='recall'){if(!shown&&(e.key==' '||e.key=='Enter')){e.preventDefault();shown=true;renderCard();speak(Q[0],.75)}else if(shown&&/^[1-4]$/.test(e.key))grade(+e.key);return}
+ if(!shown&&/^[1-4]$/.test(e.key))pick(+e.key-1);else if(shown&&(e.key=='Enter'||e.key==' ')){e.preventDefault();grade(quiz.picked==quiz.ans?3:1)}}
+
+/* ---------- streak & daily goal ---------- */
+const dkey=off=>{const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const goal=()=>1;
+const newToday=()=>{const t=new Date();t.setHours(0,0,0,0);return Object.values(S.cards).filter(c=>c.add>=+t).length};
+const pts=off=>S.days[dkey(off)]||0;
+const okDay=off=>pts(off)>=goal()||!!S.g.frozen[dkey(off)];
+function streak(){let s=0,off=okDay(0)?0:1;while(okDay(off)){s++;off++}return s}
+function applyFreeze(){let off=1;const gaps=[];while(off<8&&!okDay(off)){gaps.push(off);off++}
+ if(gaps.length&&okDay(off)&&gaps.length<=S.g.frz){gaps.forEach(o=>S.g.frozen[dkey(o)]=1);S.g.frz-=gaps.length;save();toast(gaps.length>1?`${gaps.length} streak freezes used`:'Streak freeze used. Your streak is safe.')}}
+const QUESTS=[{t:1,r:15},{n:5,r:10},{r:25},{t:2},{t:1,n:3},{r:20,n:3}];
+const today0=()=>{const t=new Date();t.setHours(0,0,0,0);return +t};
+function questNow(){const q=QUESTS[Math.floor((today0()-new Date(2026,0,1))/DAY)%QUESTS.length];const lg=S.log[dkey(0)]||[];
+ const have={t:Object.values(S.read).filter(x=>x>=today0()).length,r:lg.length,n:newToday()};
+ const lab={t:n=>`Read ${n} text${n>1?'s':''}`,r:n=>`${n} reviews`,n:n=>`Learn ${n} new words`};
+ const parts=Object.keys(q).map(k=>({k,need:q[k],got:Math.min(have[k],q[k]),label:lab[k](q[k])}));return {parts,done:parts.every(p=>p.got>=p.need)}}
+function renderQuest(){const el=$('quest');if(!el||!ready||!S.setup)return;const q=questNow(),k=dkey(0);
+ if(q.done&&!S.g.qd[k]){S.g.qd[k]=1;saveLocal();clearTimeout(pt);pt=setTimeout(pushProfile,800);toast('Daily quest complete!')}
+ el.innerHTML=`<b>Today</b>${q.parts.map(p=>`<span class="${p.got>=p.need?'qok':''}">${esc(p.label)} <i>${p.got>=p.need?'✓':`${p.got}/${p.need}`}</i></span>`).join('')}${S.g.frz?`<span class="mute qf">${S.g.frz} streak freeze${S.g.frz>1?'s':''}</span>`:''}`;el.classList.toggle('done',q.done)}
+function best(){const ks=Object.keys(S.days).filter(k=>S.days[k]>=goal()).sort();let b=0,r=0,prev=null;for(const k of ks){const d=new Date(k+'T12:00');r=prev&&(d-prev)<1.5*DAY?r+1:1;b=Math.max(b,r);prev=d}return b}
+function addXP(n){const k=dkey(0),b=S.days[k]||0;S.days[k]=b+n;if(!b){const st=streak();if(st&&st%7==0&&!S.g.fe[k]){S.g.fe[k]=1;if(S.g.frz<2){S.g.frz++;toast(`${st}-day streak! You earned a streak freeze.`);return}}toast(`${st}-day streak!`)}}
+function logReview(w,ok){const k=dkey(0);(S.log[k]=S.log[k]||[]).push([w,ok?1:0]);const cut=dkey(14);for(const d in S.log)if(d<cut)delete S.log[d]}
+function lvCheck(silent){const L=charLevels(),tot={},kn={};for(const [c,l] of L){if(l>6)continue;tot[l]=(tot[l]||0)+1;if(KC.has(c))kn[l]=(kn[l]||0)+1}
+ for(const l in tot)if(kn[l]==tot[l]&&!S.g.lv.includes(+l)){S.g.lv.push(+l);if(!silent)toast(`All HSK ${l} characters known!`)}}
+let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
+
+/* ---------- my words ---------- */
+let gridLv=3,CLV=null,kwAll=false,kwLv=1;
+function charLevels(){if(CLV)return CLV;CLV=new Map();for(const [w,e] of D){if(!e.lv)continue;for(const c of w)if(HAN.test(c)&&(!CLV.has(c)||CLV.get(c)>e.lv))CLV.set(c,e.lv)}return CLV}
+function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] of lg){st[w]=st[w]||{ok:0,bad:0};ok?st[w].ok++:st[w].bad++}
+ const ws=Object.keys(st),bad=ws.filter(w=>st[w].bad),good=ws.filter(w=>!st[w].bad),acc=lg.length?Math.round(lg.filter(x=>x[1]).length/lg.length*100):0;
+ let wk={r:0,ok:0,best:null,bestN:0};for(let o=0;o<7;o++){const l=S.log[dkey(o)]||[];wk.r+=l.length;wk.ok+=l.filter(x=>x[1]).length;if(l.length>wk.bestN){wk.bestN=l.length;wk.best=o}}
+ const t7=Date.now()-7*DAY,wn=Object.values(S.cards).filter(c=>c.add>=t7).length,wt=Object.values(S.read).filter(x=>x>=t7).length;
+ const dn=o=>o==0?'today':o==1?'yesterday':new Date(Date.now()-o*DAY).toLocaleDateString([], {weekday:'long'});
+ const chip=(w,c)=>`<span lang="zh-CN" class="${c}" title="${esc(pyOf(w))} · ${esc(mean3(w))}${st[w].bad?` · wrong ${st[w].bad}×`:''}">${esc(w)}</span>`;
+ const med=texMedal();
+ $('recap').innerHTML=`<h2>Today</h2>${lg.length?`<p class="mute" style="margin-top:-6px">${lg.length} review${lg.length>1?'s':''} · ${acc}% right</p>
+  ${bad.length?`<div class="wgrid rc">${bad.map(w=>chip(w,'bad')).join('')}</div>`:''}${good.length?`<div class="wgrid rc">${good.map(w=>chip(w,'good')).join('')}</div>`:''}
+  ${bad.length?`<div class="row" style="margin-top:12px"><button class="btn ghost" id="redo">Practise the ${bad.length} missed</button></div>`:''}`:'<p class="mute" style="margin-top:-6px">No reviews yet today.</p>'}
+  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`;
+ $('redo')?.addEventListener('click',()=>{pendingQ=bad;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'})}
+let pendingQ=null;
+function renderWords(){
+ const cards=Object.entries(S.cards);const mature=cards.filter(([,c])=>c.ivl>=21).length;
+ const known=WORDS.filter(w=>status(w)=='known').length;
+ $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${cards.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueList().length}</b>cards due now</div>`;
+ renderRecap();
+ $('kcn').textContent=`${KC.size}`;$('kwn').textContent=`${known}`;$('tleg').hidden=!cards.length;
+ const wg={},wt={};for(const w of WORDS){const l=D.get(w)?.lv;if(!l)continue;const k=l>=7?7:l;wt[k]=(wt[k]||0)+1;if(status(w)=='known')(wg[k]=wg[k]||[]).push(w)}
+ const wa={};if(kwAll)for(const w of WORDS){const l=D.get(w)?.lv;if(l)(wa[l>=7?7:l]=wa[l>=7?7:l]||[]).push(w)}
+ const lvs=kwAll?Object.keys(wt).map(Number).sort((a,b)=>a-b).filter(l=>l<=kwLv):Object.keys(wg).map(Number).sort((a,b)=>a-b);
+ $('kwg').innerHTML=lvs.map(l=>{const n=(wg[l]||[]).length,g=kwAll?wa[l]:wg[l];return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${n} of ${wt[l]} known</span><span class="bar"><i style="width:${n/wt[l]*100}%"></i></span></div><div class="wgrid">${g.map(w=>`<span lang="zh-CN" class="${!kwAll||status(w)=='known'?'on':''}" title="${esc(pyOf(w))} · ${esc(mean3(w))}">${esc(w)}</span>`).join('')}</div>`}).join('')||'<p class="mute">None yet.</p>';
+ $('kwmore').hidden=!kwAll||kwLv>=7;$('fcn').textContent=`${cards.length}`;renderRem();
+ const L=charLevels(),groups={};for(const c of CORDER){const l=L.get(c);if(l)(groups[l]=groups[l]||[]).push(c)}
+ $('cg').innerHTML=Object.keys(groups).map(Number).sort((a,b)=>a-b).filter(l=>l<=gridLv).map(l=>{const g=groups[l],k=g.filter(c=>KC.has(c)).length;
+  return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${k} of ${g.length} known</span><span class="bar"><i style="width:${k/g.length*100}%"></i></span></div><div class="cgrid">${g.map(c=>`<button class="${KC.has(c)?'on':''}" data-c="${esc(c)}" title="${esc(CH.get(c)?.p)} ${esc(CH.get(c)?.d)}" lang="zh-CN">${esc(c)}</button>`).join('')}</div>`}).join('');
+ $('more').hidden=gridLv>=7;
+ $('ctab').innerHTML=cards.length?`<thead><tr><th>Word</th><th>Pinyin</th><th>Meaning</th><th>Next</th><th></th></tr></thead><tbody>${cards.sort((a,b)=>a[1].due-b[1].due).map(([w,c])=>`<tr><td class="hz" lang="zh-CN">${esc(w)}</td><td>${pyHTML(pyOf(w))}</td><td>${esc(meanOf(w).slice(0,60))}</td><td>${c.due<=Date.now()?'Now':esc(new Date(c.due).toLocaleDateString())}</td><td><button class="btn ghost" style="min-height:36px;padding:4px 10px" data-del="${esc(w)}">Remove</button></td></tr>`).join('')}</tbody>`:'<tr><td class="mute">No flashcards yet.</td></tr>';
+}
+$('cg').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;kStamp(c,!KC.has(c));KC.has(c)?KC.delete(c):KC.add(c);lvCheck();save();renderWords()});
+$('remt').addEventListener('change',e=>{S.set.rem={...S.set.rem,t:e.target.value||'08:00'};save();renderRem()});
+$('remb').addEventListener('click',async()=>{
+ if(!dk?.window){$('remst').textContent='Available in the Mac app.';return}
+ if(S.set.rem.on){S.set.rem={...S.set.rem,on:false};save();dk.tray?.remove().catch(()=>{});renderRem();return}
+ try{const r=await dk.permissions.request(['notifications','menu-bar']);
+  if(r.notifications=='denied'){$('remst').textContent='Notifications are turned off for this app.';try{await dk.permissions.manage()}catch(e){}return}
+  S.set.rem={...S.set.rem,on:true};save();startRem();renderRem()}catch(e){$('remst').textContent='Could not turn on reminders here.'}
+});
+function renderRem(){
+ $('bestx').textContent=`Best streak: ${best()} day${best()==1?"":"s"}`;
+ $('remt').value=S.set.rem?.t||'08:00';
+ $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
+ $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
+}
+$('more').addEventListener('click',()=>{gridLv+=2;renderWords()});
+$('kwm').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;kwAll=m=='a';kwLv=1;$('kwm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));renderWords()});
+$('kwmore').addEventListener('click',()=>{kwLv++;renderWords()});
+const plain=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\d']/g,'').toLowerCase();
+function ctxFor(w){for(const t of allTexts())for(const x of t.s)if(x[0].includes(w))return x;return ['','']}
+function search(q){q=q.trim();if(!q)return [];const out=[];
+ const han=HAN.test(q),pq=plain(q),eq=q.toLowerCase(),re=new RegExp('\\b'+eq.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b');
+ for(const w of WORDS){const e=D.get(w);let hit=false;
+  if(han)hit=w.includes(q);else hit=e.f.some(f=>plain(f[0])==pq||plain(f[0]).startsWith(pq)&&pq.length>2)||(eq.length>2&&e.f.some(f=>re.test(f[1].toLowerCase())));
+  if(hit){out.push(w);if(out.length>=12)break}}
+ return out}
+function renderSearch(){const r=search($('sq').value);
+ $('sres').innerHTML=r.map(w=>{const st=status(w);return `<tr><td class="hz" lang="zh-CN">${esc(w)}</td><td>${pyHTML(pyOf(w))}</td><td>${esc(mean3(w))}</td><td>${S.cards[w]?'<span class="mute">In flashcards</span>':`<button class="btn ghost" style="min-height:36px;padding:4px 12px" data-add="${esc(w)}">${st=='known'?'Add anyway':'Add'}</button>`}</td></tr>`}).join('')||($('sq').value.trim()?'<tr><td class="mute">No matches.</td></tr>':'')}
+let sT=null;$('sq').addEventListener('input',()=>{clearTimeout(sT);sT=setTimeout(renderSearch,200)});
+$('sres').addEventListener('click',e=>{const w=e.target.closest('[data-add]')?.dataset.add;if(w){const [zh,en]=ctxFor(w);addCard(w,zh,en);renderSearch();renderWords()}});
+let lastBatch=[];
+$('ahead10').addEventListener('click',()=>{const tg=targets(10);tg.forEach(w=>{const [zh,en]=ctxFor(w);addCard(w,zh,en)});lastBatch=tg;$('undo10').hidden=false;$('undo10').textContent=`Undo: remove ${tg.join(' ')}`;toast(`Added ${tg.length} words`);renderSearch();renderWords()});
+$('undo10').addEventListener('click',()=>{lastBatch.forEach(w=>{if(S.cards[w])delCard(w)});toast(`Removed ${lastBatch.length} words`);lastBatch=[];$('undo10').hidden=true;renderSearch();renderWords()});
+$('ctab').addEventListener('click',e=>{const w=e.target.closest('[data-del]')?.dataset.del;if(w){delCard(w);renderWords()}});
+$('cpy').addEventListener('click',async()=>{saveLocal();try{await navigator.clipboard.writeText(JSON.stringify(S));$('cpy').textContent='Copied'}catch(e){$('bk').style.display='block';$('bk').value=JSON.stringify(S);$('bk').select()}setTimeout(()=>$('cpy').textContent='Copy backup',2000)});
+$('rst').addEventListener('click',()=>{const t=$('bk');if(t.style.display!='block'||!t.value.trim()){t.style.display='block';t.value='';t.focus();return}
+ try{const j=JSON.parse(t.value);if(!j.v)throw 0;S=Object.assign(blank(),j);KW=new Set(S.kw);KC=new Set(S.kc);save();pushAll();t.value='';t.style.display='none';route()}catch(e){t.value='';t.placeholder='That did not look like a backup. Paste the whole text you copied.'}});
+let rc=0;$('reset').addEventListener('click',()=>{if(!rc++){$('reset').textContent='Press again to erase all progress';setTimeout(()=>{rc=0;$('reset').textContent='Start over'},4000);return}
+ const old=Object.keys(S.cards);S=blank();KW=new Set();KC=new Set();old.forEach(w=>pushCard(w,true));save();openSetup()});
+
+/* ---------- setup ---------- */
+let SK=new Set();
+function openSetup(){SK=new Set(KC.size?KC:CORDER.slice(0,120));drawSetup();$('setup').classList.add('on')}
+function drawSetup(){$('sg').innerHTML=CORDER.slice(0,400).map(c=>`<button class="${SK.has(c)?'on':''}" data-c="${esc(c)}" lang="zh-CN" title="${esc(CH.get(c)?.p)}">${esc(c)}</button>`).join('');$('sc').textContent=SK.size+' characters selected'}
+$('sg').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;SK.has(c)?SK.delete(c):SK.add(c);e.target.closest('button').classList.toggle('on');$('sc').textContent=SK.size+' characters selected'});
+$('sa').addEventListener('click',()=>{SK=new Set(CORDER.slice(0,Math.max(0,+$('sn').value||0)));drawSetup()});
+$('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);S.setup=true;save();$('setup').classList.remove('on');pushAll();route()});
+
+/* ---------- routing ---------- */
+function stats(){
+ if(!ready)return;renderQuest();const due=dueList().length;
+ $('stats').innerHTML=`<div><b>${streak()}</b>day streak</div><div><b>${newToday()}</b>new words today</div><div><b>${WORDS.filter(w=>status(w)=='known').length}</b>words known</div>`;
+ trayUpdate(due);
+ dk?.app?.dock?.setBadge(due?String(due):'').catch(()=>{});
+ const a=document.querySelector('nav a[data-v=cards]');a.innerHTML='Flashcards'+(due?`<span class="pill">${due}</span>`:'');
+}
+function route(){if(isSpeaking())stopSpeak();
+ if(!ready)return;hidePop();if(SP){clearInterval(SP.iv);SP=null}
+ const v=(location.hash.slice(1)||'read');const ok=['read','library','cards','words'].includes(v)?v:'read';
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+ok));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==ok));
+ if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){startCards(pendingQ||undefined);pendingQ=null}if(ok=='words')renderWords();stats();
+}
+addEventListener('hashchange',route);
+
+/* ---------- sync (per-person, private) ---------- */
+const hex=w=>[...w].map(c=>c.codePointAt(0).toString(16)).join('-');
+const P=s=>`data/users/${uid}/${s}`;
+function setSync(t){$('sync').textContent=t}
+function fail(){if(!S.dirty){S.dirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}setSync('Offline: your progress is saved here and will sync when you are back online.')}
+async function pushProfile(){if(!db||!uid||!S.setup)return false;try{saveLocal();await db.doc(P('profile')).set({v:1,setup:true,kc:S.kc,kw:S.kw.join('|'),set:S.set,read:S.read,days:S.days,gx:JSON.stringify({log:S.log,g:S.g}),at:Date.now()});setSync('Progress is saved to your Claude account and syncs across devices.');return true}catch(e){fail();return false}}
+async function pushCard(w,del,sy){if(!sy){if(del||!S.cards[w])(S.del=S.del||{})[w]=Date.now();else S.cards[w].m=Date.now()}if(!db||!uid)return true;try{const d=db.doc(P('lists/cards/'+hex(w)));del||!S.cards[w]?await d.delete():await d.set({w,...S.cards[w]});return true}catch(e){fail();return false}}
+async function pushText(t){if(!db||!uid)return true;try{await db.doc(P('lists/texts/'+t.id)).set({j:JSON.stringify(t)});return true}catch(e){fail();return false}}
+let syncing=false;
+async function pushAll(){if(!db||!uid||syncing)return;syncing=true;let ok=await pushProfile();
+ if(ok)try{const cs=await db.collection(P('lists/cards')).get();for(const x of cs.docs){const w=x.data().w;if(w&&!S.cards[w])ok=await pushCard(w,true,1)&&ok}}catch(e){ok=false}
+ for(const w in S.cards){if(!ok)break;ok=await pushCard(w,0,1)}for(const t of S.gen){if(!ok)break;ok=await pushText(t)}
+ if(ok&&S.dirty){S.dirty=false;saveLocal()}syncing=false}
+addEventListener('online',()=>{if(S.dirty)pushAll()});
+setInterval(()=>{if(S.dirty&&navigator.onLine)pushAll()},60000);
+(async()=>{
+ const use=window.claude?.use;if(!use)return;
+ try{sample=await window.claude.use('sample');if(sample){$('genbox').hidden=false;setTimeout(topUp,8000)}}catch(e){}
+ try{tts=await window.claude.use('tts')}catch(e){}
+ try{
+  const u=await window.claude.use('user');db=await window.claude.use('db');if(!u||!db){db=null;return}
+  uid=await u.id();if(!uid){db=null;return}
+  const p=await db.doc(P('profile')).get();
+  if(p.metadata?.fromCache&&!p.exists)return;
+  if(p.exists&&S.dirty){await pushAll()}
+  else if(p.exists){
+   const d=p.data();S.setup=true;S.kc=d.kc||'';S.kw=(d.kw||'').split('|').filter(Boolean);S.set=Object.assign(blank().set,d.set||{});S.read={...(d.read||{})};const dd=d.days||{};for(const k in dd)S.days[k]=Math.max(S.days[k]||0,dd[k]);mergeGx(d.gx);
+   const cs=await db.collection(P('lists/cards')).get();const cards={};cs.docs.forEach(x=>{const c={...x.data()};if(c.w){const w=c.w;delete c.w;cards[w]=c}});S.cards=cards;
+   const ts=await db.collection(P('lists/texts')).get();S.gen=ts.docs.map(x=>{try{return JSON.parse(x.data().j)}catch(e){return null}}).filter(Boolean).sort((a,b)=>b.id.localeCompare(a.id));
+   KW=new Set(S.kw);KC=new Set(S.kc);saveLocal();$('setup').classList.remove('on');setSync('Progress is saved to your Claude account and syncs across devices.');route();
+  }else if(S.setup){await pushAll()}
+ }catch(e){db=null;setSync('Progress is saved in this browser.')}
+})();
+
+/* ---------- standalone sync (private GitHub gist) ---------- */
+const TK='mgr1tok',GK='mgr1gist',GH='https://api.github.com',GF='reader-progress.json';
+let gsBusy=false,gsAgain=false;
+const ghH=()=>({Authorization:'Bearer '+localStorage.getItem(TK),Accept:'application/vnd.github+json','Content-Type':'application/json'});
+function packS(){saveLocal();const o={...S};delete o.set;delete o.dirty;return o}
+function mergeIn(R){if(!R||!R.v)return;
+ const mx=(a,b)=>{for(const k in b||{})if(typeof b[k]=='number')a[k]=Math.max(a[k]||0,b[k])};
+ for(const f of ['ka','kx','del'])S[f]=S[f]||{};mx(S.ka,R.ka);mx(S.kx,R.kx);mx(S.del,R.del);
+ const live=w=>!((S.kx[w]||0)>(S.ka[w]||0));
+ KW=new Set([...KW,...(R.kw||[])].filter(live));KC=new Set([...KC,...(R.kc||'')].filter(live));
+ const rc=R.cards||{};for(const w in rc){const a=S.cards[w],b=rc[w];if(!a||(b.m||0)>(a.m||0)||((b.m||0)==(a.m||0)&&(b.reps||0)>(a.reps||0)))S.cards[w]=b}
+ for(const w in S.cards){const c=S.cards[w];if((S.del[w]||0)>(c.m||c.add||0))delete S.cards[w];else KW.delete(w)}
+ mx(S.read,R.read);mx(S.days,R.days);
+ const ids=new Set(S.gen.map(t=>t.id));for(const t of R.gen||[])if(!ids.has(t.id))S.gen.push(t);
+ mergeGx(JSON.stringify({log:R.log||{},g:R.g||{}}));if(R.setup)S.setup=true}
+async function gistId(){let id=localStorage.getItem(GK);if(id)return id;
+ for(let pg=1;pg<6;pg++){const r=await fetch(`${GH}/gists?per_page=100&page=${pg}`,{headers:ghH(),cache:'no-store'});if(!r.ok)throw r.status;const a=await r.json();const g=a.find(x=>x.files&&x.files[GF]);if(g){localStorage.setItem(GK,g.id);return g.id}if(a.length<100)break}
+ const r=await fetch(GH+'/gists',{method:'POST',headers:ghH(),body:JSON.stringify({description:'Mandarin reader progress',public:false,files:{[GF]:{content:JSON.stringify(packS())}}})});if(!r.ok)throw r.status;const g=await r.json();localStorage.setItem(GK,g.id);return g.id}
+async function gsync(){if(!SA||!localStorage.getItem(TK)||!navigator.onLine)return;if(gsBusy){gsAgain=true;return}gsBusy=true;
+ try{const id=await gistId();const r=await fetch(`${GH}/gists/${id}`,{headers:ghH(),cache:'no-store'});
+  if(r.status==404)localStorage.removeItem(GK);if(!r.ok)throw r.status;
+  const f=(await r.json()).files[GF];let txt=f?.content||'';if(f?.truncated)txt=await(await fetch(f.raw_url,{cache:'no-store'})).text();
+  const before=JSON.stringify(packS());let R=null;try{R=JSON.parse(txt)}catch(e){}
+  if(R&&R.setup&&!S.setup){mergeIn(R);S.set.cur=S.set.cur||'t01';$('setup').classList.remove('on')}else if(R)mergeIn(R);
+  saveLocal();const out=JSON.stringify(packS());
+  if(out!=txt&&S.setup){const p=await fetch(`${GH}/gists/${id}`,{method:'PATCH',headers:ghH(),body:JSON.stringify({files:{[GF]:{content:out}}})});if(!p.ok)throw p.status}
+  if(out!=before){stats();if(location.hash!='#cards')route()}
+  setSync('Synced at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')
+ }catch(e){setSync(e==401||e==403?'GitHub did not accept this key. Paste a new one.':'Not synced yet. Progress is saved here and syncs when you are back online.')}
+ gsBusy=false;if(gsAgain){gsAgain=false;setTimeout(gsync,1000)}}
+function renderGs(){if(!SA)return;const on=!!localStorage.getItem(TK);$('gsrow').hidden=on;$('gsoff').hidden=!on;if(!on)setSync('Progress is saved on this device.')}
+if(SA){
+ $('remrow').hidden=true;$('remst').hidden=true;$('remh').textContent='Streak';$('gsbox').hidden=false;
+ $('gsgo').addEventListener('click',()=>{const v=$('gstok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('gstok').value='';renderGs();setSync('Syncing…');gsync()});
+ $('ssync').hidden=false;$('stgo').addEventListener('click',()=>{const v=$('stok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('stok').value='';$('stok').placeholder='Syncing…';renderGs();gsync().then(()=>{if(!S.setup)$('stok').placeholder='No synced progress found for this key'})});
+ $('gsoff').addEventListener('click',()=>{localStorage.removeItem(TK);localStorage.removeItem(GK);renderGs()});
+ addEventListener('online',gsync);
+ document.addEventListener('visibilitychange',()=>gsync());
+ setInterval(gsync,5*60000);
+}
+
+/* ---------- Mac app ---------- */
+let dk=null,remT=null,trayOn=false;
+function trayIcon(){const c=document.createElement('canvas');c.width=c.height=36;const x=c.getContext('2d');x.fillStyle='#000';x.font='700 30px "Noto Serif SC","Songti SC",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('读',18,20);return c.toDataURL('image/png')}
+function trayUpdate(due){if(!trayOn||!dk?.tray)return;dk.tray.set({icon:trayIcon(),title:due?String(due):'',toolTip:due?`${due} flashcards due · ${streak()}-day streak`:`${streak()}-day streak`,menu:[{label:'Open reader',click:()=>{dk.window.show();location.hash='#read'}},{label:due?`Review ${due} cards`:'Flashcards',click:()=>{dk.window.show();location.hash='#cards'}}]}).catch(()=>{trayOn=false})}
+async function startRem(){
+ if(!dk?.window)return;
+ try{const st=await dk.permissions.state();if(st['menu-bar']=='granted'){trayOn=true;trayUpdate(dueList().length)}if(st.notifications!='granted')return}catch(e){return}
+ clearInterval(remT);
+ const tick=()=>{const r=S.set.rem;if(!r?.on)return;const [h,m]=(r.t||'08:00').split(':').map(Number);const n=new Date();
+  if(n.getHours()*60+n.getMinutes()<h*60+m||r.last==dkey(0))return;
+  S.set.rem={...r,last:dkey(0)};save();const due=dueList().length,st=streak();
+  dk.notification.show({body:`早上好! ${due?`${due} flashcards are waiting. `:''}${st?`Keep your ${st}-day streak going`:'Start a streak today'} with a few minutes of reading.`}).catch(()=>{})};
+ tick();remT=setInterval(tick,60000);
+}
+function appIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#c8281f';x.beginPath();x.roundRect(16,16,224,224,48);x.fill();x.strokeStyle='#fff';x.lineWidth=8;x.beginPath();x.roundRect(52,52,152,152,22);x.stroke();x.fillStyle='#fff';x.font='700 112px "Noto Serif SC","Songti SC",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('读',128,134);return c.toDataURL('image/png')}
+(async()=>{
+ if(!window.claude?.use)return;
+ try{dk=await window.claude.use('desktop')}catch(e){return}
+ if(!dk)return;
+ if(dk.window){document.documentElement.classList.add('inapp');
+  try{await document.fonts.load('700 112px "Noto Serif SC"','读')}catch(e){}
+  dk.app?.dock?.setIcon(appIcon()).catch(()=>{});
+  dk.window.setOptions({titleBarStyle:'hiddenInset',dragHeight:36,width:1200,height:860,minWidth:420,minHeight:500}).catch(()=>{});
+  stats();if(S.set.rem?.on)startRem();return}
+ const b=$('inst');
+ const offer=st=>{if(st=='opened'||st=='cancelled')return;const open=st=='installed'&&dk.install.open;
+  if(open||st=='available'){b.hidden=false;b.textContent=open?'Open Mac app':'Install as Mac app';b.onclick=()=>dk.install[open?'open':'request']().then(offer,()=>{})}else b.hidden=true};
+ try{offer(await dk.install.state())}catch(e){}
+})();
+
+boot().catch(e=>{$('load').textContent='Could not load the dictionary. Reload the page to try again.'});
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
+</body>
+</html>
