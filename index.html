@@ -759,7 +759,7 @@ function hfMS(){const ms=navigator.mediaSession;if(!ms)return;try{ms.playbackSta
 function hfToggle(){if(!HF)return;if(HF.on){HF.redo=true;hfStop();hfDraw();hfMS()}else hfPlay()}
 async function hfReplay(){if(!HF||!HF.it)return;const it=HF.it;if(HF.on){HF.redo=true;hfStop();hfDraw();hfMS()}const parts=HF.ph=='a'?[...it.q,...it.a].filter(x=>x[1]=='zh'):it.q;for(const [t,l] of parts){if(HF.on)return;await sayP(t,l);await new Promise(r=>setTimeout(r,250))}}
 function hfAdvance(){if(!HF)return;if(HF.on)hfPoke();else{if(HF.ph=='q'){HF.ph='a';hfDraw()}else{HF.it=null;HF.redo=false;hfPlay()}}}
-function renderHF(){hfStop();HF={on:false,tok:0,pool:hfPool(),it:null,ph:'q'};hfDraw();auLoad().then(async i=>{if(!i)return;if(AU.state!='dl')AU.state=(await auHave())?'ok':'';auUI()})}
+function renderHF(){hfStop();HF={on:false,tok:0,pool:hfPool(),it:null,ph:'q'};HF.it=hfNext();HF.redo=!!HF.it;hfDraw();auLoad().then(async i=>{if(!i)return;if(AU.state!='dl')AU.state=(await auHave())?'ok':'';auUI()})}
 function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
  const bar=practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(textById(drillT[0]).title)}${drillT.length>1?` +${drillT.length-1}`:''}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'';
  const sw=`<span class="seg sm" id="ldir"><button data-ld="e" class="${dir=='e'?'on':''}">EN → 中</button><button data-ld="z" class="${dir=='z'?'on':''}">中 → EN</button></span>`;
@@ -848,7 +848,7 @@ $('fc').addEventListener('click',e=>{
  const ba=e.target.closest('[data-ba]');if(ba&&quiz&&!shown){const i=quiz.ans.splice(+ba.dataset.ba,1)[0];quiz.bank[i].u=false;renderCard();return}
  if(e.target.closest('#fhint')&&quiz&&!shown){quiz.hint=!quiz.hint;renderCard();return}
  const am=e.target.closest('#ansm [data-a]');if(am){S.set.ans=am.dataset.a;save();if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
- const pu=e.target.closest('#pyu [data-u]');if(pu){S.set.pyu=pu.dataset.u;save();if(HF&&curMode()=='listen'){const on=HF.on;HF.redo=on;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
+ const pu=e.target.closest('#pyu [data-u]');if(pu){S.set.pyu=pu.dataset.u;save();if(HF&&curMode()=='listen'){const on=HF.on;HF.redo=!!HF.it;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
  if(e.target.closest('#spgo')){SP={state:'run',score:0,wrong:[],end:Date.now()+60000,it:spItem()};renderSpeed();return}
  const sp=e.target.closest('[data-sp]');if(sp){spPick(+sp.dataset.sp);return}
  if(e.target.closest('#ichk')&&quiz){icheck();return}
@@ -856,7 +856,7 @@ $('fc').addEventListener('click',e=>{
  const ic=e.target.closest('[data-ic]');if(ic&&quiz&&!shown){quiz.comp.splice(+ic.dataset.ic,1);imeDraw();$('ime')?.focus();return}
  if(e.target.closest('#bchk')&&quiz){quiz.picked=quiz.ans.map(i=>quiz.bank[i].t).join('');shown=true;renderCard();speak(quiz.zh,.8);return}
  const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say,.7)});
-$('fc').addEventListener('click',e=>{if(!HF||curMode()!='listen')return;const ld=e.target.closest('[data-ld]')?.dataset.ld;if(ld){S.set.ld=ld;save();HF.redo=!!HF.on;const on=HF.on;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(e.target.closest('#hfau')){auFetch(true);return}if(e.target.closest('#hfr')){hfReplay();return}if(e.target.closest('#hfp'))hfToggle();else if(e.target.closest('#hfn,#hfc'))hfAdvance()});
+$('fc').addEventListener('click',e=>{if(!HF||curMode()!='listen')return;const ld=e.target.closest('[data-ld]')?.dataset.ld;if(ld){S.set.ld=ld;save();HF.redo=!!HF.it;const on=HF.on;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(e.target.closest('#hfau')){auFetch(true);return}if(e.target.closest('#hfr')){hfReplay();return}if(e.target.closest('#hfp'))hfToggle();else if(e.target.closest('#hfn,#hfc'))hfAdvance()});
 $('fc').addEventListener('click',e=>{const m=e.target.closest('.card.fx .mean,.card.fx .cb,.card.fx>.mute');if(m&&!m.closest('#ftr'))m.classList.toggle('open')},true);
 let sw=null;
 $('fc').addEventListener('pointerdown',e=>{const cd=e.target.closest('.card.fx.rev');if(!cd||e.target.closest('button'))return;sw={x:e.clientX,y:e.clientY,cd,dx:0,on:false,id:e.pointerId}});
