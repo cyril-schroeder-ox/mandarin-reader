@@ -124,6 +124,8 @@ table{width:100%;border-collapse:collapse;font-size:var(--s)}td,th{text-align:le
 td.hz{font:700 var(--l) var(--zh);white-space:nowrap}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:12px}
 .ov.on{display:flex}
+.dlg.hi{max-width:360px;text-align:center;padding:32px 24px 24px;animation:hiIn .35s ease-out}.hi .hz{font:700 var(--hero)/1.1 var(--zh);color:var(--red)}.hi h2{margin:10px 0 4px}.hi p{color:var(--mute);margin:0 0 20px}.hi .btn{width:100%}
+@keyframes hiIn{from{transform:scale(.92);opacity:0}}
 .dlg{background:var(--bg);border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:24px}
 .fin{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .fin .hz{font:700 var(--l) var(--zh)}
@@ -269,6 +271,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 <div id="toast" role="status"></div>
 <div id="pop" role="dialog" aria-label="Word details"></div>
 
+<div class="ov" id="hi"><div class="dlg hi"><div class="hz" id="hig" lang="zh-CN"></div><h2 id="hih"></h2><p id="hit"></p><button class="btn red" id="hib">Let’s go</button></div></div>
 <div class="ov" id="setup"><div class="dlg">
  <h1 style="font-size:var(--xl)">Which characters do you know?</h1>
  <p class="sub">Tap to select the ones you know.</p>
@@ -322,7 +325,7 @@ async function boot(){
  c.forEach((x,i)=>{CH.set(x[0],{p:x[1],d:x[2],h:x[3],r:i});CORDER.push(x[0])});
  ready=true;$("load").remove();if(SA){renderGs();gsync()}if(S.setup){applyFreeze();lvCheck(true)}
  if(!S.setup)openSetup();
- route();stats();
+ route();stats();hello();
 }
 
 /* ---------- word knowledge ---------- */
@@ -459,7 +462,7 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('#pop')&&pop.classList.contains('on'))hidePop();
 });
 document.addEventListener('keydown',e=>{
- if(e.key=='Escape'){hidePop();if(isSpeaking())stopSpeak()}
+ if(e.key=='Escape'){hidePop();$('hi').classList.remove('on');if(isSpeaking())stopSpeak()}
  if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w'))showPop(e.target,true);
  if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
 });
@@ -848,6 +851,12 @@ const goal=()=>1;
 const newToday=()=>{const t=new Date();t.setHours(0,0,0,0);return Object.values(S.cards).filter(c=>c.add>=+t).length};
 const pts=off=>S.days[dkey(off)]||0;
 const okDay=off=>pts(off)>=goal()||!!S.g.frozen[dkey(off)];
+function hello(){const k=dkey(0);if(!S.setup||localStorage.mgr1hi==k)return;const first=!localStorage.mgr1hi;localStorage.mgr1hi=k;if(first)return;
+ const h=new Date().getHours(),st=streak(),due=dueList().length;
+ $('hig').textContent=h<11?'早上好':h<18?'下午好':'晚上好';$('hih').textContent='Welcome back!';
+ $('hit').textContent=st>1?`🔥 ${st}-day streak. Lovely work.`:st==1?'🔥 Your streak has started. Nice!':due?`${due} card${due==1?'':'s'} ready when you are.`:'Good to see you. Happy reading!';
+ $('hi').classList.add('on')}
+$('hib').addEventListener('click',()=>$('hi').classList.remove('on'));$('hi').addEventListener('click',e=>{if(e.target.id=='hi')$('hi').classList.remove('on')});
 function streak(){let s=0,off=okDay(0)?0:1;while(okDay(off)){s++;off++}return s}
 function applyFreeze(){let off=1;const gaps=[];while(off<8&&!okDay(off)){gaps.push(off);off++}
  if(gaps.length&&okDay(off)&&gaps.length<=S.g.frz){gaps.forEach(o=>S.g.frozen[dkey(o)]=1);S.g.frz-=gaps.length;save();toast(gaps.length>1?`${gaps.length} streak freezes used`:'Streak freeze used. Your streak is safe.')}}

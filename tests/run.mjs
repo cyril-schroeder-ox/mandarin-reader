@@ -221,6 +221,18 @@ try {
     ok('no page errors (hands-free)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Welcome back: first open of a new day greets with the streak, once.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};s.days={[d(1)]:5,[d(2)]:3}");
+    await p.evaluate(() => localStorage.mgr1hi = '2000-01-01');
+    await p.reload(); await p.waitForTimeout(600);
+    const txt = await p.isVisible('#hi.on') ? await p.textContent('#hi') : '';
+    await p.click('#hib'); await p.reload(); await p.waitForTimeout(600);
+    ok('welcome back once a day with the streak', /Welcome back/.test(txt) && /2-day streak/.test(txt) && !(await p.isVisible('#hi.on')), txt);
+    await ctx.close();
+  }
 } finally {
   await browser.close(); server.close();
 }
