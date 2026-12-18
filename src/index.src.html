@@ -382,7 +382,7 @@ function renderRead(){
  applyFont();applyFs();
  cur=textById(S.set.cur);
  if(hist[hp]!==cur.id){hist=hist.slice(0,hp+1);hist.push(cur.id);hp=hist.length-1}$('prv').disabled=hp<=0;{const a=allTexts();$('tno').value=a.findIndex(t=>t.id==cur.id)+1;$('tno').max=a.length;$('tof').textContent='of '+a.length}
- $('rt').textContent=cur.title;$('rt').lang='zh-CN';$('ren').textContent=cur.en+(cur.gen?' · written for you':'');
+ $('rt').innerHTML=seg(cur.title,cur.gl).map(w=>status(w)=='p'?esc(w):`<span class="w" data-w="${esc(w)}" tabindex="0">${esc(w)}</span>`).join('');$('rt').lang='zh-CN';$('ren').textContent=cur.en+(cur.gen?' · written for you':'');
  document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
  $('trc').checked=S.set.tr;$('txt').classList.toggle('tr',S.set.tr);
  if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
@@ -430,16 +430,16 @@ let popSen=null;
 function hidePop(){pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w');
  if(el){clearTimeout(hideT);clearTimeout(showT);showT=setTimeout(()=>showPop(el,false),250)}
 });
 document.addEventListener('pointerout',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #pop');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #pop');
  if(el&&!el.contains(e.relatedTarget)&&!e.relatedTarget?.closest?.('#pop')){clearTimeout(showT);hideT=setTimeout(hidePop,280)}
 });
 pop.addEventListener('pointerenter',()=>clearTimeout(hideT));
 document.addEventListener('click',e=>{
- const w=e.target.closest('#txt .w');
+ const w=e.target.closest('#txt .w, #rt .w');
  if(w){if(pinned&&popEl==w){hidePop();return}showPop(w,true);return}
  const nl=e.target.closest('#nl button');
  if(nl){const el=[...document.querySelectorAll('#txt .w')].find(x=>x.dataset.w==nl.dataset.w);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>showPop(el,true),250)}return}
@@ -447,7 +447,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key=='Escape'){hidePop();if(isSpeaking())stopSpeak()}
- if(e.key=='Enter'&&e.target.matches?.('#txt .w'))showPop(e.target,true);
+ if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w'))showPop(e.target,true);
  if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
 });
 pop.addEventListener('click',async e=>{
