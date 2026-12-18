@@ -323,6 +323,21 @@ try {
     ok('no page errors (rhythm)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Switching away from hands-free during a drill stops the audio.
+  {
+    const { ctx, p } = await device();
+    await p.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; window.__n = 0; speechSynthesis.speak = u => { window.__n++; setTimeout(() => u.onend && u.onend(), 20); }; });
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={};s.set.mode='mix';s.set.ans='f'");
+    await p.goto(URL0 + '#words'); await p.reload(); await p.waitForTimeout(500);
+    await p.click('details[data-th="Daily life"] summary'); await p.click('[data-ul="animals"]'); await p.waitForTimeout(300);
+    await p.click('#hfp'); await p.waitForTimeout(400);
+    await p.selectOption('#fmode', 'mix'); await p.waitForTimeout(300);
+    const n0 = await p.evaluate(() => window.__n); await p.waitForTimeout(3500);
+    const n1 = await p.evaluate(() => window.__n);
+    ok('changing mode stops hands-free', n1 == n0 && !(await p.$('#hfc')) && /Animals/.test(await p.textContent('#fc')), `${n0} → ${n1}`);
+    await ctx.close();
+  }
 } finally {
   await browser.close(); server.close();
 }
