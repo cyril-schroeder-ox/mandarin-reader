@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--zh:"Noto Serif SC",serif;--hero:clamp(56px,12vw,96px);--xl:clamp(32px,5vw,48px);--l:clamp(22px,3vw,30px);--m:17px;--s:14px;color-scheme:light dark;--bg:light-dark(#ffffff,#141313);--ink:light-dark(#1b1918,#eeeae6);--mute:light-dark(#6b6461,#a69f9a);--line:light-dark(#e6e1dd,#2e2b29);--card:light-dark(#faf8f6,#1d1b1a);--red:#c8281f;--red2:light-dark(#c8281f,#ff6a5e);--newbg:light-dark(#fde7e4,#4a1d19);--gold:light-dark(#fff1c2,#4a3c10);--goldl:light-dark(#d6a400,#e8bd2c);--t1:light-dark(#d0261b,#ff6b5f);--t2:light-dark(#1f8a3a,#58cf75);--t3:light-dark(#1f5fd0,#74a4ff);--t4:light-dark(#8a2bb8,#cb7dff);--t5:var(--mute)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--zh:"Noto Serif SC",serif;--hero:clamp(56px,12vw,96px);--xl:clamp(32px,5vw,48px);--l:clamp(22px,3vw,30px);--m:17px;--s:14px;color-scheme:light dark;--bg:light-dark(#f5efe4,#141313);--ink:light-dark(#221d17,#eeeae6);--mute:light-dark(#71675b,#a69f9a);--line:light-dark(#e3d9c8,#2e2b29);--card:light-dark(#fbf7ef,#1d1b1a);--red:#c8281f;--red2:light-dark(#c8281f,#ff6a5e);--newbg:light-dark(#f8dcd3,#4a1d19);--gold:light-dark(#f8e6b0,#4a3c10);--goldl:light-dark(#d6a400,#e8bd2c);--t1:light-dark(#d0261b,#ff6b5f);--t2:light-dark(#1f8a3a,#58cf75);--t3:light-dark(#1f5fd0,#74a4ff);--t4:light-dark(#8a2bb8,#cb7dff);--t5:var(--mute)}
+:root[data-theme=light]{color-scheme:light}html{background:var(--bg)}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--m)/1.55 system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
@@ -143,6 +143,7 @@ main{padding:18px 14px 64px}
 .tnum #tno{width:58px}#fin{flex:1 1 100%}#prv,#nxt{flex:1}
 .tc{min-height:0;padding:14px}.kpis{gap:12px;margin:14px 0 20px}.kpis b{font-size:var(--l)}h1{font-size:clamp(28px,8vw,40px)}}
 .inapp header{app-region:drag}.inapp header a,.inapp header button{app-region:no-drag}.inapp .hin{padding-top:34px}
+#thm{background:none;border:0;color:#fff;width:40px;height:40px;min-height:0;padding:8px;border-radius:10px;align-self:center;cursor:pointer;display:grid;place-items:center;opacity:.9}#thm:hover{background:rgba(255,255,255,.15);opacity:1}#thm svg{width:22px;height:22px}
 #inst{background:#fff;color:var(--red);border-radius:10px;padding:8px 14px;font-weight:700;min-height:40px;align-self:center}
 .bans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:56px;width:100%;border-bottom:1.5px solid var(--line);padding:8px 0;margin-top:6px}
 .pyin{width:100%;max-width:480px;margin-top:10px;text-align:center;font-size:var(--l)!important}
@@ -186,11 +187,12 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .fold[open] summary::after{transform:rotate(-135deg)}.fold[open]{padding-bottom:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header><div class="hin">
  <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Graded reader</b><small>Read, hover, remember</small></div></div>
- <div class="row" style="gap:18px"><div class="stats" id="stats"></div><button id="inst" hidden></button></div>
+ <div class="row" style="gap:18px"><div class="stats" id="stats"></div><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
  <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
 </div></header>
 <main>
@@ -803,6 +805,11 @@ function msCheck(nk){if(!S.setup)return;const g=S.g,c=Math.floor(KC.size/50)*50,
  if(g.mc==null)g.mc=c;else if(c>g.mc){g.mc=c;m=`${c} characters known!`}
  if(g.mw==null)g.mw=w;else if(w>g.mw){g.mw=w;m=m||`${w} words known!`}
  if(m)toast(m)}
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t=='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function drawThm(){const b=$('thm');if(b)b.innerHTML=isDark()?SUN:MOON}
+$('thm').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mgr1theme',t)}catch(e){}drawThm()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',drawThm);drawThm();
 let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
 
 /* ---------- my words ---------- */
