@@ -110,20 +110,26 @@ def main():
                 if i % 200 == 0:
                     print(f'  {i}/{len(todo)}', file=sys.stderr, flush=True)
     os.makedirs(OUT, exist_ok=True)
+    # Keep existing packs byte-for-byte so devices only download the new ones; FULL=1 repacks from scratch.
+    keep = {} if os.environ.get('FULL') or not old else json.load(open(ip))
+    packs = list(keep.get('packs', []))
+    c = {k: v for k, v in keep.get('c', {}).items() if k in clips}
+    if keep and sum(1 for k in keep['c'] if k not in clips) > len(keep['c']) // 4:
+        packs, c = [], {}  # too much dead audio: repack
     for f in os.listdir(OUT):
-        if f.endswith('.bin'):
+        if f.endswith('.bin') and f not in {p['f'] for p in packs}:
             os.remove(os.path.join(OUT, f))
-    packs, c, cur, n = [], {}, bytearray(), 0
+    cur = bytearray()
     def flush():
-        nonlocal cur, n
+        nonlocal cur
         if cur:
             f = 'p%02d-%s.bin' % (len(packs), fnv(cur.hex()[:4096] + str(len(cur))))
             open(os.path.join(OUT, f), 'wb').write(cur)
             packs.append({'f': f, 'n': len(cur)})
-            cur, n = bytearray(), 0
+            cur = bytearray()
     for k in sorted(clips):
         b = clips[k]
-        if not b:
+        if not b or k in c:
             continue
         if len(cur) + len(b) > PACK:
             flush()
