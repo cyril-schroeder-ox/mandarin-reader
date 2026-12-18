@@ -6,13 +6,14 @@
 Voice: Kokoro multi-lang v1.0 (Apache-2.0) through sherpa-onnx, from
 https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models. Needs pip sherpa-onnx, ffmpeg with libopus, espeak-ng.
 Clips already in audio/ are reused, so a rerun only synthesises new phrases.
-Output: audio/index.json {packs:[{f,n}], c:{lang+fnv1a(text):[pack,offset,length]}, mb} and audio/pNN.bin (concatenated WebM/Opus clips).
+Output: <OUT>/index.json {packs:[{f,n}], c:{lang+fnv1a(text):[pack,offset,length]}, mb} and audio/pNN.bin (concatenated WebM/Opus clips).
 """
 import json, os, re, subprocess, sys, tempfile
 from multiprocessing import Pool
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
-OUT = os.path.join(ROOT, 'audio')
+# Packs live in the sibling mandarin-reader-audio repository (served at /mandarin-reader-audio/audio/); AUDIO_OUT overrides.
+OUT = os.environ.get('AUDIO_OUT') or os.path.join(os.path.dirname(ROOT), 'mandarin-reader-audio', 'audio')
 ZH_SID, EN_SID, ZH_SPEED, EN_SPEED = 47, 3, 0.9, 1.0  # zf_xiaoxiao, af_heart
 PACK = 6 << 20
 

@@ -8,6 +8,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Audio packs (sibling repository)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: cyril-schroeder-ox/mandarin-reader-audio, path: _audio }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: actions/setup-node@v4
@@ -20,3 +24,4 @@ jobs:
         run: npm install && npx playwright install --with-deps chromium
       - name: Test
         run: npm test
+        env: { AUDIO_ROOT: '${{ github.workspace }}/_audio' }

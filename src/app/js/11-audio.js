@@ -6,11 +6,13 @@ function pickEn(){try{const v=speechSynthesis.getVoices().filter(x=>/^en[-_]/i.t
 const AU={idx:null,packs:{},el:null,state:'',got:0,tot:0};
 const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')};
 const auOK=()=>SA&&!!window.caches&&!!document.createElement('audio').canPlayType('audio/webm; codecs=opus');
-async function auLoad(){if(AU.idx||!auOK())return AU.idx;try{const r=await fetch('audio/index.json',{cache:'no-cache'}).catch(()=>caches.match('audio/index.json'));if(r&&r.ok)AU.idx=await r.json()}catch(e){}return AU.idx}
+/* Packs are served from the sibling mandarin-reader-audio site; 'audio/' here is only the cache key (and the old location). */
+const AUB=['../mandarin-reader-audio/audio/','audio/'];
+async function auLoad(){if(AU.idx||!auOK())return AU.idx;try{let r=null;for(const b of AUB){r=await fetch(b+'index.json',{cache:'no-cache'}).catch(()=>null);if(r&&r.ok){AU.base=b;break}}if(!(r&&r.ok))r=await caches.match('audio/index.json');if(r&&r.ok)AU.idx=await r.json()}catch(e){}return AU.idx}
 async function auHave(){const i=await auLoad();if(!i)return false;const c=await caches.open('mgr-audio');for(const p of i.packs)if(!(await c.match('audio/'+p.f)))return false;return true}
 async function auFetch(force){if(AU.state=='dl'||!auOK())return;const i=await auLoad();if(!i)return;const nc=navigator.connection;if(!force&&nc&&(nc.saveData||nc.type=='cellular'))return;
  AU.state='dl';AU.tot=i.packs.reduce((a,p)=>a+p.n,0);AU.got=0;auUI();const c=await caches.open('mgr-audio');
- try{for(const p of i.packs){const u='audio/'+p.f;if(!(await c.match(u))){const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r)}AU.got+=p.n;auUI()}
+ try{for(const p of i.packs){const u='audio/'+p.f;if(!(await c.match(u))){const r=await fetch((AU.base||'audio/')+p.f);if(!r.ok)throw 0;await c.put(u,r)}AU.got+=p.n;auUI()}
   await c.put('audio/index.json',new Response(JSON.stringify(i),{headers:{'Content-Type':'application/json'}}));AU.state='ok';for(const k of await c.keys())if(!k.url.endsWith('index.json')&&!i.packs.some(p=>k.url.endsWith('/audio/'+p.f)))c.delete(k)}catch(e){AU.state='err'}auUI()}
 function auUI(){const b=$('hfau');if(!b)return;b.hidden=AU.state=='ok';b.disabled=AU.state=='dl';b.textContent=AU.state=='dl'?`Downloading audio ${Math.round(AU.got/Math.max(1,AU.tot)*100)}%`:AU.state=='err'?'Audio download failed. Retry':`Download audio (${AU.idx?Math.round(AU.idx.mb):''} MB)`}
 async function auBlob(lang,t){const i=AU.state=='ok'&&AU.idx;if(!i)return null;const e=i.c[lang+fnv(t)];if(!e)return null;

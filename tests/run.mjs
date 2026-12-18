@@ -11,8 +11,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const server = http.createServer((q, r) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
-  const f = path.join(ROOT, p);
-  if (!f.startsWith(ROOT) || !fs.existsSync(f) || p.includes('/src/') || p.includes('/tests/')) { r.writeHead(404); r.end(); return; }
+  // The audio lives in the sibling mandarin-reader-audio repository (checked out next to this one, or AUDIO_ROOT).
+  const AR = process.env.AUDIO_ROOT || path.join(ROOT, '..', 'mandarin-reader-audio');
+  const f = p.startsWith('/mandarin-reader-audio/') ? path.join(AR, p.slice('/mandarin-reader-audio'.length)) : path.join(ROOT, p);
+  if (!(f.startsWith(ROOT) || f.startsWith(AR)) || !fs.existsSync(f) || p.includes('/src/') || p.includes('/tests/')) { r.writeHead(404); r.end(); return; }
   r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(r);
 });
@@ -243,10 +245,13 @@ try {
     const { ctx, p } = await device();
     await p.addInitScript(() => { window.__plays = 0; window.__said = 0; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^blob:/.test(this.src)) window.__plays++; return pl.call(this); }; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...x) { if (this.buffer && this.buffer.getChannelData(0).some(v => v)) window.__plays++; return st.apply(this, x); }; speechSynthesis.speak = u => { window.__said++; setTimeout(() => u.onend && u.onend(), 30); }; });
     await p.click('#sgo');
-    const packs = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio/index.json'))).packs.length;
+    const AR = process.env.AUDIO_ROOT || path.join(ROOT, '..', 'mandarin-reader-audio');
+    const sib = fs.existsSync(path.join(AR, 'audio/index.json'));
+    const packs = JSON.parse(fs.readFileSync(path.join(sib ? AR : ROOT, 'audio/index.json'))).packs.length;
+    const fromSibling = [], fromOld = []; p.on('request', q => { const u = q.url(); if (u.includes('/mandarin-reader-audio/audio/p')) fromSibling.push(u); else if (/\/\/[^/]+\/audio\/p/.test(u)) fromOld.push(u); });
     let cached = 0;
     for (let i = 0; i < 60 && cached < packs + 1; i++) { await p.waitForTimeout(500); cached = await p.evaluate(async () => (await (await caches.open('mgr-audio')).keys()).length); }
-    ok('audio downloads in the background', cached == packs + 1, cached + ' of ' + (packs + 1));
+    ok('audio downloads in the background from the audio site', cached == packs + 1 && (!sib || fromSibling.length > 0 && !fromOld.length), cached + ' of ' + (packs + 1) + ', ' + fromSibling.length + ' from the audio site, ' + fromOld.length + ' from the old place');
     await setState(p, "s.cards={};for(const w of ['学生'])s.cards[w]={...a.c,zh:'我是学生。',en:'I am a student.'};s.set.mode='listen';s.set.ld='z';s.set.pyu='w'", { c: card() });
     for (const off of [false, true]) {
       await ctx.setOffline(off);
