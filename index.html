@@ -222,7 +222,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
      <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill cards</button>
+     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><button class="btn ghost" id="lsn">Listen</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -579,7 +579,7 @@ $('ord').addEventListener('click',e=>{const o=e.target.closest('[data-ord]')?.da
 $('ltop').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(!b)return;const v=b.dataset.lt;S.set.lt=v&&v==S.set.lt&&!v.startsWith('th:')?'th:'+themeOf(v)[0]:v||null;save();renderLib()});
 $('lf').addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(f){S.set.lf=f;save();renderLib()}});
 $('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n;save();renderLib()}});
-function selBar(){$('dbar').hidden=!SEL;$('dsel').hidden=!!SEL;if(!SEL)return;const n=drillPool([...SEL]).length;$('dcnt').textContent=SEL.size?`${SEL.size} text${SEL.size==1?'':'s'} · ${n} card${n==1?'':'s'}`:'Pick texts to drill';$('dgo').disabled=!n}
+function selBar(){$('dbar').hidden=!SEL;$('dsel').hidden=!!SEL;if(!SEL)return;const n=drillPool([...SEL]).length;$('dcnt').textContent=SEL.size?`${SEL.size} text${SEL.size==1?'':'s'} · ${n} word${n==1?'':'s'}`:'Pick texts to drill';$('dgo').disabled=!n}
 $('dsel').addEventListener('click',()=>{SEL=new Set();renderLib();selBar()});
 $('dcan').addEventListener('click',()=>{SEL=null;renderLib();selBar()});
 $('dgo').addEventListener('click',()=>{drillT=[...SEL];SEL=null;selBar();pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
@@ -804,7 +804,7 @@ function hfDraw(){const fc=$('fc'),dir=S.set.ld||'e',it=HF.it,a=HF.ph=='a';
  $('drx')?.addEventListener('click',()=>{drillT=null;practice=false;renderHF()})}
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
-const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]):[];
+const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]||D.has(w)&&okNew(w)):[];
 const drillPool=ids=>[...new Set(ids.flatMap(id=>id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
 const drillName=ids=>{const a=ids[0]||'';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
 /* Unit drills: mostly words you know or are learning, with a new word every 4th card that comes back 2 and 6 cards later */
@@ -815,7 +815,7 @@ function dgNext(){const g=DG;if(!g)return null;g.n++;const intro=g.nw.length&&(g
  else if(due>=0)w=g.soon.splice(due,1)[0].w;
  else{const c=g.fam.filter(x=>x!=g.last);w=c.length?c[Math.random()*c.length|0]:g.fam[0]}
  g.last=w;return w||null}
-function startDrill(){const ws=drillPool(drillT);DRC={};for(const w of ws)if(!S.cards[w]){const [zh,en]=ctxFor(w);DRC[w]={ivl:0,ease:2.5,reps:1,lapses:0,due:0,zh,en}}if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;if(drillT.every(x=>x.startsWith('u:')))dgInit(ws);else DG=null;if(curMode()=='listen'){renderHF();return}Q=DG?[dgNext(),dgNext()].filter(Boolean):shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
+function startDrill(){const ws=drillPool(drillT);DRC={};for(const w of ws)if(!S.cards[w]){const [zh,en]=ctxFor(w);DRC[w]={ivl:0,ease:2.5,reps:1,lapses:0,due:0,zh,en}}if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;dgInit(ws);if(curMode()=='listen'){renderHF();return}Q=DG?[dgNext(),dgNext()].filter(Boolean):shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(SP&&SP.state=='run')&&!['speed','listen'].includes(curMode())&&dueList().length)startCards()},20000);
 function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
