@@ -261,6 +261,15 @@ try {
       ok(`hands-free plays recorded clips${off ? ' offline' : ''}`, r[0] > 0 && r[1] == 0 && await p.isHidden('#hfau'), r.join(' plays, ') + ' spoken');
       await p.click('#hfp');
     }
+    // Speed slider: slower Chinese clips play longer (time-stretched), the setting is saved, and the reader shares it.
+    await ctx.setOffline(false);
+    await p.evaluate(() => { const st = AudioBufferSourceNode.prototype.start; window.__dur = 0; AudioBufferSourceNode.prototype.start = function (...x) { if (this.buffer && this.buffer.getChannelData(0).some(v => v)) window.__dur = Math.max(window.__dur, this.buffer.duration); return st.apply(this, x); }; });
+    const durAt = async r => { await p.evaluate(r => { const i = document.querySelector('#fc .spd input'); i.value = r; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); window.__dur = 0; }, r); await p.click('#hfr'); await p.waitForTimeout(2500); return p.evaluate(() => window.__dur); };
+    const d1 = await durAt(1), d7 = await durAt(0.7);
+    ok('speed slider slows recorded Chinese', d1 > 0 && d7 > d1 * 1.25, d1.toFixed(2) + 's at 1×, ' + d7.toFixed(2) + 's at 0.7×');
+    ok('speed shows on the slider label', (await p.textContent('#fc .spd output')) == '0.7×');
+    await p.click('#hfp').catch(() => {}); await p.goto(URL0 + '#read'); await p.reload(); await p.waitForTimeout(600);
+    ok('reader keeps the same speed', (await p.inputValue('#rspd input')) == '0.7' && (await p.textContent('#rsb')) == '0.7×');
     ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }

@@ -20,17 +20,35 @@ async function auBlob(lang,t){const i=AU.state=='ok'&&AU.idx;if(!i)return null;c
 let SIL={};function silence(ms){const sec=Math.max(.2,Math.round(ms/100)/10);if(SIL[sec])return SIL[sec];const sr=8000,n=sr*sec|0,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,x)=>[...x].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  return SIL[sec]=new Blob([b],{type:'audio/wav'})}
-function elPlay(blob){return new Promise(res=>{const a=AU.el2||(AU.el2=new Audio());let done=false;const end=ok=>{if(!done){done=true;a.onended=a.onerror=null;res(ok!==false)}};wakeR=()=>{try{a.pause()}catch(e){}end()};
- if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(blob);a.onended=()=>end();a.onerror=()=>end(false);a.play().catch(e=>end(e?.name=='AbortError'))})}
+function elPlay(blob,r=1){return new Promise(res=>{const a=AU.el2||(AU.el2=new Audio());a.preservesPitch=true;a.defaultPlaybackRate=r;let done=false;const end=ok=>{if(!done){done=true;a.onended=a.onerror=null;res(ok!==false)}};wakeR=()=>{try{a.pause()}catch(e){}end()};
+ if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(blob);a.playbackRate=r;a.onended=()=>end();a.onerror=()=>end(false);a.play().catch(e=>end(e?.name=='AbortError'))})}
 /* One endless stream: clips are mixed into an AudioContext that feeds a single playing <audio>, so a locked phone never has to start new media. */
 function auUnlock(){if(AU.state!='ok')return;try{if(!AU.ac&&window.AudioContext&&window.MediaStreamAudioDestinationNode){AU.ac=new AudioContext();AU.dst=AU.ac.createMediaStreamDestination();AU.el=new Audio();AU.el.srcObject=AU.dst.stream}
  if(AU.ac){AU.ac.resume().catch(()=>{});AU.el.play().catch(()=>{})}else{const a=AU.el2||(AU.el2=new Audio());if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(silence(200));a.play().catch(()=>{})}}catch(e){}}
 function acPlay(buf){return new Promise(res=>{const n=AU.ac.createBufferSource();n.buffer=buf;n.connect(AU.dst);let done=false;const end=()=>{if(!done){done=true;n.onended=null;res(true)}};n.onended=end;wakeR=()=>{try{n.stop()}catch(e){}end()};n.start()})}
-async function auPlay(blob){if(AU.ac&&AU.ac.state!='closed'){try{if(AU.el.paused)AU.el.play().catch(()=>{});return await acPlay(await AU.ac.decodeAudioData(await blob.arrayBuffer()))}catch(e){}}return elPlay(blob)}
+/* Listening speed: WSOLA time-stretch keeps the voice's pitch while changing its tempo. */
+const zr=()=>Math.min(1.2,Math.max(.6,+S.set.rate||1));
+function stretch(buf,r){if(Math.abs(r-1)<.02)return buf;const sr=buf.sampleRate,N=Math.round(sr*.04)&~1,Hs=N/2,Ha=Hs*r,tol=Math.round(sr*.008),L=buf.length,ch=buf.numberOfChannels;
+ const X=[...Array(ch)].map((_,c)=>buf.getChannelData(c)),x=X[0],w=new Float32Array(N);for(let i=0;i<N;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+ const cap=Math.ceil(L/r)+2*N,Y=X.map(()=>new Float32Array(cap)),ws=new Float32Array(cap);let prev=0,end=0;
+ for(let k=0;;k++){const so=k*Hs,ideal=Math.round(k*Ha);if(ideal+N>L||so+N>cap)break;let best=ideal;
+  if(k){const nat=prev+Hs;if(nat+N<=L){let bc=-Infinity;for(let d=-tol;d<=tol;d+=2){const p=ideal+d;if(p<0||p+N>L)continue;let c=0;for(let i=0;i<N;i+=4)c+=x[p+i]*x[nat+i];if(c>bc){bc=c;best=p}}}}
+  for(let c=0;c<ch;c++){const y=Y[c],xc=X[c];for(let i=0;i<N;i++)y[so+i]+=xc[best+i]*w[i]}for(let i=0;i<N;i++)ws[so+i]+=w[i];prev=best;end=so+N}
+ if(!end)return buf;const out=AU.ac.createBuffer(ch,end,sr);for(let c=0;c<ch;c++){const y=Y[c];for(let i=0;i<end;i++)y[i]=ws[i]>.05?y[i]/ws[i]:y[i];out.copyToChannel(y.subarray(0,end),c)}return out}
+const spdTxt=()=>+zr().toFixed(2)+'×';
+const spdHTML=()=>`<label class="spd"><input type="range" min="0.6" max="1.2" step="0.05" value="${zr()}" aria-label="Listening speed"><output>${spdTxt()}</output></label>`;
+function spdSync(){const b=$('rsb');if(b)b.textContent=spdTxt();document.querySelectorAll('.spd').forEach(l=>{const i=l.querySelector('input');if(i!==document.activeElement)i.value=zr();l.querySelector('output').textContent=spdTxt()})}
+document.addEventListener('click',e=>{const p=$('rspd');if(!p)return;if(e.target.closest('#rsb')){p.hidden=!p.hidden;$('rsb').setAttribute('aria-expanded',!p.hidden);return}if(!p.hidden&&!e.target.closest('#rspd')){p.hidden=true;$('rsb').setAttribute('aria-expanded',false)}});
+let spdDrag=false,spdPend=false;
+document.addEventListener('input',e=>{if(!e.target.closest?.('.spd'))return;S.set.rate=+e.target.value;spdSync()});
+document.addEventListener('change',e=>{if(e.target.closest?.('.spd'))save()});
+document.addEventListener('pointerdown',e=>{if(e.target.closest?.('.spd'))spdDrag=true});
+const spdUp=()=>{if(!spdDrag)return;spdDrag=false;if(spdPend){spdPend=false;if(HF&&curMode()=='listen')hfDraw()}};document.addEventListener('pointerup',spdUp);document.addEventListener('pointercancel',spdUp);
+async function auPlay(blob,r=1){if(AU.ac&&AU.ac.state!='closed'){try{if(AU.el.paused)AU.el.play().catch(()=>{});return await acPlay(stretch(await AU.ac.decodeAudioData(await blob.arrayBuffer()),r))}catch(e){}}return elPlay(blob,r)}
 const nap=async ms=>{const t=Date.now();if(AU.state=='ok'&&HF&&HF.on&&(AU.ac?await acPlay(AU.ac.createBuffer(1,Math.max(1,AU.ac.sampleRate*ms/1000|0),AU.ac.sampleRate)):await elPlay(silence(ms))))return;const left=ms-(Date.now()-t);if(left>50&&!(HF&&HF.jump))await new Promise(res=>{wakeR=res;setTimeout(res,left)})};
-async function sayP(t,lang){if(lang=='zh')t=sayFix(t);const b=await auBlob(lang,t).catch(()=>null);if(b&&await auPlay(b))return;if(HF&&HF.jump)return;return sayTTS(t,lang)}
+async function sayP(t,lang){if(lang=='zh')t=sayFix(t);const b=await auBlob(lang,t).catch(()=>null);if(b&&await auPlay(b,lang=='zh'?zr():1))return;if(HF&&HF.jump)return;return sayTTS(t,lang)}
 function sayTTS(t,lang){return new Promise(res=>{let ok=false;const end=()=>{if(!ok){ok=true;res()}};wakeR=end;
  const zh=lang=='zh';const est=1500+[...t].length*(zh?420:90);setTimeout(end,est*2.5);
  const v=zh?zhVoice:(enVoice||(pickEn(),enVoice));
- if(v||!tts){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang=zh?'zh-CN':'en-US';u.rate=zh?.85:1;u.onend=u.onerror=end;speechSynthesis.speak(u);return}catch(e){}}
- tts.speak(t,{language:zh?'zh-CN':'en-US',rate:zh?.85:1}).then(end,end)})}
+ if(v||!tts){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang=zh?'zh-CN':'en-US';u.rate=zh?.85*zr():1;u.onend=u.onerror=end;speechSynthesis.speak(u);return}catch(e){}}
+ tts.speak(t,{language:zh?'zh-CN':'en-US',rate:zh?Math.max(.6,.85*zr()):1}).then(end,end)})}

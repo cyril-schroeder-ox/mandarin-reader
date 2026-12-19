@@ -54,7 +54,7 @@ pop.addEventListener('click',async e=>{
  if(a=='uncard'){delCard(w)}
  if(a=='know'){if(S.cards[w]){S.cards[w].ivl=Math.max(21,S.cards[w].ivl);S.cards[w].due=Date.now()+21*DAY;pushCard(w)}else{KW.add(w);kStamp(w,1);if(w.length==1){KC.add(w);lvCheck()}}save()}
  if(a=='unknow'){KW.delete(w);kStamp(w,0);if(w.length==1)KC.delete(w);save()}
- if(a=='ssay'){speak(sen[0]);return}
+ if(a=='ssay'){speak(sen[0],.85*zr());return}
  if(a=='str'){$('sout').textContent=sen[1];return}
  if(a=='sx'){explain(sen[0]);return}
  const el=popEl;const idx=el?[...document.querySelectorAll('#txt .w')].indexOf(el):-1;
@@ -90,7 +90,7 @@ $('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.
 $('czagain').addEventListener('click',()=>startCloze());
 $('czbank').addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b||!CZ||CZ.done)return;let i=CZ.g[CZ.sel]&&!CZ.g[CZ.sel].f?CZ.sel:CZ.g.findIndex(g=>!g.f);if(i<0)return;CZ.g[i].f=b.dataset.cb;const nx=CZ.g.findIndex(g=>!g.f);CZ.sel=nx<0?i:nx;renderRead()});
 $('txt').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(!b||!CZ||CZ.done)return;const i=+b.dataset.gi;if(CZ.g[i].f){CZ.g[i].f=null}CZ.sel=i;renderRead()});
-$('lsn').addEventListener('click',()=>{if($('lsn').textContent=='Stop'||isSpeaking()){stopSpeak();return}speak(cur.s.map(x=>x[0]).join(''),.8,1)});
+$('lsn').addEventListener('click',()=>{if($('lsn').textContent=='Stop'||isSpeaking()){stopSpeak();return}speak(cur.s.map(x=>x[0]).join(''),.8*zr(),1)});
 const skipped=new Set();
 function openText(id){S.set.cur=id;save();renderRead();scrollTo(0,0)}
 $('nxt').addEventListener('click',()=>{if(hp<hist.length-1){hp++;return openText(hist[hp])}

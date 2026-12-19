@@ -18,7 +18,7 @@ function speak(t,rate=.85,track){
  t=sayFix(t);
  const go=u=>{if(track){u.onend=u.onerror=()=>setLsn(false);setLsn(true)}speechSynthesis.speak(u)};
  if(zhVoice){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=zhVoice;u.lang=zhVoice.lang;u.rate=rate;go(u);return}catch(e){}}
- if(tts){tts.speak(t,{language:'zh-CN',rate:Math.max(.7,rate)}).catch(()=>{});return}
+ if(tts){tts.speak(t,{language:'zh-CN',rate:Math.max(.6,rate)}).catch(()=>{});return}
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=rate;go(u)}catch(e){}
 }
 const SPK='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';

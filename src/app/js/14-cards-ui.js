@@ -85,7 +85,7 @@ $('fc').addEventListener('pointermove',e=>{if(!sw||e.pointerId!=sw.id)return;con
 const swEnd=e=>{if(!sw)return;const {cd,dx,on}=sw;sw=null;if(!on)return;cd.classList.remove('drag');
  if(Math.abs(dx)>90){cd.style.transform=`translateX(${dx>0?120:-120}vw) rotate(${dx>0?12:-12}deg)`;setTimeout(()=>grade(dx>0?3:1),160)}else{cd.style.transform='';cd.style.boxShadow=''}};
 $('fc').addEventListener('pointerup',swEnd);$('fc').addEventListener('pointercancel',swEnd);
-function fcKey(e){if(HF&&curMode()=='listen'){if(['ArrowRight','Enter'].includes(e.key)){e.preventDefault();hfAdvance()}else if(e.key=='ArrowLeft'){e.preventDefault();hfReplay()}else if(e.key==' '||e.key=='Escape'||e.key=='p'){e.preventDefault();document.activeElement?.blur?.();hfToggle()}return}if(SP&&SP.state=='run'&&curMode()=='speed'){if(/^[1-4]$/.test(e.key))spPick(+e.key-1);return}
+function fcKey(e){if(HF&&curMode()=='listen'){if(e.target.closest?.('.spd')&&e.key.startsWith('Arrow'))return;if(['ArrowRight','Enter'].includes(e.key)){e.preventDefault();hfAdvance()}else if(e.key=='ArrowLeft'){e.preventDefault();hfReplay()}else if(e.key==' '||e.key=='Escape'||e.key=='p'){e.preventDefault();document.activeElement?.blur?.();hfToggle()}return}if(SP&&SP.state=='run'&&curMode()=='speed'){if(/^[1-4]$/.test(e.key))spPick(+e.key-1);return}
  if(!Q[0]||!quiz)return;
  if(quiz.flip){if(e.repeat)return;if(!shown&&[' ','Enter','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();shown=true;renderCard();speak(Q[0],.75)}else if(shown){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter'){e.preventDefault();grade(3)}}return}
  if(quiz.mode=='ime'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.comp.join('')===quiz.tgt?3:1)}return}

@@ -131,7 +131,7 @@ nav{grid-column:1/-1;gap:0}nav a{flex:1 1 auto;text-align:center;padding:10px 6p
 main{padding:18px 14px 64px}
 .tool{gap:10px;margin:14px 0 20px;padding:12px 0;font-size:15px}
 .tool>span:first-child{display:none}#pym{flex:1 1 100%}#pym button{flex:1;padding:8px 6px;min-height:40px}
-#fnt{order:1;flex:1 1 0;min-height:40px;padding-top:6px;padding-bottom:6px}#fsz{order:5;margin-left:auto}#fsz button{min-height:40px;padding:6px 16px}#clz{order:4;min-height:40px;padding:6px 14px}#lsn{order:2;min-height:40px;padding:6px 14px}.tool label{order:3}
+#fnt{order:1;flex:1 1 0;min-height:40px;padding-top:6px;padding-bottom:6px}#fsz{order:5;margin-left:auto}#fsz button{min-height:40px;padding:6px 16px}#clz{order:4;min-height:40px;padding:6px 14px}.lgrp{order:2}.tool label{order:3}
 #txt{line-height:2.5}.nwrow{margin:-6px 0 18px}.nwrow .newlist button{font-size:var(--m)}
 .tnum #tno{width:58px}#fin{flex:1 1 100%}#prv,#nxt{flex:1}
 .tc{min-height:0;padding:14px}.kpis{gap:12px;margin:14px 0 20px}.kpis b{font-size:var(--l)}h1{font-size:clamp(28px,8vw,40px)}}
@@ -184,3 +184,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .fold summary h2{margin:0}.fold summary span{font-size:var(--l)}.fold+.fold{margin-top:0}.fold summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
 .fold[open] summary::after{transform:rotate(-135deg)}.fold[open]{padding-bottom:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.spd{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:var(--s);font-variant-numeric:tabular-nums}
+.spd input{width:96px;min-height:0;height:24px;padding:0;accent-color:var(--ink);background:none;border:0}
+.spd output{min-width:3.2em}
+.lgrp{position:relative;display:inline-flex}.lgrp .seg button{min-height:40px;padding:6px 14px}#lsn{color:var(--ink)}#rsb{padding:6px 10px;border-left:1.5px solid var(--line);font-variant-numeric:tabular-nums;color:var(--mute)}
+.spdpop{position:absolute;z-index:30;top:calc(100% + 6px);right:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 14px;white-space:nowrap}.spdpop .spd input{width:150px}
