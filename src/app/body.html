@@ -72,6 +72,8 @@
   <h2 id="remh">Reminders</h2>
   <div class="row" id="remrow" style="margin-top:14px"><span>Morning reminder at</span><input type="time" id="remt" value="08:00" style="width:140px"><button class="btn ghost" id="remb">Turn on reminders</button></div>
   <p class="mute" id="remst" style="margin:8px 0 0"></p>
+  <h2 style="margin-top:34px">Help</h2>
+  <div class="row"><button class="btn ghost" id="tourb">Show the tour</button></div>
   <h2 style="margin-top:34px" id="bkh">Backup</h2>
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
@@ -83,6 +85,7 @@
 <div id="toast" role="status"></div>
 <div id="pop" role="dialog" aria-label="Word details"></div>
 
+<div class="ov" id="tour"><div class="dlg hi tour"><div class="hz" id="tg" lang="zh-CN"></div><h2 id="th"></h2><p id="tt"></p><div class="tdots" id="tdots"></div><div class="row tbtn"><button class="btn ghost" id="tskip">Skip</button><button class="btn red" id="tnext">Next</button></div></div></div>
 <div class="ov" id="hi"><div class="dlg hi"><div class="hz" id="hig" lang="zh-CN"></div><h2 id="hih"></h2><p id="hit"></p><button class="btn red" id="hib">Let’s go</button></div></div>
 <div class="ov" id="setup"><div class="dlg">
  <h1 style="font-size:var(--xl)">Which characters do you know?</h1>

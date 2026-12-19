@@ -38,6 +38,7 @@ function fakeGist(ctx, store, opts = {}) {
 async function device(store, opts) {
   const ctx = await browser.newContext(phone);
   if (store) await fakeGist(ctx, store, opts);
+  if (!opts?.tour) await ctx.addInitScript(() => { try { localStorage.mgr1tour = 1 } catch (e) {} });
   const p = await ctx.newPage();
   p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.goto(URL0); await p.waitForSelector('#sgo', { state: 'visible' });
@@ -390,6 +391,19 @@ try {
     await p.click('#setb'); await p.waitForTimeout(300);
     ok('activity grid and settings page', cols == 53 && top.length == 1 && /32 min/.test(top[0]) && await p.isVisible('#cpy') && !(await p.isVisible('#heat')), cols + ' ' + top);
     ok('no page errors (activity)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // First-run tour: shows once after setup, steps through, and can be replayed from Settings.
+  {
+    const { ctx, p } = await device(null, { tour: true });
+    await p.click('#sgo'); await p.waitForTimeout(600);
+    const on = await p.isVisible('#tour'); const steps = [];
+    for (let i = 0; i < 5; i++) { steps.push(await p.textContent('#th')); await p.click('#tnext'); }
+    const off = !(await p.isVisible('#tour'));
+    await p.reload(); await p.waitForTimeout(600); const again = await p.isVisible('#tour');
+    await p.goto(URL0 + '#settings'); await p.click('#tourb'); const re = await p.isVisible('#tour'); await p.click('#tskip');
+    ok('first-run tour shows once and replays from Settings', on && off && !again && re && steps.length == 5, steps.join(' / '));
+    ok('no page errors (tour)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.

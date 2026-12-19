@@ -223,6 +223,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 @media(max-width:600px){.hin>.row{gap:4px!important;flex-wrap:nowrap}.stats{gap:12px}#setb,#thm{width:34px;height:34px;padding:6px}#setb svg,#thm svg{width:20px;height:20px}}
 .heat{width:max-content;max-width:100%}#v-settings h1+h2{margin-top:18px!important}
 @media(max-width:380px){.stats{gap:9px;font-size:10px}#setb,#thm{width:30px;padding:5px}}
+.tour h2{margin-top:6px}.tour p{min-height:3em}.tdots{display:flex;gap:6px;justify-content:center;margin:-4px 0 18px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--red)}
+.tour .tbtn{gap:10px}.tour .tbtn .btn{flex:1;width:auto}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -301,6 +303,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <h2 id="remh">Reminders</h2>
   <div class="row" id="remrow" style="margin-top:14px"><span>Morning reminder at</span><input type="time" id="remt" value="08:00" style="width:140px"><button class="btn ghost" id="remb">Turn on reminders</button></div>
   <p class="mute" id="remst" style="margin:8px 0 0"></p>
+  <h2 style="margin-top:34px">Help</h2>
+  <div class="row"><button class="btn ghost" id="tourb">Show the tour</button></div>
   <h2 style="margin-top:34px" id="bkh">Backup</h2>
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
@@ -312,6 +316,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 <div id="toast" role="status"></div>
 <div id="pop" role="dialog" aria-label="Word details"></div>
 
+<div class="ov" id="tour"><div class="dlg hi tour"><div class="hz" id="tg" lang="zh-CN"></div><h2 id="th"></h2><p id="tt"></p><div class="tdots" id="tdots"></div><div class="row tbtn"><button class="btn ghost" id="tskip">Skip</button><button class="btn red" id="tnext">Next</button></div></div></div>
 <div class="ov" id="hi"><div class="dlg hi"><div class="hz" id="hig" lang="zh-CN"></div><h2 id="hih"></h2><p id="hit"></p><button class="btn red" id="hib">Let’s go</button></div></div>
 <div class="ov" id="setup"><div class="dlg">
  <h1 style="font-size:var(--xl)">Which characters do you know?</h1>
@@ -1136,7 +1141,7 @@ function openSetup(){SK=new Set(KC.size?KC:CORDER.slice(0,120));drawSetup();$('s
 function drawSetup(){$('sg').innerHTML=CORDER.slice(0,400).map(c=>`<button class="${SK.has(c)?'on':''}" data-c="${esc(c)}" lang="zh-CN" title="${esc(CH.get(c)?.p)}">${esc(c)}</button>`).join('');$('sc').textContent=SK.size+' characters selected'}
 $('sg').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;SK.has(c)?SK.delete(c):SK.add(c);e.target.closest('button').classList.toggle('on');$('sc').textContent=SK.size+' characters selected'});
 $('sa').addEventListener('click',()=>{SK=new Set(CORDER.slice(0,Math.max(0,+$('sn').value||0)));drawSetup()});
-$('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);S.setup=true;save();$('setup').classList.remove('on');pushAll();if(SA)setTimeout(gsync,300);route()});
+$('sgo').addEventListener('click',()=>{KC=new Set(SK);autoKnown();lvCheck(true);S.setup=true;save();$('setup').classList.remove('on');pushAll();if(SA)setTimeout(gsync,300);route();if(!localStorage.mgr1tour)setTimeout(tourOpen,350)});
 
 /* ---------- routing ---------- */
 function stats(){unitCheck();
@@ -1309,6 +1314,21 @@ function renderHeat(){const el=$('heat');if(!el)return;const W=53,end=new Date()
  el.innerHTML=`<div class="hsc"><div class="hm">${mon}</div><div class="hg">${cols}</div></div><div class="hl"><span>${days} day${days==1?'':'s'}${tot?' · '+fmtMin(tot):''}</span><span class="hk">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span></div>`;
  const sc=el.querySelector('.hsc');sc.scrollLeft=sc.scrollWidth;
  $('bestx').textContent=`Best streak: ${best()} day${best()==1?'':'s'}`}
+/* ---------- first-run tour: a few cards, skippable, replayable from Settings ---------- */
+const TOUR=[['读','Read','Tap any word to see its pinyin and meaning. Highlighted words are new to you.'],
+ ['存','Keep what you meet','In that pop-up, add the word, or the whole sentence, to your flashcards.'],
+ ['卡','Flashcards','Review cards when they are due. Try Listen first or Hands-free to practise by ear.'],
+ ['今','Today','Pick 5, 10 or 20 minutes at the top for a guided session: reviews, new words, then a text.'],
+ ['进','My words','Your progress, topic units to drill, and the days you studied.']];
+let tourI=0;
+function tourOpen(){tourI=0;tourDraw();$('tour').classList.add('on');$('hi').classList.remove('on')}
+function tourDraw(){const [g,h,t]=TOUR[tourI];$('tg').textContent=g;$('th').textContent=h;$('tt').textContent=t;
+ $('tdots').innerHTML=TOUR.map((_,i)=>`<i class="${i==tourI?'on':''}"></i>`).join('');$('tnext').textContent=tourI==TOUR.length-1?'Start':'Next';$('tskip').hidden=tourI==TOUR.length-1}
+function tourEnd(){$('tour').classList.remove('on');try{localStorage.mgr1tour=1}catch(e){}}
+$('tnext').addEventListener('click',()=>{if(++tourI<TOUR.length)tourDraw();else tourEnd()});
+$('tskip').addEventListener('click',tourEnd);
+$('tourb').addEventListener('click',tourOpen);
+document.addEventListener('keydown',e=>{if(!$('tour').classList.contains('on'))return;if(e.key=='Escape')tourEnd();else if(e.key=='Enter'||e.key=='ArrowRight'){e.preventDefault();$('tnext').click()}else if(e.key=='ArrowLeft'&&tourI>0){tourI--;tourDraw()}});
 }
 </script>
 <script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
