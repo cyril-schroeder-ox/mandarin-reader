@@ -1,0 +1,12 @@
+/* ---------- character parts: the most useful components, learned early so new characters are familiar pieces ---------- */
+const PARTL=[['口','mouth'],['扌','hand'],['氵','water'],['亻','person'],['木','tree, wood'],['讠','speech'],['土','earth'],['艹','grass, plant'],['辶','walking'],['⺼','body, flesh'],['日','sun, day'],['纟','silk, thread'],['心','heart'],['女','woman'],['宀','roof'],['阝','town, hill'],['贝','shell, money'],['忄','heart, feeling'],['钅','metal'],['又','right hand'],['刂','knife'],['禾','grain'],['火','fire'],['目','eye'],['力','strength'],['大','big'],['⺮','bamboo'],['广','shelter'],['寸','hand, measure'],['足','foot'],['攵','strike, act'],['王','king, jade'],['人','person'],['车','vehicle'],['石','stone'],['疒','sickness'],['页','head, page'],['马','horse'],['巾','cloth'],['田','field'],['米','rice'],['犭','animal'],['尸','body, house'],['山','mountain'],['立','stand'],['戈','spear'],['门','door'],['囗','enclosure'],['欠','breath, lack'],['子','child'],['饣','food'],['灬','fire'],['衤','clothing'],['穴','cave, hole'],['皿','dish'],['夕','evening'],['礻','spirit'],['方','square, side'],['斤','axe'],['走','walk, run']];
+const PARTM=new Map(PARTL);
+const partEx=p=>{if(!PARTS)return [];const all=CORDER.filter(c=>PARTS.p[c]?.includes(p));return [...all.filter(c=>KC.has(c)),...all.filter(c=>!KC.has(c))].slice(0,6)};
+const partOk=p=>((S.pk||{})[p]||0)>=2;
+function pkAdd(p,ok){const k=S.pk=S.pk||{};k[p]=ok?(k[p]||0)+1:Math.min(k[p]||0,0);saveLocal()}
+function partsHTML(){const n=PARTL.filter(([p])=>partOk(p)).length;
+ return `<h2 style="margin-top:26px">Character parts</h2><p class="mute" style="margin-top:-6px">${n} of ${PARTL.length}</p><div class="pgrid">${PARTL.map(([p,m])=>`<span class="${partOk(p)?'on':''}" title="${esc(m)} · ${esc(partEx(p).join(' '))}" lang="zh-CN">${esc(p)}</span>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn ghost" id="pkd">${n?'Practise parts':'Learn parts'}</button></div>`}
+/* Drill order: parts not yet known, most useful first, then a few known ones. */
+const partPool=()=>{const nk=PARTL.map(x=>x[0]).filter(p=>!partOk(p)),k=PARTL.map(x=>x[0]).filter(partOk);return [...nk.slice(0,12),...shuf(k).slice(0,6)]};
+const partOn=()=>practice&&drillT?.[0]=='p:';
+function partQuiz(p){const m=PARTM.get(p)||'';const o=shuf(PARTL.filter(x=>x[0]!=p&&x[1]!=m).map(x=>x[1])).slice(0,3);return {mode:'comp',ch:p,ans:m,opts:shuf([m,...o]),picked:null,ex:partEx(p)}}

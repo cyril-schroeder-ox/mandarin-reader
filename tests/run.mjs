@@ -421,6 +421,21 @@ try {
     ok('no page errors (card words)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Character parts: My words lists the common components; the drill asks their meaning and shows example characters.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(500);
+    const n = await p.$$eval('.pgrid span', x => x.length);
+    await p.click('#pkd'); await p.waitForTimeout(500);
+    const front = await p.textContent('#fc .card .hz');
+    const right = await p.evaluate(() => [...document.querySelectorAll('#fc [data-o]')].map(b => b.textContent.slice(1)));
+    await p.click('#fc [data-o="0"]'); await p.waitForTimeout(200);
+    const shownEx = await p.$$eval('#fc .card .ctx .w', x => x.length);
+    ok('character parts list and drill', n >= 50 && front == '口' && right.length == 4 && shownEx > 0, front + ' ' + right.join('|') + ' ex ' + shownEx);
+    ok('no page errors (parts)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();
