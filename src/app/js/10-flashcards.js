@@ -15,7 +15,7 @@ function next(c,g){
 const fmt=d=>d<1?'12 h':d<30?Math.round(d)+' d':d<365?Math.round(d/30)+' mo':(d/365).toFixed(1)+' y';
 let Q=[],shown=false,done=0,quiz=null;
 const dueList=()=>Object.keys(S.cards).filter(w=>S.cards[w].due<=Date.now()).sort((a,b)=>S.cards[a].due-S.cards[b].due);
-const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['mcw','Meaning → 中'],['py','EN → 中 typed'],['build','EN → 中 tiles'],['tones','Tones'],['parts','Character parts'],['ear','Listen first'],['speed','Speed round'],['listen','Hands-free']];
+const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['mcw','Meaning → 中'],['py','EN → 中 typed'],['build','EN → 中 tiles'],['tones','Tones'],['parts','Character parts'],['ear','Listen first'],['write','Write'],['speed','Speed round'],['listen','Hands-free']];
 const OLDM={gap:'mcw',flip:'mcm',recall:'mix',typew:'py',types:'py',buildc:'build'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
 const short=m=>{const p=String(m).split(/;\s*/).filter(x=>x&&!/^(variant|surname|old variant)/.test(x));return (p[0]||String(m)).slice(0,60)};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -41,6 +41,7 @@ function pickMode(w){UNIT=null;
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py','ear'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
+ if(m=='write')return canWrite(w)?'write':'mcw';
  if(m=='py')m='ime';
  if(m=='parts'&&!(PARTS&&partChar(w)))m='mcw';
  if(m=='build')m=!us?'buildw':hanLen(sn[0])<=10&&Math.random()<.5?'buildc':'build';
@@ -75,6 +76,7 @@ const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
 function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn()&&!weakOn())q.flip=1;return q}
 function buildQuiz0(w){
  const mode=pickMode(w);if(mode=='sent'||mode=='sente'){const c=cardOf(w);return {mode:'sent',flip:1,zh:c.zh,en:c.en,ear:mode=='sente'}}
+ if(mode=='write')return {mode,chars:[...w],i:0,miss:0,got:[],hint:false};
  if(mode=='ear'){const sn=S.set.pyu=='s'||curMode()=='mix'?sentFor(w):null;return {mode,flip:1,ear:1,zh:sn?sn[0]:w,en:sn?sn[1]:'',es:!!sn}}if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
  if(mode=='build'||mode=='buildc')return {mode,...buildTiles(w,mode=='buildc'),picked:null};
  if(mode=='tones'){const t=toneOpts(w);return {mode,ans:t.ans,opts:t.opts,picked:null}}

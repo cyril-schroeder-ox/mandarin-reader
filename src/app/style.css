@@ -197,3 +197,5 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 @media(max-width:600px){.quest .plan{flex-basis:100%;margin-left:0}.quest .plan #pend{margin-left:auto}.quest #pmin{flex:1}.quest #pmin button{flex:1}}
 .cqz{font-family:var(--zh);font-size:clamp(24px,4vw,32px);line-height:1.6;margin:6px 0 16px}#finish.cq h1{display:none}#finish .opts{margin-top:0}
 .wk2 i{font-style:normal;color:var(--mute);font-family:system-ui,sans-serif;font-size:.75em}
+.hwb{width:min(280px,70vw);aspect-ratio:1;margin:8px auto 0;border:1.5px dashed var(--line);border-radius:14px;color:var(--ink);touch-action:none;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
+.hwg{font-family:var(--zh);font-size:var(--l);min-height:1.4em;letter-spacing:.1em}

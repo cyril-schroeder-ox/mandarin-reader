@@ -61,6 +61,9 @@ html = html.replace('__UNITS__', json.dumps(units, ensure_ascii=False, separator
 wr(os.path.join(DIST, 'index.html'), html)
 for f in DATA:
     shutil.copy(os.path.join(SRC, 'data', f), DIST)
+shutil.copy(os.path.join(SRC, 'assets', 'hanzi-writer.min.js'), DIST)
+shutil.rmtree(os.path.join(DIST, 'strokes'), ignore_errors=True)
+shutil.copytree(os.path.join(ROOT, 'strokes'), os.path.join(DIST, 'strokes'))  # made by mkstrokes.py
 
 # ---- Standalone PWA
 s = html
@@ -84,13 +87,13 @@ s = s.replace('</body>', '<script>if("serviceWorker" in navigator){const t0=Date
 wr(os.path.join(ROOT, 'index.html'), s)
 for f in DATA:
     shutil.copy(os.path.join(SRC, 'data', f), ROOT)
-for f in ICONS:
+for f in ICONS + ['hanzi-writer.min.js']:
     shutil.copy(os.path.join(SRC, 'assets', f), ROOT)
 os.makedirs(os.path.join(ROOT, 'fonts'), exist_ok=True)
 for f in FONTS:
     shutil.copy(os.path.join(SRC, 'assets', f), os.path.join(ROOT, f))
 
-files = ['index.html'] + DATA + FONTS
+files = ['index.html'] + DATA + FONTS + ['hanzi-writer.min.js']
 h = hashlib.sha1()
 for f in files:
     h.update(open(os.path.join(ROOT, f), 'rb').read())
@@ -103,13 +106,14 @@ manifest = {"name": "Dú", "short_name": "Dú", "start_url": "./", "scope": "./"
                       {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 wr(os.path.join(ROOT, 'manifest.webmanifest'), json.dumps(manifest, ensure_ascii=False))
 core = ['./', 'manifest.webmanifest'] + files + ICONS
-wr(os.path.join(ROOT, 'sw.js'), '''const V='r-%s',F='fonts-1';
+wr(os.path.join(ROOT, 'sw.js'), '''const V='r-%s',F='fonts-1',K='strokes-1';
 const CORE=%s;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=V&&k!=F&&k!='mgr-audio').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=V&&k!=F&&k!=K&&k!='mgr-audio').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const FONT=/^https:\\/\\/(fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|cdn\\.jsdelivr\\.net)\\//;
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET')return;const u=new URL(r.url);
  if(u.origin==location.origin&&u.pathname.includes('/audio/')){e.respondWith(u.pathname.endsWith('.json')?fetch(r).catch(()=>caches.match(r,{ignoreSearch:true})):caches.match(r,{ignoreSearch:true}).then(h=>h||fetch(r)));return}
+ if(u.origin==location.origin&&u.pathname.includes('/strokes/')){e.respondWith(caches.open(K).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});if(hit)return hit;const x=await fetch(r);if(x.ok)c.put(r,x.clone());return x}));return}
  if(u.origin==location.origin){e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true})||(r.mode=='navigate'?await c.match('index.html'):null);
   const net=fetch(u.href,{cache:'no-cache'}).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>hit);return hit||net}));return}
  if(FONT.test(r.url)){e.respondWith(caches.open(F).then(async c=>{const hit=await c.match(r);if(hit)return hit;try{const x=await fetch(r);if(x.ok||x.type=='opaque')c.put(r,x.clone());return x}catch(err){return new Response('',{status:504})}}))}

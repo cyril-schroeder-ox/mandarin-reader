@@ -27,5 +27,6 @@ Commit the source and the rebuilt root files together; CI fails if they differ.
 
 - Vocabulary: [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (meanings from CC-CEDICT, CC BY-SA 4.0)
 - Characters and components: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (Arphic Public License / LGPL)
+- Handwriting: [Hanzi Writer](https://github.com/chanind/hanzi-writer) (MIT) with stroke data from [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) (Arphic Public License); `src/build/mkstrokes.py` writes `strokes/`
 - Fonts: Noto Serif SC and Noto Sans SC (SIL Open Font License), subset
 - Voices: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) multi-lang v1.0 via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0)

@@ -362,6 +362,24 @@ try {
     ok('no page errors (weak spots)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Write: draw the character stroke by stroke; a clean drawing grades as correct.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'人':a};s.set.mode='write'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#hwb svg', { timeout: 10000 }).catch(() => {});
+    await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
+    const md = JSON.parse(fs.readFileSync(path.join(ROOT, 'strokes', String('人'.codePointAt(0) % 64).padStart(2, '0') + '.json')))['人'][1];
+    const bx = await (await p.$('#hwb svg')).boundingBox(), pad = 14, sc = (bx.width - 2 * pad) / 1024;
+    for (const m of md) { const pts = m.map(([x, y]) => [bx.x + pad + x * sc, bx.y + pad + (900 - y) * sc]); await p.mouse.move(...pts[0]); await p.mouse.down(); for (const q of pts.slice(1)) await p.mouse.move(...q, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(250); }
+    await p.waitForTimeout(900);
+    const t = await p.textContent('#fc');
+    await p.click('[data-g="3"]'); await p.waitForTimeout(200);
+    const reps = await p.evaluate(() => JSON.parse(localStorage.mgr1).cards['人'].reps);
+    ok('write: drawing the strokes grades the card', t.includes('Correct') && reps == 3, t.slice(-40) + ' reps ' + reps);
+    ok('no page errors (write)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();
