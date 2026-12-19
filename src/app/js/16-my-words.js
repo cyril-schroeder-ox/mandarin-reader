@@ -56,7 +56,9 @@ function renderRem(){
  $('remt').value=S.set.rem?.t||'08:00';
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
+ const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
 }
+$('trs').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;S.set.tr=+t;save();renderRem()});
 $('more').addEventListener('click',()=>{gridLv+=2;renderWords()});
 $('kwm').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;kwAll=m=='a';kwLv=1;$('kwm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));renderWords()});
 $('kwmore').addEventListener('click',()=>{kwLv++;renderWords()});

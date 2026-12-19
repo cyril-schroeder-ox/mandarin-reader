@@ -10,6 +10,7 @@ function next(c,g){
  if(g==2){x.ivl=x.reps==0?.5:Math.max(1,x.ivl*1.2);x.ease=Math.max(1.3,x.ease-.15)}
  if(g==3){x.ivl=x.reps==0?1:x.reps==1?3:x.ivl*x.ease}
  if(g==4){x.ivl=x.reps==0?4:Math.max(x.ivl+1,x.ivl*x.ease*1.3);x.ease+=.15}
+ if(g>=3&&x.reps>=2)x.ivl=Math.max(1,x.ivl*ivlMul());
  x.ivl=Math.round(x.ivl*10)/10;x.reps++;x.due=now+x.ivl*DAY-36e5;return x;
 }
 const fmt=d=>d<1?'12 h':d<30?Math.round(d)+' d':d<365?Math.round(d/30)+' mo':(d/365).toFixed(1)+' y';

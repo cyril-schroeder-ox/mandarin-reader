@@ -24,7 +24,7 @@ function renderQuest(){const el=$('quest');if(!el||!ready||!S.setup)return;const
  el.innerHTML=`<b>Today</b>${q.parts.map(p=>`<span class="${p.got>=p.need?'qok':''}">${esc(p.label)} <i>${p.got>=p.need?'✓':`${p.got}/${p.need}`}</i></span>`).join('')}${S.g.frz?`<span class="mute qf">${S.g.frz} streak freeze${S.g.frz>1?'s':''}</span>`:''}${planHTML()}`;el.classList.toggle('done',q.done)}
 function best(){const ks=Object.keys(S.days).filter(k=>S.days[k]>=goal()).sort();let b=0,r=0,prev=null;for(const k of ks){const d=new Date(k+'T12:00');r=prev&&(d-prev)<1.5*DAY?r+1:1;b=Math.max(b,r);prev=d}return b}
 function addXP(n){const k=dkey(0),b=S.days[k]||0;S.days[k]=b+n;if(!b){const st=streak();if(st&&st%7==0&&!S.g.fe[k]){S.g.fe[k]=1;if(S.g.frz<2){S.g.frz++;toast(`${st}-day streak! You earned a streak freeze.`);return}}toast(`${st}-day streak!`)}}
-function logReview(w,ok){const k=dkey(0);(S.log[k]=S.log[k]||[]).push([w,ok?1:0]);const cut=dkey(14);for(const d in S.log)if(d<cut)delete S.log[d]}
+function logReview(w,ok){const k=dkey(0);const c=S.cards[w];(S.log[k]=S.log[k]||[]).push(c&&c.reps>=2&&c.ivl>=1?[w,ok?1:0,1]:[w,ok?1:0]);const cut=dkey(14);for(const d in S.log)if(d<cut)delete S.log[d]}
 function lvCheck(silent){const L=charLevels(),tot={},kn={};for(const [c,l] of L){if(l>6)continue;tot[l]=(tot[l]||0)+1;if(KC.has(c))kn[l]=(kn[l]||0)+1}
  for(const l in tot)if(kn[l]==tot[l]&&!S.g.lv.includes(+l)){S.g.lv.push(+l);if(!silent)toast(`All HSK ${l} characters known!`)}}
 function msCheck(nk){if(!S.setup)return;const g=S.g,c=Math.floor(KC.size/50)*50,w=Math.floor(nk/100)*100;let m=null;
@@ -38,3 +38,7 @@ $('thm').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',drawThm);drawThm();
 let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
 
+
+/* Recall on mature reviews over the last 14 days scales review intervals toward the target recall. */
+function recall(){let n=0,ok=0;for(let o=0;o<14;o++)for(const x of S.log[dkey(o)]||[])if(x[2]){n++;ok+=x[1]}return {n,r:n?ok/n:0}}
+function ivlMul(){const {n,r}=recall();if(n<30)return 1;const T=S.set.tr||.9;const m=Math.log(T)/Math.log(Math.min(.99,Math.max(.5,r)));return 1+(Math.min(1.6,Math.max(.6,m))-1)*Math.min(1,n/100)}

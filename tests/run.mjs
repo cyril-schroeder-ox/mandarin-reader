@@ -436,6 +436,21 @@ try {
     ok('no page errors (parts)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Review spacing follows measured recall on mature reviews.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const iv = () => p.evaluate(() => next({ ivl: 10, ease: 2.5, reps: 3, lapses: 0, due: 0 }, 3).ivl);
+    const D = "const k=new Date();const d=k.getFullYear()+'-'+String(k.getMonth()+1).padStart(2,'0')+'-'+String(k.getDate()).padStart(2,'0');";
+    const base = await iv();
+    await setState(p, D + "s.log={[d]:Array.from({length:60},(_,i)=>['x',i%5?1:0,1])}"); await p.reload(); await p.waitForTimeout(400);
+    const low = await iv();
+    await setState(p, D + "s.log={[d]:Array.from({length:60},()=>['x',1,1])}"); await p.goto(URL0 + '#settings'); await p.reload(); await p.waitForTimeout(400);
+    const high = await iv(), lbl = await p.textContent('#trm');
+    ok('scheduling follows recall', low < base && high > base && /100%/.test(lbl), [base, low, high, lbl].join(' '));
+    ok('no page errors (recall)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();
