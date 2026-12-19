@@ -233,6 +233,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .tpg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:440px}.tpg span{font:var(--s) system-ui;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;color:var(--mute);white-space:nowrap}.tpg span.ok{color:var(--ink);border-color:var(--t2)}.tpg span.bad{color:var(--ink);border-color:var(--red2)}
 
 #txt.lo{filter:blur(10px);user-select:none;pointer-events:none;transition:filter .3s}.nwrow.lo{visibility:hidden}
+.cmpw{gap:8px}.cmpw span{font-family:var(--zh);font-size:var(--l);padding:4px 12px;border:1px solid var(--line);border-radius:8px}.cmpr{margin-top:14px;padding:14px 16px;border:1px solid var(--gold);border-radius:12px}.cmpr.ok{border-color:var(--t2)}.cmpr .ctx{font-family:var(--zh);font-size:var(--l)}.cmpr p{margin:8px 0}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -509,16 +510,16 @@ let popSen=null;
 function hidePop(){pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');
  if(el){clearTimeout(hideT);clearTimeout(showT);showT=setTimeout(()=>showPop(el,false),pop.classList.contains('on')?90:250)}
 });
 document.addEventListener('pointerout',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #pop');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w, #pop');
  if(el&&!el.contains(e.relatedTarget)&&!e.relatedTarget?.closest?.('#pop')){clearTimeout(showT);hideT=setTimeout(hidePop,110)}
 });
 pop.addEventListener('pointerenter',()=>clearTimeout(hideT));
 document.addEventListener('click',e=>{
- const w=e.target.closest('#txt .w, #rt .w, #fc .w');
+ const w=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');
  if(w){if(pinned&&popEl==w){hidePop();return}showPop(w,true);return}
  const nl=e.target.closest('#nl button');
  if(nl){const el=[...document.querySelectorAll('#txt .w')].find(x=>x.dataset.w==nl.dataset.w);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>showPop(el,true),250)}return}
@@ -526,7 +527,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key=='Escape'){hidePop();$('hi').classList.remove('on');if(isSpeaking())stopSpeak()}
- if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w, #fc .w'))showPop(e.target,true);
+ if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w, #fc .w, #cmpo .w'))showPop(e.target,true);
  if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
 });
 pop.addEventListener('click',async e=>{
@@ -1088,7 +1089,8 @@ function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] 
  $('recap').innerHTML=`<h2>Today</h2>${lg.length?`<p class="mute" style="margin-top:-6px">${lg.length} review${lg.length>1?'s':''} · ${acc}% right</p>
   ${bad.length?`<div class="wgrid rc">${bad.map(w=>chip(w,'bad')).join('')}</div>`:''}${good.length?`<div class="wgrid rc">${good.map(w=>chip(w,'good')).join('')}</div>`:''}
   ${bad.length?`<div class="row" style="margin-top:12px"><button class="btn ghost" id="redo">Practise the ${bad.length} missed</button></div>`:''}`:'<p class="mute" style="margin-top:-6px">No reviews yet today.</p>'}
-  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`+partsHTML()+tpHTML()+weakHTML();
+  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`+composeHTML()+partsHTML()+tpHTML()+weakHTML();
+ composeWire();
  $('tpd')?.addEventListener('click',()=>{drillT=['t:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('pkd')?.addEventListener('click',()=>{drillT=['p:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('wkd')?.addEventListener('click',()=>{drillT=['w:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
@@ -1403,6 +1405,20 @@ function tpQuiz(w){const ans=tpOf(w),[a,b]=ans.split('-');const sand=x=>(ans=='3
  return {mode:'tp',ear:1,zh:w,ans:tpLab(ans),k:ans,opts:shuf([tpLab(ans),...o.map(tpLab)]),picked:null}}
 function tpHTML(){const W=tpWords();if(!Object.keys(W).length)return '';
  return `<h2 style="margin-top:26px">Tone pairs</h2><div class="tpg">${TPK.map(k=>{const [o,n]=tpSt(k);const r=n?o/n:-1;return `<span class="${n<3?'':r>=.8?'ok':r<.6?'bad':''}" title="${n?Math.round(r*100)+'% of '+n:''}">${tpLab(k)}</span>`}).join('')}</div><div class="row" style="margin-top:10px"><button class="btn ghost" id="tpd">Drill tone pairs</button></div>`}
+/* ---------- write a sentence with recent words; Claude corrects it (Claude version only) ---------- */
+let CMPW=null;
+function cmpPick(){const ws=wKeys().filter(w=>D.has(w)).sort((a,b)=>(S.cards[b].add||0)-(S.cards[a].add||0)).slice(0,15);CMPW=shuf(ws).slice(0,2);return CMPW}
+function composeHTML(){if(!sample||wKeys().length<2)return '';const ws=CMPW||cmpPick();
+ return `<h2 style="margin-top:26px">Write a sentence</h2><div class="row cmpw" lang="zh-CN">${ws.map(w=>`<span title="${esc(pyOf(w))} · ${esc(mean3(w))}">${esc(w)}</span>`).join('')}<button class="icon" id="cmpn" aria-label="Other words"><svg viewBox="0 0 24 24" width="18" height="18" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button></div><textarea id="cmpi" rows="2" lang="zh-CN" style="margin-top:10px"></textarea><div class="row" style="margin-top:10px"><button class="btn ghost" id="cmpc">Check</button></div><div id="cmpo"></div>`}
+function composeWire(){
+ $('cmpn')?.addEventListener('click',()=>{cmpPick();renderWords()});
+ $('cmpc')?.addEventListener('click',async()=>{const t=$('cmpi').value.trim(),o=$('cmpo');if(!t)return;o.innerHTML='<p class="mute">Checking…</p>';
+  const pr=`You correct a Mandarin learner's sentence. They know about ${KC.size} characters and were asked to use: ${CMPW.join(', ')}.\nTheir sentence (may contain pinyin or mistakes): ${t}\nReply with JSON only: {"ok":true|false,"zh":"the corrected sentence in simplified Chinese, as close to theirs as possible","en":"natural English translation","note":"one or two short sentences on what was wrong, or a short word of praise if nothing was"}`;
+  try{const r=await sample(pr,{modelTier:'quick'});const j=JSON.parse(String(r.text).replace(/^[^{]*/,'').replace(/[^}]*$/,''));
+   o.innerHTML=`<div class="cmpr ${j.ok?'ok':''}"><div class="ctx" lang="zh-CN">${zhWrap(j.zh||t)}</div><div class="mute">${esc(j.en||'')}</div><p>${esc(j.note||'')}</p><div class="row"><button class="btn ghost sm" id="cmpa">Add card</button><button class="icon" data-say="${esc(j.zh||t)}" aria-label="Listen">${SPK}</button></div></div>`;
+   o.querySelector('[data-say]').addEventListener('click',e=>speak(e.currentTarget.dataset.say,.8));
+   $('cmpa').addEventListener('click',e=>{addSent(j.zh||t,j.en||'');e.target.disabled=true;e.target.textContent='Added'})}
+  catch(err){o.innerHTML=`<p class="mute">${err?.code=='rate_limited'?'Too many requests right now. Try again in a minute.':'Corrections are not available right now.'}</p>`}})}
 }
 </script>
 <script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>

@@ -11,7 +11,8 @@ function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] 
  $('recap').innerHTML=`<h2>Today</h2>${lg.length?`<p class="mute" style="margin-top:-6px">${lg.length} review${lg.length>1?'s':''} · ${acc}% right</p>
   ${bad.length?`<div class="wgrid rc">${bad.map(w=>chip(w,'bad')).join('')}</div>`:''}${good.length?`<div class="wgrid rc">${good.map(w=>chip(w,'good')).join('')}</div>`:''}
   ${bad.length?`<div class="row" style="margin-top:12px"><button class="btn ghost" id="redo">Practise the ${bad.length} missed</button></div>`:''}`:'<p class="mute" style="margin-top:-6px">No reviews yet today.</p>'}
-  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`+partsHTML()+tpHTML()+weakHTML();
+  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`+composeHTML()+partsHTML()+tpHTML()+weakHTML();
+ composeWire();
  $('tpd')?.addEventListener('click',()=>{drillT=['t:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('pkd')?.addEventListener('click',()=>{drillT=['p:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('wkd')?.addEventListener('click',()=>{drillT=['w:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});

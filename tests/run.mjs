@@ -467,6 +467,23 @@ try {
     ok('no page errors (recall)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Write a sentence: Claude-only; the correction shows hoverable words and can become a card.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards['米饭']=a;s.cards['喜欢']=a", card());
+    await p.goto(URL0 + '#words'); await p.reload(); await p.waitForTimeout(500);
+    const pwa = await p.$$eval('#cmpi', x => x.length);
+    await p.addInitScript(() => { window.__pr = ''; window.claude = { use: async n => n == 'sample' ? async pr => { window.__pr = pr; return { text: '{"ok":false,"zh":"我喜欢吃米饭。","en":"I like eating rice.","note":"吃 is needed before 米饭."}' }; } : null }; });
+    await p.reload(); await p.waitForTimeout(800);
+    await p.fill('#cmpi', '我喜欢米饭'); await p.click('#cmpc'); await p.waitForTimeout(300);
+    const out = await p.evaluate(() => [document.querySelectorAll('#cmpo .w').length, document.querySelector('#cmpo').textContent, /米饭|喜欢/.test(window.__pr)]);
+    await p.click('#cmpa'); await p.waitForTimeout(200);
+    const has = await p.evaluate(() => !!JSON.parse(localStorage.mgr1).cards['我喜欢吃米饭。']);
+    ok('write a sentence with Claude corrections', pwa == 0 && out[0] >= 3 && out[1].includes('I like eating rice.') && out[2] && has, JSON.stringify([pwa, out, has]));
+    ok('no page errors (compose)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Listen only hides the text while the whole text plays, then shows it.
   {
     const { ctx, p } = await device();
