@@ -228,6 +228,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 #tbox{position:fixed;width:min(320px,calc(100vw - 16px));background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:14px 16px 12px;transition:top .3s ease,left .3s ease}
 #tbox h3{margin:0 0 4px;font-size:var(--m)}#tbox p{margin:0 0 12px;color:var(--mute);font-size:15px;line-height:1.45}
 #tbox .tbtn{gap:8px;align-items:center}.tdots{display:flex;gap:5px;margin-right:auto}.tdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--red)}
+#fc .w{cursor:pointer;border-radius:3px}#fc .w:hover,#fc .w.act{background:var(--line)}#fc mark.w:hover{filter:brightness(1.2)}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -502,16 +503,16 @@ let popSen=null;
 function hidePop(){pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w');
  if(el){clearTimeout(hideT);clearTimeout(showT);showT=setTimeout(()=>showPop(el,false),pop.classList.contains('on')?90:250)}
 });
 document.addEventListener('pointerout',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #pop');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #pop');
  if(el&&!el.contains(e.relatedTarget)&&!e.relatedTarget?.closest?.('#pop')){clearTimeout(showT);hideT=setTimeout(hidePop,110)}
 });
 pop.addEventListener('pointerenter',()=>clearTimeout(hideT));
 document.addEventListener('click',e=>{
- const w=e.target.closest('#txt .w, #rt .w');
+ const w=e.target.closest('#txt .w, #rt .w, #fc .w');
  if(w){if(pinned&&popEl==w){hidePop();return}showPop(w,true);return}
  const nl=e.target.closest('#nl button');
  if(nl){const el=[...document.querySelectorAll('#txt .w')].find(x=>x.dataset.w==nl.dataset.w);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>showPop(el,true),250)}return}
@@ -519,7 +520,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key=='Escape'){hidePop();$('hi').classList.remove('on');if(isSpeaking())stopSpeak()}
- if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w'))showPop(e.target,true);
+ if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w, #fc .w'))showPop(e.target,true);
  if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
 });
 pop.addEventListener('click',async e=>{
@@ -908,6 +909,9 @@ const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w])
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(SP&&SP.state=='run')&&!['speed','listen'].includes(curMode())&&dueList().length)startCards()},20000);
 function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
 let trOpen=false;
+/* Card sentences: every dictionary word can be hovered or tapped like in the reader; the tested word only once revealed. */
+const zhWrap=t=>seg(t).map(x=>HAN.test(x)&&D.has(x)?`<span class="w" data-w="${esc(x)}">${esc(x)}</span>`:esc(x)).join('');
+function zhW(zh,w,o={}){if(!w)return zhWrap(zh);const m=o.blank?'<mark>＿＿</mark>':o.reveal?`<mark class="w" data-w="${esc(w)}">${esc(w)}</mark>`:`<mark>${esc(w)}</mark>`;return zh.split(w).map(zhWrap).join(m)}
 const mean3=w=>meanOf(w).split(/;\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,3).join('; ');
 const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</div>`;
 function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
@@ -919,17 +923,17 @@ function renderCard(){
   $('ahead')?.addEventListener('click',()=>startCards(true));return}
  setTimeout(()=>$('drx')?.addEventListener('click',()=>{drillT=null;startCards()}));
  const c=cardOf(w);if(!quiz)quiz=buildQuiz(w);const q=quiz;
- const ctx=c.zh?esc(c.zh).split(esc(w)).join(q.mode=='mcw'&&!shown?'<mark>＿＿</mark>':`<mark>${esc(w)}</mark>`):'';
+ const ctx=c.zh?zhW(c.zh,w,{blank:q.mode=='mcw'&&!shown,reveal:shown}):'';
  const canTr=shown&&c.en;
  const ctxH=ctx?`<div class="ctx${canTr?' tap':''}" lang="zh-CN" ${canTr?`id="ftr" role="button" tabindex="0" title="${trOpen?'Hide':'Show'} translation"`:''}>${ctx}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
  let front='',ask='';
  const EAR=`<div class="hz ear" lang="zh-CN">听</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen again">${SPK}</button></div>`;
  if(q.ear&&!shown)front=EAR;
- else if(q.mode=='ear')front=q.es?`<div class="ctx sc" lang="zh-CN">${esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div>`:`<div class="hz" lang="zh-CN">${esc(w)}</div>`;
+ else if(q.mode=='ear')front=q.es?`<div class="ctx sc" lang="zh-CN">${zhW(q.zh,w,{reveal:true})}</div>${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div>`:`<div class="hz" lang="zh-CN">${esc(w)}</div>`;
  else if(q.mode=='write'){const sn=sentFor(w);front=`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(short(meanOf(w)))}</div><div class="py" style="font-size:var(--m)">${pyHTML(pyOf(w))}</div>${sn&&!shown?`<div class="ctx mute" lang="zh-CN">${esc(sn[0]).split(esc(w)).join('<mark>＿＿</mark>')}</div>`:''}${shown?`<div class="hz" lang="zh-CN">${esc(w)}</div>`:`<div class="hwb" id="hwb"></div><div class="hwg" id="hwg" lang="zh-CN">${esc(q.got.join(''))}</div>`}`}
- else if(q.mode=='sent'){front=`<div class="ctx sc" lang="zh-CN">${esc(q.zh)}</div>${shown?`${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}`}
- if(q.mode=='recall'){front=q.fs?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${esc(q.fs[0]).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${shown?`${sPy(q.fs[0])}<div class="mute">${esc(q.fs[1])}</div>`:''}`:`<div class="hz" lang="zh-CN">${esc(w)}</div>${q.flip&&!shown?'':ctxH}`}
- const zs=q.sent?esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`):'';
+ else if(q.mode=='sent'){front=`<div class="ctx sc" lang="zh-CN">${zhW(q.zh)}</div>${shown?`${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}`}
+ if(q.mode=='recall'){front=q.fs?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${zhW(q.fs[0],w,{reveal:shown})}</div>${shown?`${sPy(q.fs[0])}<div class="mute">${esc(q.fs[1])}</div>`:''}`:`<div class="hz" lang="zh-CN">${esc(w)}</div>${q.flip&&!shown?'':ctxH}`}
+ const zs=q.sent?zhW(q.zh,w,{reveal:shown}):'';
  if(q.mode=='tones'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${shown?'':`<div><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div>`}`;ask='Which tones?'}
  else if(q.sent){front=q.mode=='mcm'?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${zs}</div>${shown?`${sPy(q.zh)}<div class="mute">${esc(q.en)}</div>`:''}`:q.mode=='mcw'?`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(q.en)}</div>${shown?`<div class="ctx" lang="zh-CN">${zs}</div>${sPy(q.zh)}`:''}`:'';ask=''}
  else if(q.mode=='mcm'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${ctxH}`;ask='What does it mean?'}
@@ -978,11 +982,11 @@ $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz
   return}});
 $('fc').addEventListener('change',e=>{if(e.target.id=='fmode'){const was=curMode();S.set.mode=e.target.value;save();if(['speed','listen'].includes(curMode())||['speed','listen'].includes(was)){if(practice&&drillT&&curMode()!='speed'){startDrill();return}startCards();return}quiz=Q[0]&&!shown?buildQuiz(Q[0]):quiz;renderCard()}});
 $('fc').addEventListener('click',e=>{
- if(e.target.closest('#ftr')){trOpen=!trOpen;renderCard();return}
+ if(e.target.closest('#ftr')&&!e.target.closest('.w')){trOpen=!trOpen;renderCard();return}
  if(e.target.closest('#hwh')&&quiz?.mode=='write'){quiz.hint=true;quiz.miss+=2;HW?.showOutline();e.target.closest('#hwh').disabled=true;return}
  if(e.target.closest('#hwx')&&quiz?.mode=='write'){quiz.gave=true;hwDone(false);return}
  if(quiz?.mode=='write'&&!shown&&e.target.closest('.card'))return;
- if(e.target.closest('#show')||!shown&&$('show')&&e.target.closest('.card')&&!e.target.closest('button,a,input,textarea,[data-say],#ftr')){shown=true;renderCard();if(Q[0])revSay();return}
+ if(e.target.closest('#show')||!shown&&$('show')&&e.target.closest('.card')&&!e.target.closest('button,a,input,textarea,[data-say],#ftr,.w')){shown=true;renderCard();if(Q[0])revSay();return}
  const o=e.target.closest('[data-o]');if(o){pick(+o.dataset.o);return}
  const bb=e.target.closest('[data-bb]');if(bb&&quiz&&!shown){const i=+bb.dataset.bb;if(!quiz.bank[i].u){quiz.bank[i].u=true;quiz.ans.push(i);renderCard()}return}
  const ba=e.target.closest('[data-ba]');if(ba&&quiz&&!shown){const i=quiz.ans.splice(+ba.dataset.ba,1)[0];quiz.bank[i].u=false;renderCard();return}

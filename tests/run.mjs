@@ -406,6 +406,21 @@ try {
     ok('no page errors (tour)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Flashcard sentences: words open the same pop-up as the reader; the tested word only after revealing.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'几':{...a,zh:'你好！你们几位？',en:'Hello! How many of you?'}};s.set.mode='mcm';s.set.ans='f';s.set.pyu='w'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(600);
+    const before = await p.$$eval('#fc .w', x => x.map(e => e.dataset.w));
+    await p.click('#show'); await p.waitForTimeout(200);
+    const after = await p.$$eval('#fc .w', x => x.map(e => e.dataset.w));
+    await p.click('#fc .w[data-w="位"]'); await p.waitForTimeout(200);
+    const pop = await p.isVisible('#pop') && (await p.textContent('#pop .hz')) == '位';
+    ok('flashcard sentence words open the pop-up', !before.includes('几') && after.includes('几') && after.includes('位') && pop, JSON.stringify([before, after, pop]));
+    ok('no page errors (card words)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();

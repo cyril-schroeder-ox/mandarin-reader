@@ -212,3 +212,4 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 #tbox{position:fixed;width:min(320px,calc(100vw - 16px));background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:14px 16px 12px;transition:top .3s ease,left .3s ease}
 #tbox h3{margin:0 0 4px;font-size:var(--m)}#tbox p{margin:0 0 12px;color:var(--mute);font-size:15px;line-height:1.45}
 #tbox .tbtn{gap:8px;align-items:center}.tdots{display:flex;gap:5px;margin-right:auto}.tdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--red)}
+#fc .w{cursor:pointer;border-radius:3px}#fc .w:hover,#fc .w.act{background:var(--line)}#fc mark.w:hover{filter:brightness(1.2)}
