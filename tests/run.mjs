@@ -323,10 +323,28 @@ try {
     for (let i = 0; i < 20 && await p.$('#fc [data-g], #show'); i++) { await p.click('#show', { timeout: 300 }).catch(() => {}); await p.click('[data-g="3"]', { timeout: 300 }).catch(() => {}); await p.waitForTimeout(100); }
     await p.click('#fc [data-pgo]'); await p.waitForTimeout(400);
     const h2 = await p.evaluate(() => location.hash), title = await p.textContent('#rt');
-    await p.click('#fin'); await p.waitForTimeout(300); await p.click('#fok'); await p.waitForTimeout(400);
+    await p.click('#fin'); await p.waitForTimeout(300);
+    for (let i = 0; i < 3 && await p.$('#fl [data-cq]'); i++) { await p.click('#fl [data-cq="0"]'); await p.click('#fok'); }
+    await p.click('#fok'); await p.waitForTimeout(400);
     const fin = await p.evaluate(() => JSON.parse(localStorage.mgr1plan).done);
     ok('today: reviews, new words, then the text', h0 == '#cards' && /3 new words/.test(next1) && plan.nw.length == 3 && plan.step == 1 && h2 == '#read' && fin, JSON.stringify([h0, next1, plan.nw, h2, title, fin]));
     ok('no page errors (today)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // Comprehension: finishing a text asks up to 3 meaning questions; a miss becomes a sentence card.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300); await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
+    await p.click('#fin'); await p.waitForTimeout(200);
+    const n = await p.$$eval('#fl [data-cq]', x => x.length), sub = await p.textContent('#fsub');
+    await p.click('#fl [data-cq="0"]'); await p.waitForTimeout(100);
+    const marked = await p.$$eval('#fl .ok', x => x.length);
+    for (let i = 0; i < 2; i++) { await p.click('#fok'); await p.click('#fl [data-cq="1"]'); }
+    await p.click('#fok'); await p.waitForTimeout(200);
+    const words = await p.$$eval('#fl .fin', x => x.length);
+    const st = await p.evaluate(() => { const s = JSON.parse(localStorage.mgr1); return [s.cq?.t01, Object.values(s.cards).filter(c => c.s).length] });
+    ok('comprehension questions after a text', n == 4 && sub == '1 / 3' && marked == 1 && words > 0 && st[0][1] == 3 && st[1] == 3 - st[0][0], JSON.stringify([n, sub, marked, words, st]));
+    ok('no page errors (comprehension)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
