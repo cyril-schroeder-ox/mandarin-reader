@@ -2,11 +2,11 @@
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
 function popHTML(w,sen){
  const e=D.get(w),gl=cur?.gl;const st=status(w);
- const forms=e?e.f.map((f,k)=>[f[0],cleanF(e)[k].join('; ')||f[1]]):(gl&&gl[w]?[gl[w]]:[[pyOf(w),meanOf(w)]]);
+ const forms=e?e.f.map((f,k)=>[f[0],richF(e)[k].length?richF(e)[k]:[{g:f[1],n:''}]]):(gl&&gl[w]?[[gl[w][0],[{g:gl[w][1],n:''}]]]:[[pyOf(w),[{g:meanOf(w),n:''}]]]);
  const chars=[...w].filter(c=>HAN.test(c));
  const card=S.cards[w];
  return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
- <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${esc(f[1])}</div>`).join('')}</div>
+ <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${f[1].map(x=>`${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}`).join('; ')}</div>`).join('')}</div>
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
  <div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>

@@ -4,7 +4,7 @@ const zhWrap=t=>seg(t).map(x=>HAN.test(x)&&D.has(x)?`<span class="w" data-w="${e
 function zhW(zh,w,o={}){if(!w)return zhWrap(zh);const m=o.blank?'<mark>＿＿</mark>':o.reveal?`<mark class="w" data-w="${esc(w)}">${esc(w)}</mark>`:`<mark>${esc(w)}</mark>`;return zh.split(w).map(zhWrap).join(m)}
 const mean3=w=>meanOf(w).split(/;\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,3).join('; ');
 const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</div>`;
-function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
+function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${senseHTML(sensesOf(w).filter(x=>!/^(variant|old variant|surname)/.test(x.g)),3)}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
 function renderCard(){
  const fc=$('fc');const w=Q[0];
  const modes=modesHTML()+(practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(drillName(drillT))}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'');

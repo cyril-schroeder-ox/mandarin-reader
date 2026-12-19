@@ -238,6 +238,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .popx{position:absolute;top:8px;right:8px;width:30px;height:30px;min-height:0;padding:0;display:grid;place-items:center;z-index:1}
 @font-face{font-family:"Du Kai";src:url(fonts/kai.woff2) format("woff2");font-display:swap}@font-face{font-family:"Du Xing";src:url(fonts/xing.woff2) format("woff2");font-display:swap}@font-face{font-family:"Du Cao";src:url(fonts/cao.woff2) format("woff2");font-display:swap}
 .entg{font:600 12px system-ui,sans-serif;min-height:0;padding:2px 7px;margin-left:6px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--mute);vertical-align:middle;cursor:pointer;letter-spacing:.04em}.entg.on{color:var(--ink);border-color:var(--ink)}
+.snn{color:var(--mute);font-size:.82em}.mean .sn+.sn{margin-top:2px}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -416,17 +417,24 @@ const stemW=t=>t.toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(x=>x.
 const FIT=new Map();
 /* Dictionary senses, cleaned for display: no "(loanword)", "etc", cross-references or variant notes. */
 const SKIPS=/^(variant|old variant|surname|abbr\.|CL:|see |also pr|Taiwan pr|also written|used in|\(bound form\)$)/i;
-function cleanS(str){return String(str).split(/;\s*/).map(m=>{m=m.trim();if(SKIPS.test(m))return '';
-  if(/^\([^()]*\)$/.test(m))m=m.slice(1,-1);else m=m.replace(/\s*\([^()]*\)/g,'').replace(/\s*\[[^\]]*\]/g,'');
-  return m.replace(/\betc\.?/g,'').replace(/\bsth\b/g,'something').replace(/\bsb\b/g,'somebody').replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:]+$/g,'').trim()}).filter(Boolean)}
-const CLN=new Map();const cleanF=e=>CLN.get(e)||(CLN.set(e,e.f.map(f=>cleanS(f[1]))),CLN.get(e));
+/* Each sense as {g: gloss, n: note}: parenthetical context becomes a muted note; pure noise (loanword, bound form, etc) is dropped. */
+const NOISE=/^(loanword|bound form|coll\.?|colloquial|literary|dialect|slang|old|archaic|onom\.|(also |Taiwan )pr\..*|abbr\..*)$/i;
+const tidy=t=>t.replace(/\s*\[[^\]]*\]/g,'').replace(/,?\s*\betc\.?/g,'').replace(/\bsth\b/g,'something').replace(/\bsb\b/g,'somebody').replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:]+$/g,'').trim();
+function richS(str){return String(str).split(/;\s*/).map(m=>{m=m.trim();if(SKIPS.test(m))return null;
+  const ns=[];let g=m;if(/^\([^()]*\)$/.test(m))g=m.slice(1,-1);else g=m.replace(/\s*\(([^()]*)\)/g,(_,x)=>{x=tidy(x);if(x&&!NOISE.test(x))ns.push(x);return ''});
+  g=tidy(g);return g?{g,n:ns.join('; ')}:null}).filter(Boolean)}
+const cleanS=str=>richS(str).map(x=>x.g);
+const CLN=new Map();const richF=e=>CLN.get(e)||(CLN.set(e,e.f.map(f=>richS(f[1]))),CLN.get(e));const cleanF=e=>richF(e).map(r=>r.map(x=>x.g));
 function senseFit(w,en0){const e=D.get(w);let c=null;try{c=S&&(S.cards[w]||DRC[w])}catch(_){}const en=en0||c&&!c.s&&c.en;if(!e||!en)return null;const key=w+'\n'+en;if(FIT.has(key))return FIT.get(key);
- const ctx=new Set(stemW(en)),F=cleanF(e);let best=null,best0=null;
- F.forEach((ms,k)=>ms.forEach((m,i)=>{const sc=stemW(m).filter(x=>ctx.has(x)).length;if(!sc)return;if(!best||sc>best.sc)best={sc,k,i};if(k==0&&(!best0||sc>best0.sc))best0={sc,k,i}}));
+ const ctx=new Set(stemW(en)),F=richF(e);let best=null,best0=null;
+ F.forEach((ms,k)=>ms.forEach((m,i)=>{const sc=stemW(m.g).filter(x=>ctx.has(x)).length;if(!sc)return;if(!best||sc>best.sc)best={sc,k,i};if(k==0&&(!best0||sc>best0.sc))best0={sc,k,i}}));
  if(best0)best=best0;
  let r=null;if(best&&(best.k||best.i)){const ms=F[best.k].slice();const top=ms.splice(best.i,1);
-  r={k:best.k,m:[...top,...ms,...F.filter((_,k)=>k!=best.k).flat()].join('; ')}}
+  const L=[...top,...ms,...F.filter((_,k)=>k!=best.k).flat()];r={k:best.k,L,m:L.map(x=>x.g).join('; ')}}
  FIT.set(key,r);return r}
+/* Senses for display, context sense first. */
+function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
+const senseHTML=(L,n)=>L.slice(0,n).map(x=>`<div class="sn">${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}</div>`).join('');
 function pyOf(w,gl){
  const e=D.get(w);if(e){const ft=senseFit(w);return e.f[ft?ft.k:0][0]}
  if(gl&&gl[w])return gl[w][0];
@@ -516,11 +524,11 @@ function renderRead(){
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
 function popHTML(w,sen){
  const e=D.get(w),gl=cur?.gl;const st=status(w);
- const forms=e?e.f.map((f,k)=>[f[0],cleanF(e)[k].join('; ')||f[1]]):(gl&&gl[w]?[gl[w]]:[[pyOf(w),meanOf(w)]]);
+ const forms=e?e.f.map((f,k)=>[f[0],richF(e)[k].length?richF(e)[k]:[{g:f[1],n:''}]]):(gl&&gl[w]?[[gl[w][0],[{g:gl[w][1],n:''}]]]:[[pyOf(w),[{g:meanOf(w),n:''}]]]);
  const chars=[...w].filter(c=>HAN.test(c));
  const card=S.cards[w];
  return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
- <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${esc(f[1])}</div>`).join('')}</div>
+ <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${f[1].map(x=>`${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}`).join('; ')}</div>`).join('')}</div>
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
  <div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>
@@ -956,7 +964,7 @@ const zhWrap=t=>seg(t).map(x=>HAN.test(x)&&D.has(x)?`<span class="w" data-w="${e
 function zhW(zh,w,o={}){if(!w)return zhWrap(zh);const m=o.blank?'<mark>＿＿</mark>':o.reveal?`<mark class="w" data-w="${esc(w)}">${esc(w)}</mark>`:`<mark>${esc(w)}</mark>`;return zh.split(w).map(zhWrap).join(m)}
 const mean3=w=>meanOf(w).split(/;\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,3).join('; ');
 const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</div>`;
-function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${esc(mean3(w))}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
+function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${senseHTML(sensesOf(w).filter(x=>!/^(variant|old variant|surname)/.test(x.g)),3)}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
 function renderCard(){
  const fc=$('fc');const w=Q[0];
  const modes=modesHTML()+(practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(drillName(drillT))}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'');

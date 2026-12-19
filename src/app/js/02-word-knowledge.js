@@ -16,17 +16,24 @@ const stemW=t=>t.toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(x=>x.
 const FIT=new Map();
 /* Dictionary senses, cleaned for display: no "(loanword)", "etc", cross-references or variant notes. */
 const SKIPS=/^(variant|old variant|surname|abbr\.|CL:|see |also pr|Taiwan pr|also written|used in|\(bound form\)$)/i;
-function cleanS(str){return String(str).split(/;\s*/).map(m=>{m=m.trim();if(SKIPS.test(m))return '';
-  if(/^\([^()]*\)$/.test(m))m=m.slice(1,-1);else m=m.replace(/\s*\([^()]*\)/g,'').replace(/\s*\[[^\]]*\]/g,'');
-  return m.replace(/\betc\.?/g,'').replace(/\bsth\b/g,'something').replace(/\bsb\b/g,'somebody').replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:]+$/g,'').trim()}).filter(Boolean)}
-const CLN=new Map();const cleanF=e=>CLN.get(e)||(CLN.set(e,e.f.map(f=>cleanS(f[1]))),CLN.get(e));
+/* Each sense as {g: gloss, n: note}: parenthetical context becomes a muted note; pure noise (loanword, bound form, etc) is dropped. */
+const NOISE=/^(loanword|bound form|coll\.?|colloquial|literary|dialect|slang|old|archaic|onom\.|(also |Taiwan )pr\..*|abbr\..*)$/i;
+const tidy=t=>t.replace(/\s*\[[^\]]*\]/g,'').replace(/,?\s*\betc\.?/g,'').replace(/\bsth\b/g,'something').replace(/\bsb\b/g,'somebody').replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:]+$/g,'').trim();
+function richS(str){return String(str).split(/;\s*/).map(m=>{m=m.trim();if(SKIPS.test(m))return null;
+  const ns=[];let g=m;if(/^\([^()]*\)$/.test(m))g=m.slice(1,-1);else g=m.replace(/\s*\(([^()]*)\)/g,(_,x)=>{x=tidy(x);if(x&&!NOISE.test(x))ns.push(x);return ''});
+  g=tidy(g);return g?{g,n:ns.join('; ')}:null}).filter(Boolean)}
+const cleanS=str=>richS(str).map(x=>x.g);
+const CLN=new Map();const richF=e=>CLN.get(e)||(CLN.set(e,e.f.map(f=>richS(f[1]))),CLN.get(e));const cleanF=e=>richF(e).map(r=>r.map(x=>x.g));
 function senseFit(w,en0){const e=D.get(w);let c=null;try{c=S&&(S.cards[w]||DRC[w])}catch(_){}const en=en0||c&&!c.s&&c.en;if(!e||!en)return null;const key=w+'\n'+en;if(FIT.has(key))return FIT.get(key);
- const ctx=new Set(stemW(en)),F=cleanF(e);let best=null,best0=null;
- F.forEach((ms,k)=>ms.forEach((m,i)=>{const sc=stemW(m).filter(x=>ctx.has(x)).length;if(!sc)return;if(!best||sc>best.sc)best={sc,k,i};if(k==0&&(!best0||sc>best0.sc))best0={sc,k,i}}));
+ const ctx=new Set(stemW(en)),F=richF(e);let best=null,best0=null;
+ F.forEach((ms,k)=>ms.forEach((m,i)=>{const sc=stemW(m.g).filter(x=>ctx.has(x)).length;if(!sc)return;if(!best||sc>best.sc)best={sc,k,i};if(k==0&&(!best0||sc>best0.sc))best0={sc,k,i}}));
  if(best0)best=best0;
  let r=null;if(best&&(best.k||best.i)){const ms=F[best.k].slice();const top=ms.splice(best.i,1);
-  r={k:best.k,m:[...top,...ms,...F.filter((_,k)=>k!=best.k).flat()].join('; ')}}
+  const L=[...top,...ms,...F.filter((_,k)=>k!=best.k).flat()];r={k:best.k,L,m:L.map(x=>x.g).join('; ')}}
  FIT.set(key,r);return r}
+/* Senses for display, context sense first. */
+function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
+const senseHTML=(L,n)=>L.slice(0,n).map(x=>`<div class="sn">${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}</div>`).join('');
 function pyOf(w,gl){
  const e=D.get(w);if(e){const ft=senseFit(w);return e.f[ft?ft.k:0][0]}
  if(gl&&gl[w])return gl[w][0];
