@@ -398,11 +398,11 @@ try {
     const { ctx, p } = await device(null, { tour: true });
     await p.click('#sgo'); await p.waitForTimeout(600);
     const on = await p.isVisible('#tour'); const steps = [];
-    for (let i = 0; i < 5; i++) { steps.push(await p.textContent('#th')); await p.click('#tnext'); }
+    for (let i = 0; i < 6; i++) { await p.waitForTimeout(450); const sp = await p.evaluate(() => { const r = document.getElementById('tspot').getBoundingClientRect(); return r.width > 0 && r.height > 0 }); steps.push(await p.textContent('#th') + '@' + (await p.evaluate(() => location.hash)) + (sp ? '' : '!')); await p.click('#tnext'); }
     const off = !(await p.isVisible('#tour'));
     await p.reload(); await p.waitForTimeout(600); const again = await p.isVisible('#tour');
     await p.goto(URL0 + '#settings'); await p.click('#tourb'); const re = await p.isVisible('#tour'); await p.click('#tskip');
-    ok('first-run tour shows once and replays from Settings', on && off && !again && re && steps.length == 5, steps.join(' / '));
+    ok('first-run tour shows once and replays from Settings', on && off && !again && re && steps.length == 6 && !steps.join().includes('!') && steps[3].includes('#cards') && steps[4].includes('#words'), steps.join(' / '));
     ok('no page errors (tour)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
