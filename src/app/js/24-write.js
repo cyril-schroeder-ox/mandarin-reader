@@ -5,13 +5,14 @@ function strokeData(c){const b=String(c.codePointAt(0)%64).padStart(2,'0');retur
 const canWrite=w=>{const cs=[...w];return cs.length>=1&&cs.length<=4&&cs.every(c=>HAN.test(c))};
 let HW=null;
 function hwStart(){const q=quiz;if(!q||q.mode!='write'||shown)return;const el=$('hwb');if(!el)return;const my=q;
- Promise.all([hwLib(),strokeData(q.chars[q.i])]).then(([,d])=>{if(quiz!==my||shown)return;if(!d){hwDone(true);return}
+ const alt=()=>{if(quiz!==my||shown)return;quiz={mode:'mcw',flip:1,ans:Q[0],opts:[Q[0]],picked:null};renderCard()};
+ Promise.all([hwLib(),strokeData(q.chars[q.i])]).then(([,d])=>{if(quiz!==my||shown)return;if(!d){alt();return}
   el.innerHTML='';const st=getComputedStyle(el),sz=el.clientWidth||260;
   HW=HanziWriter.create(el,q.chars[q.i],{width:sz,height:sz,padding:14,showCharacter:false,showOutline:q.hint,strokeColor:st.color,drawingColor:st.color,outlineColor:st.borderTopColor,highlightColor:'#d4a72c',drawingWidth:Math.max(14,sz/18),charDataLoader:(c,ok)=>ok({strokes:d[0],medians:d[1],radStrokes:[]})});
   HW.quiz({leniency:1.1,showHintAfterMisses:3,highlightOnComplete:true,
    onMistake:()=>{q.miss++},
    onComplete:s=>{q.got.push(q.chars[q.i]);const g=$('hwg');if(g)g.textContent=q.got.join('');
     setTimeout(()=>{if(quiz!==my)return;if(++q.i<q.chars.length)hwStart();else hwDone(false)},450)}})
- }).catch(()=>hwDone(true))}
+ }).catch(alt)}
 function hwDone(fail){const q=quiz;if(!q||q.mode!='write'||shown)return;q.fail=fail;HW=null;
  const n=q.chars.length;q.g=fail||q.gave?1:q.miss==0?3:q.miss<=n*2?2:1;shown=true;renderCard();revSay()}

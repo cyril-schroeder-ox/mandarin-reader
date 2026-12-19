@@ -2,7 +2,7 @@
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
 function popHTML(w,sen){
  const e=D.get(w),gl=cur?.gl;const st=status(w);
- const forms=e?e.f:(gl&&gl[w]?[gl[w]]:[[pyOf(w),meanOf(w)]]);
+ const forms=e?e.f.map((f,k)=>[f[0],cleanF(e)[k].join('; ')||f[1]]):(gl&&gl[w]?[gl[w]]:[[pyOf(w),meanOf(w)]]);
  const chars=[...w].filter(c=>HAN.test(c));
  const card=S.cards[w];
  return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
