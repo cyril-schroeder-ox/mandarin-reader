@@ -1,7 +1,7 @@
 /* ---------- streak & daily goal ---------- */
 const dkey=off=>{const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const goal=()=>1;
-const newToday=()=>{const t=new Date();t.setHours(0,0,0,0);return Object.values(S.cards).filter(c=>c.add>=+t).length};
+const newToday=()=>{const t=new Date();t.setHours(0,0,0,0);return Object.values(S.cards).filter(c=>c.add>=+t&&!c.s).length};
 const pts=off=>S.days[dkey(off)]||0;
 const okDay=off=>pts(off)>=goal()||!!S.g.frozen[dkey(off)];
 function hello(){const k=dkey(0);if(!S.setup||localStorage.mgr1hi==k)return;const first=!localStorage.mgr1hi;localStorage.mgr1hi=k;if(first)return;

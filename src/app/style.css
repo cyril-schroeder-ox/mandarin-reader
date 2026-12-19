@@ -189,3 +189,5 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .spd output{min-width:3.2em}
 .lgrp{position:relative;display:inline-flex}.lgrp .seg button{min-height:40px;padding:6px 14px}#lsn{color:var(--ink)}#rsb{padding:6px 10px;border-left:1.5px solid var(--line);font-variant-numeric:tabular-nums;color:var(--mute)}
 .spdpop{position:absolute;z-index:30;top:calc(100% + 6px);right:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 14px;white-space:nowrap}.spdpop .spd input{width:150px}
+.ctx.sc{color:var(--ink);font-size:clamp(26px,4.5vw,36px);line-height:1.6;max-width:560px;text-align:center}
+#ctab td.sz{font-family:var(--zh);font-size:var(--m)}

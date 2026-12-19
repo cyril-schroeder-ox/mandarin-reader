@@ -277,6 +277,27 @@ try {
     ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Sentence mining: a reader sentence becomes its own card, reviewed as a whole sentence.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300); await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
+    await p.click('#txt .w'); await p.waitForTimeout(200);
+    await p.click('#pop [data-act="scard"]'); await p.waitForTimeout(200);
+    const lab = await p.textContent('#pop [data-act="sun"]');
+    const st = await p.evaluate(() => Object.entries(JSON.parse(localStorage.mgr1).cards).filter(([k, c]) => c.s).map(([k, c]) => [k, c.en, c.tid]));
+    await setState(p, "for(const k in s.cards)if(!s.cards[k].s)delete s.cards[k]");
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
+    const front = await p.textContent('#fc .ctx.sc').catch(() => '');
+    await p.click('#show'); await p.waitForTimeout(200);
+    const back = await p.textContent('#fc .card');
+    await p.click('[data-g="3"]'); await p.waitForTimeout(200);
+    const after = await p.evaluate(() => Object.values(JSON.parse(localStorage.mgr1).cards).filter(c => c.s)[0]);
+    ok('sentence mining: add a sentence card and review it', st.length == 1 && lab == 'Remove card' && front == st[0][0] && back.includes(st[0][1]) && after.reps == 1, JSON.stringify([st, lab, front]));
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(400);
+    ok('sentence cards show in the card list', (await p.textContent('#ctab')).includes(st[0][1].slice(0, 20)));
+    ok('no page errors (sentence cards)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();

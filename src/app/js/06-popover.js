@@ -10,7 +10,7 @@ function popHTML(w,sen){
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
  <div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>
- ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
+ ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
 }
 let ptr=null;addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('keydown',()=>{ptr=null},{passive:true});
 function showPop(el,pin){
@@ -52,6 +52,8 @@ pop.addEventListener('click',async e=>{
  const sen=popSen!=null?cur.s[popSen]:null;
  if(a=='card'){addCard(w,sen?.[0],sen?.[1])}
  if(a=='uncard'){delCard(w)}
+ if(a=='scard'&&sen){addSent(sen[0],sen[1],cur.id)}
+ if(a=='sun'&&sen){delCard(sen[0])}
  if(a=='know'){if(S.cards[w]){S.cards[w].ivl=Math.max(21,S.cards[w].ivl);S.cards[w].due=Date.now()+21*DAY;pushCard(w)}else{KW.add(w);kStamp(w,1);if(w.length==1){KC.add(w);lvCheck()}}save()}
  if(a=='unknow'){KW.delete(w);kStamp(w,0);if(w.length==1)KC.delete(w);save()}
  if(a=='ssay'){speak(sen[0],.85*zr());return}

@@ -4,7 +4,7 @@ const hfMean=w=>mean3(w).split(/;\s*/).slice(0,2).join(', ');
 const enSay=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something').replace(/°C/g,' degrees Celsius').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/\s([,.;!?])/g,'$1').replace(/^[\s,;]+|[\s,;]+$/g,'');
 const HOW='How would you say:';
 function hfPool(){let ws=practice&&drillT?drillPool(drillT):dueList();if(!ws.length)ws=Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,30);return shuf([...ws])}
-function hfItem(w){const c=cardOf(w),sent=S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
+function hfItem(w){const c=cardOf(w),sent=c.s||S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
  const zh=sent?c.zh:w,en=sent?c.en:hfMean(w);const nz=[...zh].length,ne=en.split(/\s+/).length;
  if(dir=='e')return {w,c,sent,dir,q:[[HOW,'en'],[enSay(en),'en']],a:[[zh,'zh']],wait:Math.min(10000,1500+nz*600)};
  return {w,c,sent,dir,q:sent||!c.zh?[[zh,'zh']]:[[w,'zh'],[c.zh,'zh']],a:[[enSay(en),'en']],wait:Math.min(9000,1500+ne*350+(sent?nz*120:0))}}

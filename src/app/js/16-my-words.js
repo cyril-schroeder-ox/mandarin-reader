@@ -4,9 +4,9 @@ function charLevels(){if(CLV)return CLV;CLV=new Map();for(const [w,e] of D){if(!
 function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] of lg){st[w]=st[w]||{ok:0,bad:0};ok?st[w].ok++:st[w].bad++}
  const ws=Object.keys(st),bad=ws.filter(w=>st[w].bad),good=ws.filter(w=>!st[w].bad),acc=lg.length?Math.round(lg.filter(x=>x[1]).length/lg.length*100):0;
  let wk={r:0,ok:0,best:null,bestN:0};for(let o=0;o<7;o++){const l=S.log[dkey(o)]||[];wk.r+=l.length;wk.ok+=l.filter(x=>x[1]).length;if(l.length>wk.bestN){wk.bestN=l.length;wk.best=o}}
- const t7=Date.now()-7*DAY,wn=Object.values(S.cards).filter(c=>c.add>=t7).length,wt=Object.values(S.read).filter(x=>x>=t7).length;
+ const t7=Date.now()-7*DAY,wn=Object.values(S.cards).filter(c=>c.add>=t7&&!c.s).length,wt=Object.values(S.read).filter(x=>x>=t7).length;
  const dn=o=>o==0?'today':o==1?'yesterday':new Date(Date.now()-o*DAY).toLocaleDateString([], {weekday:'long'});
- const chip=(w,c)=>`<span lang="zh-CN" class="${c}" title="${esc(pyOf(w))} · ${esc(mean3(w))}${st[w].bad?` · wrong ${st[w].bad}×`:''}">${esc(w)}</span>`;
+ const chip=(w,c)=>`<span lang="zh-CN" class="${c}" title="${S.cards[w]?.s?esc(S.cards[w].en):`${esc(pyOf(w))} · ${esc(mean3(w))}`}${st[w].bad?` · wrong ${st[w].bad}×`:''}">${esc(w)}</span>`;
  const med=texMedal();
  $('recap').innerHTML=`<h2>Today</h2>${lg.length?`<p class="mute" style="margin-top:-6px">${lg.length} review${lg.length>1?'s':''} · ${acc}% right</p>
   ${bad.length?`<div class="wgrid rc">${bad.map(w=>chip(w,'bad')).join('')}</div>`:''}${good.length?`<div class="wgrid rc">${good.map(w=>chip(w,'good')).join('')}</div>`:''}
@@ -23,9 +23,9 @@ function renderUnits(){const el=$('units');el.hidden=S.set.ord=='fq';const f=foc
 $('units').addEventListener('click',e=>{const d=e.target.closest('[data-ud],[data-ul]');if(d){drillT=['u:'+(d.dataset.ud||d.dataset.ul)];pendingDrill=true;if(d.dataset.ul)S.set.mode='listen';else if(['speed','listen'].includes(curMode()))S.set.mode='mix';save();location.hash='#cards';return}
  const u=e.target.closest('[data-unit]');if(u){S.set.unit=u.dataset.unit;save();renderUnits()}});
 function renderWords(){renderUnits();
- const cards=Object.entries(S.cards);const mature=cards.filter(([,c])=>c.ivl>=21).length;
+ const cards=Object.entries(S.cards);const wc=cards.filter(([,c])=>!c.s),mature=wc.filter(([,c])=>c.ivl>=21).length;
  const known=WORDS.filter(w=>status(w)=='known').length;
- $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${cards.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueCount()}</b>cards due now</div>`;
+ $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${wc.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueCount()}</b>cards due now</div>`;
  renderRecap();
  $('kcn').textContent=`${KC.size}`;$('kwn').textContent=`${known}`;$('tleg').hidden=!cards.length;
  const wg={},wt={};for(const w of WORDS){const l=D.get(w)?.lv;if(!l)continue;const k=l>=7?7:l;wt[k]=(wt[k]||0)+1;if(status(w)=='known')(wg[k]=wg[k]||[]).push(w)}
@@ -37,7 +37,7 @@ function renderWords(){renderUnits();
  $('cg').innerHTML=Object.keys(groups).map(Number).sort((a,b)=>a-b).filter(l=>l<=gridLv).map(l=>{const g=groups[l],k=g.filter(c=>KC.has(c)).length;
   return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${k} of ${g.length} known</span><span class="bar"><i style="width:${k/g.length*100}%"></i></span></div><div class="cgrid">${g.map(c=>`<button class="${KC.has(c)?'on':''}" data-c="${esc(c)}" title="${esc(CH.get(c)?.p)} ${esc(CH.get(c)?.d)}" lang="zh-CN">${esc(c)}</button>`).join('')}</div>`}).join('');
  $('more').hidden=gridLv>=7;
- $('ctab').innerHTML=cards.length?`<thead><tr><th>Word</th><th>Pinyin</th><th>Meaning</th><th>Next</th><th></th></tr></thead><tbody>${cards.sort((a,b)=>a[1].due-b[1].due).map(([w,c])=>`<tr><td class="hz" lang="zh-CN">${esc(w)}</td><td>${pyHTML(pyOf(w))}</td><td>${esc(meanOf(w).slice(0,60))}</td><td>${c.due<=Date.now()?'Now':esc(new Date(c.due).toLocaleDateString())}</td><td><button class="btn ghost" style="min-height:36px;padding:4px 10px" data-del="${esc(w)}">Remove</button></td></tr>`).join('')}</tbody>`:'<tr><td class="mute">No flashcards yet.</td></tr>';
+ $('ctab').innerHTML=cards.length?`<thead><tr><th>Word</th><th>Pinyin</th><th>Meaning</th><th>Next</th><th></th></tr></thead><tbody>${cards.sort((a,b)=>a[1].due-b[1].due).map(([w,c])=>`<tr>${c.s?`<td class="sz" lang="zh-CN" colspan="2">${esc(w)}</td><td>${esc(c.en.slice(0,80))}</td>`:`<td class="hz" lang="zh-CN">${esc(w)}</td><td>${pyHTML(pyOf(w))}</td><td>${esc(meanOf(w).slice(0,60))}</td>`}<td>${c.due<=Date.now()?'Now':esc(new Date(c.due).toLocaleDateString())}</td><td><button class="btn ghost" style="min-height:36px;padding:4px 10px" data-del="${esc(w)}">Remove</button></td></tr>`).join('')}</tbody>`:'<tr><td class="mute">No flashcards yet.</td></tr>';
 }
 $('cg').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;kStamp(c,!KC.has(c));KC.has(c)?KC.delete(c):KC.add(c);lvCheck();save();renderWords()});
 $('remt').addEventListener('change',e=>{S.set.rem={...S.set.rem,t:e.target.value||'08:00'};save();renderRem()});

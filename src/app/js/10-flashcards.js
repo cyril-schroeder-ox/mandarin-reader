@@ -1,5 +1,8 @@
 /* ---------- flashcards (SM-2 style) ---------- */
 function addCard(w,zh,en,quiet){if(S.cards[w])return;S.cards[w]={ivl:0,ease:2.5,reps:0,lapses:0,due:Date.now(),add:Date.now(),zh:zh||'',en:en||''};KW.delete(w);pushCard(w);save()}
+/* Sentence cards live in S.cards keyed by the sentence, with s:1. */
+const isSC=w=>!!S.cards[w]?.s;const wKeys=()=>Object.keys(S.cards).filter(w=>!S.cards[w].s);
+function addSent(zh,en,tid){if(S.cards[zh])return;S.cards[zh]={ivl:0,ease:2.5,reps:0,lapses:0,due:Date.now(),add:Date.now(),zh,en:en||'',s:1,tid};pushCard(zh);save()}
 function delCard(w){delete S.cards[w];pushCard(w,true);save()}
 function next(c,g){
  const x={...c};const now=Date.now();
@@ -17,7 +20,7 @@ const OLDM={gap:'mcw',flip:'mcm',recall:'mix',typew:'py',types:'py',buildc:'buil
 const short=m=>{const p=String(m).split(/;\s*/).filter(x=>x&&!/^(variant|surname|old variant)/.test(x));return (p[0]||String(m)).slice(0,60)};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pool(w){
- const r=D.get(w)?.r??500;const cand=Object.keys(S.cards).filter(x=>x!=w);
+ const r=D.get(w)?.r??500;const cand=wKeys().filter(x=>x!=w);
  for(let i=Math.max(0,r-200);i<Math.min(WORDS.length,r+200)&&cand.length<80;i++){const x=WORDS[i];if(x!=w&&HAN.test(x)&&x.length==w.length)cand.push(x)}
  return shuf(cand);
 }
@@ -34,7 +37,7 @@ let UNIT=null,DRC={};
 const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- const c=cardOf(w),n=[...w].length,sn=sentFor(w);let m=curMode();
+ const c=cardOf(w);if(c?.s)return 'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
@@ -63,7 +66,7 @@ function sentFor(w){
 function buildTiles(w,chars){
  const [zh,en]=sentFor(w);const words=seg(zh).filter(x=>HAN.test(x));
  const toks=chars?words.join('').split(''):words;const tgt=toks.join('');
- const extra=[];const known=Object.keys(S.cards).concat(WORDS.slice(0,600)).filter(x=>HAN.test(x));
+ const extra=[];const known=wKeys().concat(WORDS.slice(0,600)).filter(x=>HAN.test(x));
  const src=chars?shuf(pool(w).concat(known).join('').split('')).filter(ch=>HAN.test(ch)):shuf(pool(w).filter(x=>x.length<=2).concat(shuf(known.filter(x=>x.length<=2)).slice(0,40)));
  for(const x of src){if(!tgt.includes(x)&&!extra.includes(x))extra.push(x);if(extra.length==(chars?4:3))break}
  return {zh,en,tgt,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[]};
@@ -71,7 +74,7 @@ function buildTiles(w,chars){
 const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
 function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn())q.flip=1;return q}
 function buildQuiz0(w){
- const mode=pickMode(w);if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
+ const mode=pickMode(w);if(mode=='sent'){const c=cardOf(w);return {mode,flip:1,zh:c.zh,en:c.en}}if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
  if(mode=='build'||mode=='buildc')return {mode,...buildTiles(w,mode=='buildc'),picked:null};
  if(mode=='tones'){const t=toneOpts(w);return {mode,ans:t.ans,opts:t.opts,picked:null}}
  if(mode=='parts'){const ch=partChar(w),pt=PARTS.p[ch];const extra=[];const all=shuf(Object.values(PARTS.p).flat());for(const x of all){if(!pt.includes(x)&&!extra.includes(x))extra.push(x);if(extra.length==4)break}

@@ -205,6 +205,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .spd output{min-width:3.2em}
 .lgrp{position:relative;display:inline-flex}.lgrp .seg button{min-height:40px;padding:6px 14px}#lsn{color:var(--ink)}#rsb{padding:6px 10px;border-left:1.5px solid var(--line);font-variant-numeric:tabular-nums;color:var(--mute)}
 .spdpop{position:absolute;z-index:30;top:calc(100% + 6px);right:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 14px;white-space:nowrap}.spdpop .spd input{width:150px}
+.ctx.sc{color:var(--ink);font-size:clamp(26px,4.5vw,36px);line-height:1.6;max-width:560px;text-align:center}
+#ctab td.sz{font-family:var(--zh);font-size:var(--m)}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -263,7 +265,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <div class="row"><input type="text" id="sq" placeholder="Search by character, pinyin or English" style="flex:1;min-width:220px"><button class="btn ghost" id="ahead10">Add the next 10 useful words</button><button class="btn ghost" id="undo10" hidden>Undo</button></div>
   <div class="scroll"><table id="sres"></table></div>
   <div class="units" id="units"></div>
-  <details class="fold"><summary><h2>Flashcard words</h2><span class="mute" id="fcn"></span></summary>
+  <details class="fold"><summary><h2>Flashcards</h2><span class="mute" id="fcn"></span></summary>
   <p class="tleg" id="tleg"><span class="t1">ā</span> 1st <span class="t2">á</span> 2nd <span class="t3">ǎ</span> 3rd <span class="t4">à</span> 4th <span class="t5">a</span> neutral</p>
   <div class="scroll"><table id="ctab"></table></div></details>
   <details class="fold"><summary><h2>Known words</h2><span class="mute" id="kwn"></span></summary>
@@ -454,7 +456,7 @@ function popHTML(w,sen){
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
  <div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>
- ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
+ ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
 }
 let ptr=null;addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('keydown',()=>{ptr=null},{passive:true});
 function showPop(el,pin){
@@ -496,6 +498,8 @@ pop.addEventListener('click',async e=>{
  const sen=popSen!=null?cur.s[popSen]:null;
  if(a=='card'){addCard(w,sen?.[0],sen?.[1])}
  if(a=='uncard'){delCard(w)}
+ if(a=='scard'&&sen){addSent(sen[0],sen[1],cur.id)}
+ if(a=='sun'&&sen){delCard(sen[0])}
  if(a=='know'){if(S.cards[w]){S.cards[w].ivl=Math.max(21,S.cards[w].ivl);S.cards[w].due=Date.now()+21*DAY;pushCard(w)}else{KW.add(w);kStamp(w,1);if(w.length==1){KC.add(w);lvCheck()}}save()}
  if(a=='unknow'){KW.delete(w);kStamp(w,0);if(w.length==1)KC.delete(w);save()}
  if(a=='ssay'){speak(sen[0],.85*zr());return}
@@ -649,6 +653,9 @@ async function topUp(){if(topping||!sample||!S.gen.length||!navigator.onLine)ret
 
 /* ---------- flashcards (SM-2 style) ---------- */
 function addCard(w,zh,en,quiet){if(S.cards[w])return;S.cards[w]={ivl:0,ease:2.5,reps:0,lapses:0,due:Date.now(),add:Date.now(),zh:zh||'',en:en||''};KW.delete(w);pushCard(w);save()}
+/* Sentence cards live in S.cards keyed by the sentence, with s:1. */
+const isSC=w=>!!S.cards[w]?.s;const wKeys=()=>Object.keys(S.cards).filter(w=>!S.cards[w].s);
+function addSent(zh,en,tid){if(S.cards[zh])return;S.cards[zh]={ivl:0,ease:2.5,reps:0,lapses:0,due:Date.now(),add:Date.now(),zh,en:en||'',s:1,tid};pushCard(zh);save()}
 function delCard(w){delete S.cards[w];pushCard(w,true);save()}
 function next(c,g){
  const x={...c};const now=Date.now();
@@ -666,7 +673,7 @@ const OLDM={gap:'mcw',flip:'mcm',recall:'mix',typew:'py',types:'py',buildc:'buil
 const short=m=>{const p=String(m).split(/;\s*/).filter(x=>x&&!/^(variant|surname|old variant)/.test(x));return (p[0]||String(m)).slice(0,60)};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pool(w){
- const r=D.get(w)?.r??500;const cand=Object.keys(S.cards).filter(x=>x!=w);
+ const r=D.get(w)?.r??500;const cand=wKeys().filter(x=>x!=w);
  for(let i=Math.max(0,r-200);i<Math.min(WORDS.length,r+200)&&cand.length<80;i++){const x=WORDS[i];if(x!=w&&HAN.test(x)&&x.length==w.length)cand.push(x)}
  return shuf(cand);
 }
@@ -683,7 +690,7 @@ let UNIT=null,DRC={};
 const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- const c=cardOf(w),n=[...w].length,sn=sentFor(w);let m=curMode();
+ const c=cardOf(w);if(c?.s)return 'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
@@ -712,7 +719,7 @@ function sentFor(w){
 function buildTiles(w,chars){
  const [zh,en]=sentFor(w);const words=seg(zh).filter(x=>HAN.test(x));
  const toks=chars?words.join('').split(''):words;const tgt=toks.join('');
- const extra=[];const known=Object.keys(S.cards).concat(WORDS.slice(0,600)).filter(x=>HAN.test(x));
+ const extra=[];const known=wKeys().concat(WORDS.slice(0,600)).filter(x=>HAN.test(x));
  const src=chars?shuf(pool(w).concat(known).join('').split('')).filter(ch=>HAN.test(ch)):shuf(pool(w).filter(x=>x.length<=2).concat(shuf(known.filter(x=>x.length<=2)).slice(0,40)));
  for(const x of src){if(!tgt.includes(x)&&!extra.includes(x))extra.push(x);if(extra.length==(chars?4:3))break}
  return {zh,en,tgt,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[]};
@@ -720,7 +727,7 @@ function buildTiles(w,chars){
 const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
 function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn())q.flip=1;return q}
 function buildQuiz0(w){
- const mode=pickMode(w);if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
+ const mode=pickMode(w);if(mode=='sent'){const c=cardOf(w);return {mode,flip:1,zh:c.zh,en:c.en}}if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
  if(mode=='build'||mode=='buildc')return {mode,...buildTiles(w,mode=='buildc'),picked:null};
  if(mode=='tones'){const t=toneOpts(w);return {mode,ans:t.ans,opts:t.opts,picked:null}}
  if(mode=='parts'){const ch=partChar(w),pt=PARTS.p[ch];const extra=[];const all=shuf(Object.values(PARTS.p).flat());for(const x of all){if(!pt.includes(x)&&!extra.includes(x))extra.push(x);if(extra.length==4)break}
@@ -807,7 +814,7 @@ const hfMean=w=>mean3(w).split(/;\s*/).slice(0,2).join(', ');
 const enSay=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something').replace(/°C/g,' degrees Celsius').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/\s([,.;!?])/g,'$1').replace(/^[\s,;]+|[\s,;]+$/g,'');
 const HOW='How would you say:';
 function hfPool(){let ws=practice&&drillT?drillPool(drillT):dueList();if(!ws.length)ws=Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,30);return shuf([...ws])}
-function hfItem(w){const c=cardOf(w),sent=S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
+function hfItem(w){const c=cardOf(w),sent=c.s||S.set.pyu=='s'&&c.zh&&c.en,dir=S.set.ld||'e';
  const zh=sent?c.zh:w,en=sent?c.en:hfMean(w);const nz=[...zh].length,ne=en.split(/\s+/).length;
  if(dir=='e')return {w,c,sent,dir,q:[[HOW,'en'],[enSay(en),'en']],a:[[zh,'zh']],wait:Math.min(10000,1500+nz*600)};
  return {w,c,sent,dir,q:sent||!c.zh?[[zh,'zh']]:[[w,'zh'],[c.zh,'zh']],a:[[enSay(en),'en']],wait:Math.min(9000,1500+ne*350+(sent?nz*120:0))}}
@@ -837,7 +844,7 @@ function hfDraw(){if(spdDrag){spdPend=true;return}const fc=$('fc'),dir=S.set.ld|
  $('drx')?.addEventListener('click',()=>{drillT=null;practice=false;renderHF()})}
 function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
-const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]||D.has(w)&&okNew(w)):[];
+const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]||D.has(w)&&okNew(w)).concat(Object.keys(S.cards).filter(k=>S.cards[k].s&&S.cards[k].tid==t.id)):[];
 const drillPool=ids=>[...new Set(ids.flatMap(id=>id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
 const drillName=ids=>{const a=ids[0]||'';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
 /* Unit drills: mostly words you know or are learning, with a new word every 4th card that comes back 2 and 6 cards later */
@@ -868,6 +875,7 @@ function renderCard(){
  const canTr=shown&&c.en;
  const ctxH=ctx?`<div class="ctx${canTr?' tap':''}" lang="zh-CN" ${canTr?`id="ftr" role="button" tabindex="0" title="${trOpen?'Hide':'Show'} translation"`:''}>${ctx}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
  let front='',ask='';
+ if(q.mode=='sent'){front=`<div class="ctx sc" lang="zh-CN">${esc(q.zh)}</div>${shown?`${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}`}
  if(q.mode=='recall'){front=q.fs?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${esc(q.fs[0]).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${shown?`${sPy(q.fs[0])}<div class="mute">${esc(q.fs[1])}</div>`:''}`:`<div class="hz" lang="zh-CN">${esc(w)}</div>${q.flip&&!shown?'':ctxH}`}
  const zs=q.sent?esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`):'';
  if(q.mode=='tones'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${shown?'':`<div><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div>`}`;ask='Which tones?'}
@@ -893,7 +901,7 @@ function renderCard(){
  else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
  else if(isB&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="bchk" style="width:100%">Check</button></div>`;
  else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
- fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${practice?'':`<span class="cnt">${Q.length} left</span>`}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
+ fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${practice?'':`<span class="cnt">${Q.length} left</span>`}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'&&q.mode!='sent'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
  if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
 }
 function imeDraw(){const q=quiz;if(!q||q.mode!='ime')return;
@@ -950,7 +958,7 @@ function fcKey(e){if(HF&&curMode()=='listen'){if(e.target.closest?.('.spd')&&e.k
 /* ---------- streak & daily goal ---------- */
 const dkey=off=>{const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const goal=()=>1;
-const newToday=()=>{const t=new Date();t.setHours(0,0,0,0);return Object.values(S.cards).filter(c=>c.add>=+t).length};
+const newToday=()=>{const t=new Date();t.setHours(0,0,0,0);return Object.values(S.cards).filter(c=>c.add>=+t&&!c.s).length};
 const pts=off=>S.days[dkey(off)]||0;
 const okDay=off=>pts(off)>=goal()||!!S.g.frozen[dkey(off)];
 function hello(){const k=dkey(0);if(!S.setup||localStorage.mgr1hi==k)return;const first=!localStorage.mgr1hi;localStorage.mgr1hi=k;if(first)return;
@@ -993,9 +1001,9 @@ function charLevels(){if(CLV)return CLV;CLV=new Map();for(const [w,e] of D){if(!
 function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] of lg){st[w]=st[w]||{ok:0,bad:0};ok?st[w].ok++:st[w].bad++}
  const ws=Object.keys(st),bad=ws.filter(w=>st[w].bad),good=ws.filter(w=>!st[w].bad),acc=lg.length?Math.round(lg.filter(x=>x[1]).length/lg.length*100):0;
  let wk={r:0,ok:0,best:null,bestN:0};for(let o=0;o<7;o++){const l=S.log[dkey(o)]||[];wk.r+=l.length;wk.ok+=l.filter(x=>x[1]).length;if(l.length>wk.bestN){wk.bestN=l.length;wk.best=o}}
- const t7=Date.now()-7*DAY,wn=Object.values(S.cards).filter(c=>c.add>=t7).length,wt=Object.values(S.read).filter(x=>x>=t7).length;
+ const t7=Date.now()-7*DAY,wn=Object.values(S.cards).filter(c=>c.add>=t7&&!c.s).length,wt=Object.values(S.read).filter(x=>x>=t7).length;
  const dn=o=>o==0?'today':o==1?'yesterday':new Date(Date.now()-o*DAY).toLocaleDateString([], {weekday:'long'});
- const chip=(w,c)=>`<span lang="zh-CN" class="${c}" title="${esc(pyOf(w))} · ${esc(mean3(w))}${st[w].bad?` · wrong ${st[w].bad}×`:''}">${esc(w)}</span>`;
+ const chip=(w,c)=>`<span lang="zh-CN" class="${c}" title="${S.cards[w]?.s?esc(S.cards[w].en):`${esc(pyOf(w))} · ${esc(mean3(w))}`}${st[w].bad?` · wrong ${st[w].bad}×`:''}">${esc(w)}</span>`;
  const med=texMedal();
  $('recap').innerHTML=`<h2>Today</h2>${lg.length?`<p class="mute" style="margin-top:-6px">${lg.length} review${lg.length>1?'s':''} · ${acc}% right</p>
   ${bad.length?`<div class="wgrid rc">${bad.map(w=>chip(w,'bad')).join('')}</div>`:''}${good.length?`<div class="wgrid rc">${good.map(w=>chip(w,'good')).join('')}</div>`:''}
@@ -1012,9 +1020,9 @@ function renderUnits(){const el=$('units');el.hidden=S.set.ord=='fq';const f=foc
 $('units').addEventListener('click',e=>{const d=e.target.closest('[data-ud],[data-ul]');if(d){drillT=['u:'+(d.dataset.ud||d.dataset.ul)];pendingDrill=true;if(d.dataset.ul)S.set.mode='listen';else if(['speed','listen'].includes(curMode()))S.set.mode='mix';save();location.hash='#cards';return}
  const u=e.target.closest('[data-unit]');if(u){S.set.unit=u.dataset.unit;save();renderUnits()}});
 function renderWords(){renderUnits();
- const cards=Object.entries(S.cards);const mature=cards.filter(([,c])=>c.ivl>=21).length;
+ const cards=Object.entries(S.cards);const wc=cards.filter(([,c])=>!c.s),mature=wc.filter(([,c])=>c.ivl>=21).length;
  const known=WORDS.filter(w=>status(w)=='known').length;
- $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${cards.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueCount()}</b>cards due now</div>`;
+ $('kpis').innerHTML=`<div><b>${KC.size}</b>characters known</div><div><b>${wc.length-mature}</b>words learning</div><div><b>${known}</b>dictionary words known</div><div><b>${dueCount()}</b>cards due now</div>`;
  renderRecap();
  $('kcn').textContent=`${KC.size}`;$('kwn').textContent=`${known}`;$('tleg').hidden=!cards.length;
  const wg={},wt={};for(const w of WORDS){const l=D.get(w)?.lv;if(!l)continue;const k=l>=7?7:l;wt[k]=(wt[k]||0)+1;if(status(w)=='known')(wg[k]=wg[k]||[]).push(w)}
@@ -1026,7 +1034,7 @@ function renderWords(){renderUnits();
  $('cg').innerHTML=Object.keys(groups).map(Number).sort((a,b)=>a-b).filter(l=>l<=gridLv).map(l=>{const g=groups[l],k=g.filter(c=>KC.has(c)).length;
   return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${k} of ${g.length} known</span><span class="bar"><i style="width:${k/g.length*100}%"></i></span></div><div class="cgrid">${g.map(c=>`<button class="${KC.has(c)?'on':''}" data-c="${esc(c)}" title="${esc(CH.get(c)?.p)} ${esc(CH.get(c)?.d)}" lang="zh-CN">${esc(c)}</button>`).join('')}</div>`}).join('');
  $('more').hidden=gridLv>=7;
- $('ctab').innerHTML=cards.length?`<thead><tr><th>Word</th><th>Pinyin</th><th>Meaning</th><th>Next</th><th></th></tr></thead><tbody>${cards.sort((a,b)=>a[1].due-b[1].due).map(([w,c])=>`<tr><td class="hz" lang="zh-CN">${esc(w)}</td><td>${pyHTML(pyOf(w))}</td><td>${esc(meanOf(w).slice(0,60))}</td><td>${c.due<=Date.now()?'Now':esc(new Date(c.due).toLocaleDateString())}</td><td><button class="btn ghost" style="min-height:36px;padding:4px 10px" data-del="${esc(w)}">Remove</button></td></tr>`).join('')}</tbody>`:'<tr><td class="mute">No flashcards yet.</td></tr>';
+ $('ctab').innerHTML=cards.length?`<thead><tr><th>Word</th><th>Pinyin</th><th>Meaning</th><th>Next</th><th></th></tr></thead><tbody>${cards.sort((a,b)=>a[1].due-b[1].due).map(([w,c])=>`<tr>${c.s?`<td class="sz" lang="zh-CN" colspan="2">${esc(w)}</td><td>${esc(c.en.slice(0,80))}</td>`:`<td class="hz" lang="zh-CN">${esc(w)}</td><td>${pyHTML(pyOf(w))}</td><td>${esc(meanOf(w).slice(0,60))}</td>`}<td>${c.due<=Date.now()?'Now':esc(new Date(c.due).toLocaleDateString())}</td><td><button class="btn ghost" style="min-height:36px;padding:4px 10px" data-del="${esc(w)}">Remove</button></td></tr>`).join('')}</tbody>`:'<tr><td class="mute">No flashcards yet.</td></tr>';
 }
 $('cg').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;kStamp(c,!KC.has(c));KC.has(c)?KC.delete(c):KC.add(c);lvCheck();save();renderWords()});
 $('remt').addEventListener('change',e=>{S.set.rem={...S.set.rem,t:e.target.value||'08:00'};save();renderRem()});
