@@ -212,6 +212,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .quest .seg.sm button{min-height:30px;padding:3px 10px;font-size:var(--s)}.btn.sm{min-height:30px;padding:3px 12px;font-size:var(--s)}.icon.sm{width:30px;height:30px;min-height:30px;font-size:13px}
 @media(max-width:600px){.quest .plan{flex-basis:100%;margin-left:0}.quest .plan #pend{margin-left:auto}.quest #pmin{flex:1}.quest #pmin button{flex:1}}
 .cqz{font-family:var(--zh);font-size:clamp(24px,4vw,32px);line-height:1.6;margin:6px 0 16px}#finish.cq h1{display:none}#finish .opts{margin-top:0}
+.wk2 i{font-style:normal;color:var(--mute);font-family:system-ui,sans-serif;font-size:.75em}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -710,7 +711,7 @@ let UNIT=null,DRC={};
 const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- const c=cardOf(w);if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
+ const c=cardOf(w);if(weakOn()&&!c?.s){UNIT=false;return toneWeak(w)?'tones':'mcw'}if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py','ear'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
@@ -745,7 +746,7 @@ function buildTiles(w,chars){
  return {zh,en,tgt,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[]};
 }
 const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
-function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn())q.flip=1;return q}
+function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn()&&!weakOn())q.flip=1;return q}
 function buildQuiz0(w){
  const mode=pickMode(w);if(mode=='sent'||mode=='sente'){const c=cardOf(w);return {mode:'sent',flip:1,zh:c.zh,en:c.en,ear:mode=='sente'}}
  if(mode=='ear'){const sn=S.set.pyu=='s'||curMode()=='mix'?sentFor(w):null;return {mode,flip:1,ear:1,zh:sn?sn[0]:w,en:sn?sn[1]:'',es:!!sn}}if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
@@ -757,11 +758,11 @@ function buildQuiz0(w){
   return {mode:'build',zh:w,en:mean3(w),tgt:w,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[],picked:null}}
  if(mode=='ime'){const sn=sentFor(w),useS=unitS(w);const zh=useS?sn[0]:w;return {mode,zh,en:useS?sn[1]:mean3(w),tgt:[...zh].filter(ch=>HAN.test(ch)).join(''),comp:[],val:'',hint:false}}
  const pl=pool(w);let opts=[],ans;
- if(unitS(w)&&(mode=='mcm'||mode=='mcw')){const [zh,en]=sentFor(w);const L=hanLen(zh);
+ if(!weakOn()&&unitS(w)&&(mode=='mcm'||mode=='mcw')){const [zh,en]=sentFor(w);const L=hanLen(zh);
   {const others=shuf(allTexts().flatMap(t=>t.s).map(unlabel).filter(x=>x[1]&&x[0]!=zh&&Math.abs(hanLen(x[0])-L)<=Math.max(3,L*.4)));ans=mode=='mcm'?en:zh;for(const x of others){const v=mode=='mcm'?x[1]:x[0];if(!opts.includes(v)&&v!=ans)opts.push(v);if(opts.length==3)break}}
   return {mode,sent:true,zh,en,ans,opts:shuf([ans,...opts]),picked:null}}
- if(mode=='mcm'){ans=short(meanOf(w));const seen=new Set([ans]);for(const x of pl){const m=short(meanOf(x));if(!seen.has(m)){seen.add(m);opts.push(m)}if(opts.length==3)break}}
- if(mode=='mcw'){ans=w;const same=pl.filter(x=>x.length==w.length);for(const x of [...same,...pl]){if(!opts.includes(x))opts.push(x);if(opts.length==3)break}}
+ if(mode=='mcm'){ans=short(meanOf(w));const seen=new Set([ans]),om={};for(const x of pl){const m=short(meanOf(x));if(!seen.has(m)){seen.add(m);opts.push(m);om[m]=x}if(opts.length==3)break}return {mode,ans,opts:shuf([ans,...opts]),picked:null,om}}
+ if(mode=='mcw'){ans=w;const same=pl.filter(x=>x.length==w.length);for(const x of [...partners(w),...same,...pl]){if(!opts.includes(x))opts.push(x);if(opts.length==3)break}}
  return {mode,ans,opts:shuf([ans,...opts]),picked:null};
 }
 let SP=null;
@@ -774,7 +775,7 @@ function renderSpeed(){const fc=$('fc');clearInterval(SP?.iv);
  if(SP.state=='over'){fc.innerHTML=modesHTML()+`<div class="card"><div class="big">${SP.score}</div><h2>${SP.nb?'New best!':'Time!'}</h2><p class="mute">${SP.wrong.length?'Missed: '+SP.wrong.map(w=>esc(w)).join(' '):'No mistakes.'}${SP.nb||!S.g.best60?'':` Best: ${S.g.best60}`}</p><button class="btn red" id="spgo">Play again</button></div>`;return}
  spDraw();SP.iv=setInterval(()=>{const left=Math.max(0,SP.end-Date.now());const b=$('sptime');if(b)b.style.width=(left/600)+'%';if(!left){clearInterval(SP.iv);SP.state='end';if(SP.score)addXP(1);renderSpeed()}},200)}
 function spDraw(){const it=SP.it;$('fc').innerHTML=modesHTML()+`<div class="card"><span class="combo">${SP.score}</span><div class="sptime"><i id="sptime" style="width:${Math.max(0,SP.end-Date.now())/600}%"></i></div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc(it.m)}</div></div><div class="opts">${it.opts.map((o,i)=>`<button data-sp="${i}" lang="zh-CN" class="${SP.flash&&o==it.w?'ok':SP.flash&&o==SP.flash?'bad':''}"><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`}
-function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
+function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o!=it.w)cfAdd(it.w,o);if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
 /* ---------- hands-free ---------- */
 let HF=null,wakeR=null,wlock=null;
 let enVoice=null;
@@ -863,11 +864,11 @@ function hfDraw(){if(spdDrag){spdPend=true;return}const fc=$('fc'),dir=S.set.ld|
  else body=`<div class="hz" style="font-size:var(--hero)">听</div>`;
  fc.innerHTML=modesHTML()+bar+`<div class="row" style="justify-content:center;margin-bottom:10px">${sw}</div><div class="card hf" id="hfc">${it?`<button class="icon" id="hfr" aria-label="Listen again" style="position:absolute;top:12px;right:12px">${SPK}</button>`:''}${body}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn ${HF.on?'ghost':'red'}" id="hfp" style="min-width:120px">${HF.on?'Pause':'Play'}</button><button class="btn ghost" id="hfn" aria-label="Next">${it&&!a?'Answer':'Next'} →</button></div><div class="row" style="justify-content:center;margin-top:12px">${spdHTML()}</div>${auOK()?'<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="hfau" hidden></button></div>':''}`;auUI();if(HF.on)hfMS();
  $('drx')?.addEventListener('click',()=>{drillT=null;practice=false;renderHF()})}
-function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
+function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())&&!weakOn()?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
 const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]||D.has(w)&&okNew(w)).concat(Object.keys(S.cards).filter(k=>S.cards[k].s&&S.cards[k].tid==t.id)):[];
-const drillPool=ids=>[...new Set(ids.flatMap(id=>id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
-const drillName=ids=>{const a=ids[0]||'';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
+const drillPool=ids=>[...new Set(ids.flatMap(id=>id=='w:'?weakList():id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
+const drillName=ids=>{const a=ids[0]||'';if(a=='w:')return 'Weak spots';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
 /* Unit drills: mostly words you know or are learning, with a new word every 4th card that comes back 2 and 6 cards later */
 let DG=null;
 function dgInit(ws){DG={fam:shuf(ws.filter(w=>status(w)!='new')),nw:ws.filter(w=>status(w)=='new'),soon:[],n:0,last:null}}
@@ -936,7 +937,7 @@ function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`)
  const v=pyLetters(q.val).slice(+b.dataset.n);q.val=v;const inp=$('ime');if(inp)inp.value=v;imeDraw();inp?.focus();return true}
 const revSay=()=>{if(Q[0]&&!quiz?.ear)speak(Q[0],.75)};
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
-function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();revSay()}
+function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];if(q.picked!=q.ans&&Q[0]&&!q.sent){if(q.mode=='mcw')cfAdd(Q[0],q.picked);else if(q.mode=='tones')cfAdd(Q[0],'~t');else if(q.mode=='mcm'&&q.om)cfAdd(Q[0],q.om[q.picked])}shown=true;renderCard();revSay()}
 let combo=0,comboHit=false;
 function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
@@ -1034,9 +1035,12 @@ function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] 
  $('recap').innerHTML=`<h2>Today</h2>${lg.length?`<p class="mute" style="margin-top:-6px">${lg.length} review${lg.length>1?'s':''} · ${acc}% right</p>
   ${bad.length?`<div class="wgrid rc">${bad.map(w=>chip(w,'bad')).join('')}</div>`:''}${good.length?`<div class="wgrid rc">${good.map(w=>chip(w,'good')).join('')}</div>`:''}
   ${bad.length?`<div class="row" style="margin-top:12px"><button class="btn ghost" id="redo">Practise the ${bad.length} missed</button></div>`:''}`:'<p class="mute" style="margin-top:-6px">No reviews yet today.</p>'}
-  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`;
+  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`+weakHTML();
+ $('wkd')?.addEventListener('click',()=>{drillT=['w:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('redo')?.addEventListener('click',()=>{pendingQ=bad;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'})}
 let pendingQ=null;
+function weakHTML(){const ws=weakList();if(ws.length<3)return '';
+ const shown=new Set();return `<h2 style="margin-top:26px">Weak spots</h2><div class="wgrid rc wk2">${ws.map(w=>{if(shown.has(w))return '';const p=partners(w)[0];if(p)shown.add(p);return `<span lang="zh-CN" class="bad" title="${esc(pyOf(w))} · ${esc(mean3(w))}">${esc(w)}${p?`<i> ↔ ${esc(p)}</i>`:toneWeak(w)?'<i> tones</i>':''}</span>`}).join('')}</div><div class="row" style="margin-top:12px"><button class="btn ghost" id="wkd">Drill weak spots</button></div>`}
 function renderUnits(){const el=$('units');el.hidden=S.set.ord=='fq';const f=focusUnit();
  const b=$('ahead10');if(b)b.textContent=S.set.ord!='fq'&&f?`Add 10 from ${f.n}`:'Add the next 10 useful words';if(el.hidden)return;
  const card=u=>{const p=uProg(u),on=f&&f.k==u.k;
@@ -1230,6 +1234,21 @@ function planHTML(){if(PLAN&&PLAN.done)return `<span class="qok plan">Session �
  return `<span class="plan"><span class="seg sm" id="pmin">${[5,10,20].map(m=>`<button data-pm="${m}">${m} min</button>`).join('')}</span></span>`}
 document.addEventListener('click',e=>{const m=e.target.closest('#pmin [data-pm]');if(m){planStart(+m.dataset.pm);return}
  if(e.target.closest('[data-pgo]')){planGo();return}if(e.target.closest('#pend')){PLAN=null;planSave();renderQuest()}});
+/* ---------- weak spots: words you mix up, drilled against what you mix them with ---------- */
+function cfAdd(w,o){if(!w||!o||w==o)return;const c=S.cf=S.cf||{};(c[w]=c[w]||{})[o]=(c[w][o]||0)+1;if(o[0]!='~')(c[o]=c[o]||{})[w]=(c[o][w]||0)+1;saveLocal()}
+let CFREQ=null;
+function lookAlike(ch,pool){if(!PARTS||!PARTS.p[ch])return [];if(!CFREQ){CFREQ={};for(const k in PARTS.p)for(const x of PARTS.p[k])CFREQ[x]=(CFREQ[x]||0)+1}
+ const mine=PARTS.p[ch];return pool.filter(x=>x!=ch&&PARTS.p[x]).map(x=>[x,PARTS.p[x].filter(y=>mine.includes(y)).reduce((a,y)=>a+1/CFREQ[y],0)]).filter(x=>x[1]>=1/40).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0])}
+function partners(w){const c=(S.cf||{})[w]||{};const out=Object.keys(c).filter(x=>x[0]!='~'&&(D.has(x)||CH.has(x))).sort((a,b)=>c[b]-c[a]);
+ if([...w].length==1&&out.length<3){const pool=[...new Set([...KC,...wKeys().filter(x=>[...x].length==1)])];for(const x of lookAlike(w,pool))if(!out.includes(x))out.push(x)}
+ return out.slice(0,3)}
+function weakList(){const sc={},cf=S.cf||{};
+ for(const w in cf)for(const o in cf[w])sc[w]=(sc[w]||0)+cf[w][o]*(o[0]=='~'?1:1.5);
+ for(const w of wKeys()){const l=S.cards[w].lapses||0;if(l)sc[w]=(sc[w]||0)+l*2}
+ for(let o=0;o<14;o++)for(const [w,ok] of S.log[dkey(o)]||[])if(!ok)sc[w]=(sc[w]||0)+1;
+ return Object.keys(sc).filter(w=>(D.has(w)||CH.has(w))&&!isSC(w)&&(S.cards[w]||status(w)=='known')).sort((a,b)=>sc[b]-sc[a]).slice(0,12)}
+const weakOn=()=>practice&&drillT?.[0]=='w:';
+const toneWeak=w=>{const c=(S.cf||{})[w]||{};return (c['~t']||0)>Object.keys(c).filter(x=>x[0]!='~').reduce((a,x)=>a+c[x],0)};
 }
 </script>
 <script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>

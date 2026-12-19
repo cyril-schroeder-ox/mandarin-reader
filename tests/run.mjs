@@ -347,6 +347,21 @@ try {
     ok('no page errors (comprehension)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Weak spots: wrong picks are remembered as pairs; the drill puts the confused word among the choices.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "for(const w of ['已','己','学生','医生'])s.cards[w]={...a,lapses:w=='学生'?2:0};s.cf={'已':{'己':3},'己':{'已':3},'医生':{'~t':2}};s.set.mode='mix'", card());
+    await p.goto(URL0 + '#words'); await p.reload(); await p.waitForTimeout(500); await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
+    const sec = await p.textContent('#recap');
+    await p.click('#wkd'); await p.waitForTimeout(500);
+    const seen = [];
+    for (let i = 0; i < 6; i++) { const t = await p.evaluate(() => [document.querySelector('#fc .card').textContent, [...document.querySelectorAll('#fc [data-o]')].map(b => b.textContent.slice(1)).join(',')]); seen.push(t); await p.click('#fc [data-o="0"]').catch(() => {}); await p.click('#fc [data-g]').catch(() => {}); await p.waitForTimeout(120); }
+    const pair = seen.some(([, o]) => o.includes('已') && o.includes('己'));
+    ok('weak spots list and contrast drill', sec.includes('Weak spots') && sec.includes('↔') && pair && seen[0][0].includes('Weak') === false, JSON.stringify(seen.slice(0, 3)));
+    ok('no page errors (weak spots)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();

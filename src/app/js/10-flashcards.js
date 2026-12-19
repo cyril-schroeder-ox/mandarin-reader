@@ -37,7 +37,7 @@ let UNIT=null,DRC={};
 const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- const c=cardOf(w);if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
+ const c=cardOf(w);if(weakOn()&&!c?.s){UNIT=false;return toneWeak(w)?'tones':'mcw'}if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py','ear'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
@@ -72,7 +72,7 @@ function buildTiles(w,chars){
  return {zh,en,tgt,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[]};
 }
 const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
-function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn())q.flip=1;return q}
+function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn()&&!weakOn())q.flip=1;return q}
 function buildQuiz0(w){
  const mode=pickMode(w);if(mode=='sent'||mode=='sente'){const c=cardOf(w);return {mode:'sent',flip:1,zh:c.zh,en:c.en,ear:mode=='sente'}}
  if(mode=='ear'){const sn=S.set.pyu=='s'||curMode()=='mix'?sentFor(w):null;return {mode,flip:1,ear:1,zh:sn?sn[0]:w,en:sn?sn[1]:'',es:!!sn}}if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
@@ -84,11 +84,11 @@ function buildQuiz0(w){
   return {mode:'build',zh:w,en:mean3(w),tgt:w,bank:shuf([...toks,...extra]).map(t=>({t,u:false})),ans:[],picked:null}}
  if(mode=='ime'){const sn=sentFor(w),useS=unitS(w);const zh=useS?sn[0]:w;return {mode,zh,en:useS?sn[1]:mean3(w),tgt:[...zh].filter(ch=>HAN.test(ch)).join(''),comp:[],val:'',hint:false}}
  const pl=pool(w);let opts=[],ans;
- if(unitS(w)&&(mode=='mcm'||mode=='mcw')){const [zh,en]=sentFor(w);const L=hanLen(zh);
+ if(!weakOn()&&unitS(w)&&(mode=='mcm'||mode=='mcw')){const [zh,en]=sentFor(w);const L=hanLen(zh);
   {const others=shuf(allTexts().flatMap(t=>t.s).map(unlabel).filter(x=>x[1]&&x[0]!=zh&&Math.abs(hanLen(x[0])-L)<=Math.max(3,L*.4)));ans=mode=='mcm'?en:zh;for(const x of others){const v=mode=='mcm'?x[1]:x[0];if(!opts.includes(v)&&v!=ans)opts.push(v);if(opts.length==3)break}}
   return {mode,sent:true,zh,en,ans,opts:shuf([ans,...opts]),picked:null}}
- if(mode=='mcm'){ans=short(meanOf(w));const seen=new Set([ans]);for(const x of pl){const m=short(meanOf(x));if(!seen.has(m)){seen.add(m);opts.push(m)}if(opts.length==3)break}}
- if(mode=='mcw'){ans=w;const same=pl.filter(x=>x.length==w.length);for(const x of [...same,...pl]){if(!opts.includes(x))opts.push(x);if(opts.length==3)break}}
+ if(mode=='mcm'){ans=short(meanOf(w));const seen=new Set([ans]),om={};for(const x of pl){const m=short(meanOf(x));if(!seen.has(m)){seen.add(m);opts.push(m);om[m]=x}if(opts.length==3)break}return {mode,ans,opts:shuf([ans,...opts]),picked:null,om}}
+ if(mode=='mcw'){ans=w;const same=pl.filter(x=>x.length==w.length);for(const x of [...partners(w),...same,...pl]){if(!opts.includes(x))opts.push(x);if(opts.length==3)break}}
  return {mode,ans,opts:shuf([ans,...opts]),picked:null};
 }
 let SP=null;
@@ -101,4 +101,4 @@ function renderSpeed(){const fc=$('fc');clearInterval(SP?.iv);
  if(SP.state=='over'){fc.innerHTML=modesHTML()+`<div class="card"><div class="big">${SP.score}</div><h2>${SP.nb?'New best!':'Time!'}</h2><p class="mute">${SP.wrong.length?'Missed: '+SP.wrong.map(w=>esc(w)).join(' '):'No mistakes.'}${SP.nb||!S.g.best60?'':` Best: ${S.g.best60}`}</p><button class="btn red" id="spgo">Play again</button></div>`;return}
  spDraw();SP.iv=setInterval(()=>{const left=Math.max(0,SP.end-Date.now());const b=$('sptime');if(b)b.style.width=(left/600)+'%';if(!left){clearInterval(SP.iv);SP.state='end';if(SP.score)addXP(1);renderSpeed()}},200)}
 function spDraw(){const it=SP.it;$('fc').innerHTML=modesHTML()+`<div class="card"><span class="combo">${SP.score}</span><div class="sptime"><i id="sptime" style="width:${Math.max(0,SP.end-Date.now())/600}%"></i></div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc(it.m)}</div></div><div class="opts">${it.opts.map((o,i)=>`<button data-sp="${i}" lang="zh-CN" class="${SP.flash&&o==it.w?'ok':SP.flash&&o==SP.flash?'bad':''}"><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`}
-function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
+function spPick(i){if(!SP||SP.state!='run'||SP.lock)return;const it=SP.it,o=it.opts[i];if(o!=it.w)cfAdd(it.w,o);if(o==it.w){SP.score++;SP.it=spItem();SP.flash=null;spDraw()}else{SP.wrong.push(it.w);SP.flash=o;SP.lock=true;spDraw();setTimeout(()=>{SP.lock=false;SP.flash=null;if(SP.state=='run'){SP.it=spItem();spDraw()}},700)}}
