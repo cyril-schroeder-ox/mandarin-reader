@@ -452,6 +452,21 @@ try {
     ok('no page errors (tone pairs)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Measure words and grammar: blanks in sentences from texts, with a short note after answering.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(500);
+    const n = await p.$$eval('.gmg span', x => x.length);
+    await p.click('#gmd'); await p.waitForTimeout(500);
+    const f = await p.evaluate(() => [document.querySelector('#fc .card mark')?.textContent, [...document.querySelectorAll('#fc [data-o]')].map(b => b.textContent.slice(1))]);
+    await p.click('#fc [data-o="0"]'); await p.waitForTimeout(200);
+    const note = await p.evaluate(() => [document.querySelector('#fc .card mark')?.textContent, document.querySelector('#fc .card .mean')?.textContent || '']);
+    const st = await p.evaluate(() => Object.values(JSON.parse(localStorage.mgr1).gm || {}).reduce((a, v) => a + v[1], 0));
+    ok('measure word and grammar drill', n >= 3 && f[0] == '＿' && f[1].length >= 3 && new Set(f[1]).size == f[1].length && f[1].includes(note[0]) && note[1].length > 3 && st == 1, JSON.stringify([n, f, note, st]));
+    ok('no page errors (grammar)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Review spacing follows measured recall on mature reviews.
   {
     const { ctx, p } = await device();
