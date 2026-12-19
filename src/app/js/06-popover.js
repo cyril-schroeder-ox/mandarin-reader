@@ -90,7 +90,7 @@ $('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.
 $('czagain').addEventListener('click',()=>startCloze());
 $('czbank').addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b||!CZ||CZ.done)return;let i=CZ.g[CZ.sel]&&!CZ.g[CZ.sel].f?CZ.sel:CZ.g.findIndex(g=>!g.f);if(i<0)return;CZ.g[i].f=b.dataset.cb;const nx=CZ.g.findIndex(g=>!g.f);CZ.sel=nx<0?i:nx;renderRead()});
 $('txt').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(!b||!CZ||CZ.done)return;const i=+b.dataset.gi;if(CZ.g[i].f){CZ.g[i].f=null}CZ.sel=i;renderRead()});
-$('lsn').addEventListener('click',()=>{if($('lsn').textContent=='Stop'||isSpeaking()){stopSpeak();return}speak(cur.s.map(x=>x[0]).join(''),.8*zr(),1)});
+$('lsn').addEventListener('click',()=>{if($('lsn').textContent=='Stop'||isSpeaking()){stopSpeak();return}speak(cur.s.map(x=>x[0]),.8*zr(),1)});
 const skipped=new Set();
 function openText(id){S.set.cur=id;save();renderRead();scrollTo(0,0)}
 $('nxt').addEventListener('click',()=>{if(hp<hist.length-1){hp++;return openText(hist[hp])}

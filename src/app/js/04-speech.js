@@ -5,8 +5,9 @@ function pickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^(zh|cmn
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 let sayT=0;
 function setLsn(on){const b=$('lsn');if(b)b.textContent=on?'Stop':'Listen';clearInterval(sayT);if(on)sayT=setInterval(()=>{try{if(!speechSynthesis.speaking&&!speechSynthesis.pending)setLsn(false)}catch(e){setLsn(false)}},400)}
-function isSpeaking(){try{return speechSynthesis.speaking||speechSynthesis.pending}catch(e){return false}}
-function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}setLsn(false)}
+function setLsnRec(on){clearInterval(sayT);const b=$('lsn');if(b)b.textContent=on?'Stop':'Listen'}
+function isSpeaking(){if(REC.on)return true;try{return speechSynthesis.speaking||speechSynthesis.pending}catch(e){return false}}
+function stopSpeak(){if(REC.on){REC.tok++;REC.on=false;try{wakeR&&wakeR()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}setLsn(false)}
 /* A lone character with several readings is often voiced with the wrong one (还 as huán).
    Speak a single-reading character with the same sound instead (孩 for hái). */
 let HOMO=null;
@@ -14,8 +15,14 @@ function sayFix(t){if([...t].length!=1)return t;const e=D.get(t);if(!e||new Set(
  const p=e.f[0][0].toLowerCase();if(!/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(p))return t;
  if(!HOMO){HOMO={};for(const c of CORDER){const x=CH.get(c);if(!x?.p||x.p.includes('/'))continue;const d=D.get(c);if(d&&new Set(d.f.map(f=>f[0].toLowerCase())).size>1)continue;const k=x.p.toLowerCase();if(!(k in HOMO))HOMO[k]=c}}
  return HOMO[p]||t}
+/* Recorded clips first (the same voice as hands-free), device speech when a clip is missing. t may be a list of sentences. */
+const REC={on:false,tok:0};
 function speak(t,rate=.85,track){
- t=sayFix(t);
+ const parts=(Array.isArray(t)?t:[t]).map(sayFix);
+ if(AU.state=='ok'&&AU.idx&&parts.every(x=>AU.idx.c['zh'+fnv(x)])){stopSpeak();auUnlock();const my=++REC.tok;REC.on=true;if(track)setLsnRec(true);
+  (async()=>{for(const x of parts){const b=await auBlob('zh',x).catch(()=>null);if(my!=REC.tok)return;if(!b||!await auPlay(b,zr()))break;if(my!=REC.tok)return;if(parts.length>1)await new Promise(r=>setTimeout(r,250))}
+   if(my==REC.tok){REC.on=false;if(track)setLsnRec(false)}})();return}
+ t=parts.join('');
  const go=u=>{if(track){u.onend=u.onerror=()=>setLsn(false);setLsn(true)}speechSynthesis.speak(u)};
  if(zhVoice){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=zhVoice;u.lang=zhVoice.lang;u.rate=rate;go(u);return}catch(e){}}
  if(tts){tts.speak(t,{language:'zh-CN',rate:Math.max(.5,rate)}).catch(()=>{});return}

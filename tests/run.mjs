@@ -270,6 +270,10 @@ try {
     ok('speed shows on the slider label', (await p.textContent('#fc .spd output')) == '0.70×');
     await p.click('#hfp').catch(() => {}); await p.goto(URL0 + '#read'); await p.reload(); await p.waitForTimeout(600);
     ok('reader keeps the same speed', (await p.inputValue('#rspd input')) == '0.7' && (await p.textContent('#rsb')) == '0.70×');
+    await p.evaluate(() => { window.__plays = 0; window.__said = 0; }); await p.click('#lsn'); await p.waitForTimeout(1500);
+    const lr = await p.evaluate(() => [window.__plays, window.__said, document.querySelector('#lsn').textContent]);
+    await p.click('#lsn'); await p.waitForTimeout(300);
+    ok('reader Listen uses the recorded voice, and Stop stops it', lr[0] > 0 && lr[1] == 0 && lr[2] == 'Stop' && (await p.textContent('#lsn')) == 'Listen', lr.join(', '));
     ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
