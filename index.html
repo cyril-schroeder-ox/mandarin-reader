@@ -215,17 +215,25 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .wk2 i{font-style:normal;color:var(--mute);font-family:system-ui,sans-serif;font-size:.75em}
 .hwb{width:min(280px,70vw);aspect-ratio:1;margin:8px auto 0;border:1.5px dashed var(--line);border-radius:14px;color:var(--ink);touch-action:none;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
 .hwg{font-family:var(--zh);font-size:var(--l);min-height:1.4em;letter-spacing:.1em}
+#setb{color:#fff;width:40px;height:40px;padding:9px;border-radius:10px;align-self:center;display:grid;place-items:center;opacity:.9}#setb:hover{background:rgba(255,255,255,.15);opacity:1}#setb svg{width:22px;height:22px}
+.heat{margin-top:4px}.hsc{overflow-x:auto;padding-bottom:4px}.hm,.hg{display:grid;grid-template-columns:repeat(53,12px);gap:3px;width:max-content}.hm{font-size:11px;color:var(--mute);height:16px}.hm span{white-space:nowrap;overflow:visible}
+.hg>div{display:grid;grid-template-rows:repeat(7,12px);gap:3px}.heat i{display:block;width:12px;height:12px;border-radius:3px;background:var(--line)}.heat i.x{background:none}
+.heat .l1{background:color-mix(in srgb,var(--t2) 30%,var(--line))}.heat .l2{background:color-mix(in srgb,var(--t2) 55%,var(--line))}.heat .l3{background:color-mix(in srgb,var(--t2) 80%,var(--line))}.heat .l4{background:var(--t2)}
+.hl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:var(--s);color:var(--mute)}.hk{display:inline-flex;align-items:center;gap:3px}.hk i{width:10px;height:10px}
+@media(max-width:600px){.hin>.row{gap:4px!important;flex-wrap:nowrap}.stats{gap:12px}#setb,#thm{width:34px;height:34px;padding:6px}#setb svg,#thm svg{width:20px;height:20px}}
+.heat{width:max-content;max-width:100%}#v-settings h1+h2{margin-top:18px!important}
+@media(max-width:380px){.stats{gap:9px;font-size:10px}#setb,#thm{width:30px;padding:5px}}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header><div class="hin">
  <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Dú</b><small>Read, hover, remember</small></div></div>
- <div class="row" style="gap:18px"><div class="stats" id="stats"></div><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
+ <div class="row" style="gap:18px"><div class="stats" id="stats"></div><a id="setb" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
  <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
 </div></header>
 <main>
- <a id="syncwarn" class="warnbar" href="#words" hidden>Sync stopped: your GitHub key no longer works. Paste a new one in My words.</a>
+ <a id="syncwarn" class="warnbar" href="#settings" hidden>Sync stopped: your GitHub key no longer works. Paste a new one in Settings.</a>
  <div id="quest" class="quest"></div>
  <div id="load">Loading dictionary… <span id="lp"></span></div>
 
@@ -283,11 +291,17 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <details class="fold"><summary><h2>Known characters</h2><span class="mute" id="kcn"></span></summary>
   <div id="cg"></div>
   <div class="row" style="margin-top:12px"><button class="btn ghost" id="more">Show higher levels</button></div></details>
-  <h2 style="margin-top:34px" id="remh">Streak and reminders</h2>
-  <p class="mute" style="margin-top:-6px"><span id="bestx"></span></p>
+  <h2 style="margin-top:34px">Activity</h2>
+  <div class="heat" id="heat"></div>
+  <p class="mute" id="bestx" style="margin-top:8px"></p>
+ </section>
+
+ <section class="view" id="v-settings">
+  <h1>Settings</h1>
+  <h2 id="remh">Reminders</h2>
   <div class="row" id="remrow" style="margin-top:14px"><span>Morning reminder at</span><input type="time" id="remt" value="08:00" style="width:140px"><button class="btn ghost" id="remb">Turn on reminders</button></div>
   <p class="mute" id="remst" style="margin:8px 0 0"></p>
-  <h2 style="margin-top:34px">Backup</h2>
+  <h2 style="margin-top:34px" id="bkh">Backup</h2>
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
@@ -332,7 +346,7 @@ S=loadLocal();
 let KW=new Set(S.kw),KC=new Set(S.kc);
 function saveLocal(){S.kw=[...KW];S.kc=[...KC].join('');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let pt=null;
-function mergeGx(x){try{const o=JSON.parse(x||'{}');const L=o.log||{};for(const k in L)if(!S.log[k]||L[k].length>S.log[k].length)S.log[k]=L[k];const g=o.g||{};
+function mergeGx(x){try{const o=JSON.parse(x||'{}');mergeTm(o.tm);const L=o.log||{};for(const k in L)if(!S.log[k]||L[k].length>S.log[k].length)S.log[k]=L[k];const g=o.g||{};
  S.g.frz=Math.max(S.g.frz,g.frz||0);for(const f of ['mc','mw'])if(g[f]!=null)S.g[f]=Math.max(S.g[f]||0,g[f]);S.g.best60=Math.max(S.g.best60,g.best60||0);for(const f of ['frozen','fe','qd'])Object.assign(S.g[f],g[f]||{});for(const f of ['lv','med'])S.g[f]=[...new Set([...S.g[f],...(g[f]||[])])]}catch(e){}}
 function save(){saveLocal();clearTimeout(pt);pt=setTimeout(pushProfile,800);stats();if(SA){clearTimeout(gsT);gsT=setTimeout(gsync,15000)}}
 function kStamp(w,on){(S[on?'ka':'kx']=S[on?'ka':'kx']||{})[w]=Date.now()}
@@ -1070,7 +1084,7 @@ function renderWords(){renderUnits();
  const wa={};if(kwAll)for(const w of WORDS){const l=D.get(w)?.lv;if(l)(wa[l>=7?7:l]=wa[l>=7?7:l]||[]).push(w)}
  const lvs=kwAll?Object.keys(wt).map(Number).sort((a,b)=>a-b).filter(l=>l<=kwLv):Object.keys(wg).map(Number).sort((a,b)=>a-b);
  $('kwg').innerHTML=lvs.map(l=>{const n=(wg[l]||[]).length,g=kwAll?wa[l]:wg[l];return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${n} of ${wt[l]} known</span><span class="bar"><i style="width:${n/wt[l]*100}%"></i></span></div><div class="wgrid">${g.map(w=>`<span lang="zh-CN" class="${!kwAll||status(w)=='known'?'on':''}" title="${esc(pyOf(w))} · ${esc(mean3(w))}">${esc(w)}</span>`).join('')}</div>`}).join('')||'<p class="mute">None yet.</p>';
- $('kwmore').hidden=!kwAll||kwLv>=7;$('fcn').textContent=`${cards.length}`;renderRem();
+ $('kwmore').hidden=!kwAll||kwLv>=7;$('fcn').textContent=`${cards.length}`;renderHeat();
  const L=charLevels(),groups={};for(const c of CORDER){const l=L.get(c);if(l)(groups[l]=groups[l]||[]).push(c)}
  $('cg').innerHTML=Object.keys(groups).map(Number).sort((a,b)=>a-b).filter(l=>l<=gridLv).map(l=>{const g=groups[l],k=g.filter(c=>KC.has(c)).length;
   return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${k} of ${g.length} known</span><span class="bar"><i style="width:${k/g.length*100}%"></i></span></div><div class="cgrid">${g.map(c=>`<button class="${KC.has(c)?'on':''}" data-c="${esc(c)}" title="${esc(CH.get(c)?.p)} ${esc(CH.get(c)?.d)}" lang="zh-CN">${esc(c)}</button>`).join('')}</div>`}).join('');
@@ -1087,7 +1101,6 @@ $('remb').addEventListener('click',async()=>{
   S.set.rem={...S.set.rem,on:true};save();startRem();renderRem()}catch(e){$('remst').textContent='Could not turn on reminders here.'}
 });
 function renderRem(){
- $('bestx').textContent=`Best streak: ${best()} day${best()==1?"":"s"}`;
  $('remt').value=S.set.rem?.t||'08:00';
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
@@ -1136,10 +1149,10 @@ function stats(){unitCheck();
 }
 function route(){hfStop();if(isSpeaking())stopSpeak();
  if(!ready)return;hidePop();if(SP){clearInterval(SP.iv);SP=null}
- const v=(location.hash.slice(1)||'read');const ok=['read','library','cards','words'].includes(v)?v:'read';
+ const v=(location.hash.slice(1)||'read');const ok=['read','library','cards','words','settings'].includes(v)?v:'read';
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==ok));
- if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){if(drillT&&(pendingDrill||practice))startDrill();else{drillT=null;startCards(pendingQ||undefined)}pendingQ=null}if(ok=='words')renderWords();stats();
+ if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){if(drillT&&(pendingDrill||practice))startDrill();else{drillT=null;startCards(pendingQ||undefined)}pendingQ=null}if(ok=='words')renderWords();if(ok=='settings')renderRem();stats();
 }
 addEventListener('hashchange',route);
 
@@ -1148,7 +1161,7 @@ const hex=w=>[...w].map(c=>c.codePointAt(0).toString(16)).join('-');
 const P=s=>`data/users/${uid}/${s}`;
 function setSync(t){$('sync').textContent=t}
 function fail(){if(!S.dirty){S.dirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}setSync('Offline: your progress is saved here and will sync when you are back online.')}
-async function pushProfile(){if(!db||!uid||!S.setup)return false;try{saveLocal();await db.doc(P('profile')).set({v:1,setup:true,kc:S.kc,kw:S.kw.join('|'),set:S.set,read:S.read,days:S.days,gx:JSON.stringify({log:S.log,g:S.g}),at:Date.now()});setSync('Progress is saved to your Claude account and syncs across devices.');return true}catch(e){fail();return false}}
+async function pushProfile(){if(!db||!uid||!S.setup)return false;try{saveLocal();await db.doc(P('profile')).set({v:1,setup:true,kc:S.kc,kw:S.kw.join('|'),set:S.set,read:S.read,days:S.days,gx:JSON.stringify({log:S.log,g:S.g,tm:S.tm||{}}),at:Date.now()});setSync('Progress is saved to your Claude account and syncs across devices.');return true}catch(e){fail();return false}}
 async function pushCard(w,del,sy){if(!sy){if(del||!S.cards[w])(S.del=S.del||{})[w]=Date.now();else S.cards[w].m=Date.now()}if(!db||!uid)return true;try{const d=db.doc(P('lists/cards/'+hex(w)));del||!S.cards[w]?await d.delete():await d.set({w,...S.cards[w]});return true}catch(e){fail();return false}}
 async function pushText(t){if(!db||!uid)return true;try{await db.doc(P('lists/texts/'+t.id)).set({j:JSON.stringify(t)});return true}catch(e){fail();return false}}
 let syncing=false;
@@ -1193,7 +1206,7 @@ function mergeIn(R){if(!R||!R.v)return;
  for(const w in S.cards){const c=S.cards[w];if((S.del[w]||0)>(c.m||c.add||0))delete S.cards[w];else KW.delete(w)}
  mx(S.read,R.read);mx(S.days,R.days);
  const ids=new Set(S.gen.map(t=>t.id));for(const t of R.gen||[])if(!ids.has(t.id))S.gen.push(t);
- mergeGx(JSON.stringify({log:R.log||{},g:R.g||{}}));if(R.setup)S.setup=true}
+ mergeGx(JSON.stringify({log:R.log||{},g:R.g||{},tm:R.tm||{}}));if(R.setup)S.setup=true}
 async function gistId(){let id=localStorage.getItem(GK);if(id)return id;
  for(let pg=1;pg<6;pg++){const r=await fetch(`${GH}/gists?per_page=100&page=${pg}`,{headers:ghH(),cache:'no-store'});if(!r.ok)throw r.status;const a=await r.json();const g=a.find(x=>x.files&&x.files[GF]);if(g){localStorage.setItem(GK,g.id);return g.id}if(a.length<100)break}
  const r=await fetch(GH+'/gists',{method:'POST',headers:ghH(),body:JSON.stringify({description:'Mandarin reader progress',public:false,files:{[GF]:{content:JSON.stringify(packS())}}})});if(!r.ok)throw r.status;const g=await r.json();localStorage.setItem(GK,g.id);return g.id}
@@ -1212,7 +1225,7 @@ async function gsync(){if(!SA||!localStorage.getItem(TK))return;if(!navigator.on
 function renderGs(){if(!SA)return;$('syncwarn').hidden=!localStorage.getItem('mgr1bad');const on=!!localStorage.getItem(TK);$('gsrow').hidden=on;$('gsoff').hidden=!on;if(!on)setSync('Progress is saved on this device.')}
 if(SA){
  let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=$('inst');b.hidden=false;b.textContent='Install app';b.onclick=async()=>{b.hidden=true;try{bip.prompt();await bip.userChoice}catch(_){}bip=null}});addEventListener('appinstalled',()=>{$('inst').hidden=true});
- $('remrow').hidden=true;$('remst').hidden=true;$('remh').textContent='Streak';$('gsbox').hidden=false;
+ $('remrow').hidden=true;$('remst').hidden=true;$('remh').hidden=true;$('bkh').style.marginTop='0';$('gsbox').hidden=false;
  $('gsgo').addEventListener('click',()=>{const v=$('gstok').value.trim();if(!v)return;localStorage.removeItem('mgr1bad');localStorage.setItem(TK,v);localStorage.removeItem(GK);$('gstok').value='';renderGs();setSync('Syncing…');gsync()});
  $('ssync').hidden=false;$('stgo').addEventListener('click',()=>{const v=$('stok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('stok').value='';$('stok').placeholder='Syncing…';renderGs();gsync().then(r=>{if(S.setup)return;if(r=='auth'){localStorage.removeItem(TK);renderGs();$('stok').placeholder='GitHub did not accept this key'}else if(r=='net')$('stok').placeholder='Could not reach GitHub. Try again online'; else{$('ssync').innerHTML='<span class="mute">Connected. This device will share its progress once you start.</span>'}})});
  $('gsoff').addEventListener('click',()=>{localStorage.removeItem(TK);localStorage.removeItem('mgr1bad');localStorage.removeItem(GK);renderGs()});
@@ -1277,6 +1290,25 @@ function hwStart(){const q=quiz;if(!q||q.mode!='write'||shown)return;const el=$(
  }).catch(()=>hwDone(true))}
 function hwDone(fail){const q=quiz;if(!q||q.mode!='write'||shown)return;q.fail=fail;HW=null;
  const n=q.chars.length;q.g=fail||q.gave?1:q.miss==0?3:q.miss<=n*2?2:1;shown=true;renderCard();revSay()}
+/* ---------- activity: minutes studied per day (per device, merged by max), shown as a year grid ---------- */
+const DEV=(()=>{try{let d=localStorage.mgr1dev;if(!d){d=Math.random().toString(36).slice(2,8);localStorage.mgr1dev=d}return d}catch(e){return 'x'}})();
+let actT=Date.now(),actN=0;
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{actT=Date.now()},{passive:true,capture:true}));
+setInterval(()=>{if(!ready||!S?.setup)return;const vis=document.visibilityState=='visible'&&Date.now()-actT<60e3,hf=HF&&HF.on;if(!vis&&!hf&&!REC.on)return;
+ const k=dkey(0),t=S.tm=S.tm||{},d=t[k]=t[k]||{};d[DEV]=(d[DEV]||0)+15;if(++actN%8==0)save();else saveLocal()},15e3);
+const daySec=k=>{const d=(S.tm||{})[k];return d?Object.values(d).reduce((a,b)=>a+b,0):0};
+function mergeTm(T){if(!T)return;const t=S.tm=S.tm||{};for(const k in T){const d=t[k]=t[k]||{};for(const v in T[k])d[v]=Math.max(d[v]||0,T[k][v])}}
+const fmtMin=s=>{const m=Math.round(s/60);return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60?m%60+' min':''}`.trim()};
+function renderHeat(){const el=$('heat');if(!el)return;const W=53,end=new Date();end.setHours(12,0,0,0);
+ const start=new Date(end);start.setDate(start.getDate()-(W-1)*7-((end.getDay()+6)%7));
+ const lvl=(s,p)=>s>=1800?4:s>=900?3:s>=300?2:s>0||p?1:0;let cols='',mon='',lastM=-1,days=0,tot=0;
+ for(let w=0;w<W;w++){let col='';for(let r=0;r<7;r++){const d=new Date(start);d.setDate(start.getDate()+w*7+r);if(d>end){col+='<i class="x"></i>';continue}
+   const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),s=daySec(k),p=(S.days[k]||0)>0,l=lvl(s,p);if(l){days++;tot+=s}
+   col+=`<i class="l${l}" title="${d.toLocaleDateString([], {month:'short',day:'numeric'})}${s?' · '+fmtMin(s):p?' · studied':''}"></i>`}
+  const fd=new Date(start);fd.setDate(start.getDate()+w*7);const m=fd.getMonth();mon+=`<span>${m!=lastM&&fd.getDate()<=7?fd.toLocaleDateString([], {month:'short'}):''}</span>`;if(fd.getDate()<=7)lastM=m;cols+=`<div>${col}</div>`}
+ el.innerHTML=`<div class="hsc"><div class="hm">${mon}</div><div class="hg">${cols}</div></div><div class="hl"><span>${days} day${days==1?'':'s'}${tot?' · '+fmtMin(tot):''}</span><span class="hk">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span></div>`;
+ const sc=el.querySelector('.hsc');sc.scrollLeft=sc.scrollWidth;
+ $('bestx').textContent=`Best streak: ${best()} day${best()==1?'':'s'}`}
 }
 </script>
 <script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>

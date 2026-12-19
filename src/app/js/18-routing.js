@@ -9,10 +9,10 @@ function stats(){unitCheck();
 }
 function route(){hfStop();if(isSpeaking())stopSpeak();
  if(!ready)return;hidePop();if(SP){clearInterval(SP.iv);SP=null}
- const v=(location.hash.slice(1)||'read');const ok=['read','library','cards','words'].includes(v)?v:'read';
+ const v=(location.hash.slice(1)||'read');const ok=['read','library','cards','words','settings'].includes(v)?v:'read';
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==ok));
- if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){if(drillT&&(pendingDrill||practice))startDrill();else{drillT=null;startCards(pendingQ||undefined)}pendingQ=null}if(ok=='words')renderWords();stats();
+ if(ok=='read')renderRead();if(ok=='library')renderLib();if(ok=='cards'){if(drillT&&(pendingDrill||practice))startDrill();else{drillT=null;startCards(pendingQ||undefined)}pendingQ=null}if(ok=='words')renderWords();if(ok=='settings')renderRem();stats();
 }
 addEventListener('hashchange',route);
 

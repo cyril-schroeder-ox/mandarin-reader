@@ -35,7 +35,7 @@ function renderWords(){renderUnits();
  const wa={};if(kwAll)for(const w of WORDS){const l=D.get(w)?.lv;if(l)(wa[l>=7?7:l]=wa[l>=7?7:l]||[]).push(w)}
  const lvs=kwAll?Object.keys(wt).map(Number).sort((a,b)=>a-b).filter(l=>l<=kwLv):Object.keys(wg).map(Number).sort((a,b)=>a-b);
  $('kwg').innerHTML=lvs.map(l=>{const n=(wg[l]||[]).length,g=kwAll?wa[l]:wg[l];return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${n} of ${wt[l]} known</span><span class="bar"><i style="width:${n/wt[l]*100}%"></i></span></div><div class="wgrid">${g.map(w=>`<span lang="zh-CN" class="${!kwAll||status(w)=='known'?'on':''}" title="${esc(pyOf(w))} · ${esc(mean3(w))}">${esc(w)}</span>`).join('')}</div>`}).join('')||'<p class="mute">None yet.</p>';
- $('kwmore').hidden=!kwAll||kwLv>=7;$('fcn').textContent=`${cards.length}`;renderRem();
+ $('kwmore').hidden=!kwAll||kwLv>=7;$('fcn').textContent=`${cards.length}`;renderHeat();
  const L=charLevels(),groups={};for(const c of CORDER){const l=L.get(c);if(l)(groups[l]=groups[l]||[]).push(c)}
  $('cg').innerHTML=Object.keys(groups).map(Number).sort((a,b)=>a-b).filter(l=>l<=gridLv).map(l=>{const g=groups[l],k=g.filter(c=>KC.has(c)).length;
   return `<div class="lvh"><b>HSK ${l>=7?'7–9':l}</b><span class="mute">${k} of ${g.length} known</span><span class="bar"><i style="width:${k/g.length*100}%"></i></span></div><div class="cgrid">${g.map(c=>`<button class="${KC.has(c)?'on':''}" data-c="${esc(c)}" title="${esc(CH.get(c)?.p)} ${esc(CH.get(c)?.d)}" lang="zh-CN">${esc(c)}</button>`).join('')}</div>`}).join('');
@@ -52,7 +52,6 @@ $('remb').addEventListener('click',async()=>{
   S.set.rem={...S.set.rem,on:true};save();startRem();renderRem()}catch(e){$('remst').textContent='Could not turn on reminders here.'}
 });
 function renderRem(){
- $('bestx').textContent=`Best streak: ${best()} day${best()==1?"":"s"}`;
  $('remt').value=S.set.rem?.t||'08:00';
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';

@@ -14,7 +14,7 @@ function mergeIn(R){if(!R||!R.v)return;
  for(const w in S.cards){const c=S.cards[w];if((S.del[w]||0)>(c.m||c.add||0))delete S.cards[w];else KW.delete(w)}
  mx(S.read,R.read);mx(S.days,R.days);
  const ids=new Set(S.gen.map(t=>t.id));for(const t of R.gen||[])if(!ids.has(t.id))S.gen.push(t);
- mergeGx(JSON.stringify({log:R.log||{},g:R.g||{}}));if(R.setup)S.setup=true}
+ mergeGx(JSON.stringify({log:R.log||{},g:R.g||{},tm:R.tm||{}}));if(R.setup)S.setup=true}
 async function gistId(){let id=localStorage.getItem(GK);if(id)return id;
  for(let pg=1;pg<6;pg++){const r=await fetch(`${GH}/gists?per_page=100&page=${pg}`,{headers:ghH(),cache:'no-store'});if(!r.ok)throw r.status;const a=await r.json();const g=a.find(x=>x.files&&x.files[GF]);if(g){localStorage.setItem(GK,g.id);return g.id}if(a.length<100)break}
  const r=await fetch(GH+'/gists',{method:'POST',headers:ghH(),body:JSON.stringify({description:'Mandarin reader progress',public:false,files:{[GF]:{content:JSON.stringify(packS())}}})});if(!r.ok)throw r.status;const g=await r.json();localStorage.setItem(GK,g.id);return g.id}
@@ -33,7 +33,7 @@ async function gsync(){if(!SA||!localStorage.getItem(TK))return;if(!navigator.on
 function renderGs(){if(!SA)return;$('syncwarn').hidden=!localStorage.getItem('mgr1bad');const on=!!localStorage.getItem(TK);$('gsrow').hidden=on;$('gsoff').hidden=!on;if(!on)setSync('Progress is saved on this device.')}
 if(SA){
  let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=$('inst');b.hidden=false;b.textContent='Install app';b.onclick=async()=>{b.hidden=true;try{bip.prompt();await bip.userChoice}catch(_){}bip=null}});addEventListener('appinstalled',()=>{$('inst').hidden=true});
- $('remrow').hidden=true;$('remst').hidden=true;$('remh').textContent='Streak';$('gsbox').hidden=false;
+ $('remrow').hidden=true;$('remst').hidden=true;$('remh').hidden=true;$('bkh').style.marginTop='0';$('gsbox').hidden=false;
  $('gsgo').addEventListener('click',()=>{const v=$('gstok').value.trim();if(!v)return;localStorage.removeItem('mgr1bad');localStorage.setItem(TK,v);localStorage.removeItem(GK);$('gstok').value='';renderGs();setSync('Syncing…');gsync()});
  $('ssync').hidden=false;$('stgo').addEventListener('click',()=>{const v=$('stok').value.trim();if(!v)return;localStorage.setItem(TK,v);localStorage.removeItem(GK);$('stok').value='';$('stok').placeholder='Syncing…';renderGs();gsync().then(r=>{if(S.setup)return;if(r=='auth'){localStorage.removeItem(TK);renderGs();$('stok').placeholder='GitHub did not accept this key'}else if(r=='net')$('stok').placeholder='Could not reach GitHub. Try again online'; else{$('ssync').innerHTML='<span class="mute">Connected. This device will share its progress once you start.</span>'}})});
  $('gsoff').addEventListener('click',()=>{localStorage.removeItem(TK);localStorage.removeItem('mgr1bad');localStorage.removeItem(GK);renderGs()});

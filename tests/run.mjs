@@ -75,7 +75,7 @@ try {
     await A.p.reload(); await A.p.waitForTimeout(2000);
     ok('deleting a card syncs', await cards(A.p) === '');
     await setState(A.p, "s.cards['学生']=a", card()); await A.p.reload(); await A.p.waitForTimeout(2000);
-    await A.p.goto(URL0 + '#words'); await A.p.click('#reset'); await A.p.click('#reset'); await A.p.waitForTimeout(300);
+    await A.p.goto(URL0 + '#settings'); await A.p.click('#reset'); await A.p.click('#reset'); await A.p.waitForTimeout(300);
     await A.p.click('#sgo'); await A.p.waitForTimeout(2500);
     await setState(B.p, "s.cards['医生']=a;s.m=1", { ...card(), m: 1 }); await B.p.reload(); await B.p.waitForTimeout(2500);
     ok('Start over reaches the other device', await cards(B.p) === '', await cards(B.p));
@@ -378,6 +378,18 @@ try {
     const reps = await p.evaluate(() => JSON.parse(localStorage.mgr1).cards['人'].reps);
     ok('write: drawing the strokes grades the card', t.includes('Correct') && reps == 3, t.slice(-40) + ' reps ' + reps);
     ok('no page errors (write)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // Activity grid in My words; backup and sync live in Settings.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "const k=new Date();const d=k.getFullYear()+'-'+String(k.getMonth()+1).padStart(2,'0')+'-'+String(k.getDate()).padStart(2,'0');s.tm={[d]:{a:600,b:1300}};s.days[d]=3");
+    await p.goto(URL0 + '#words'); await p.reload(); await p.waitForTimeout(500);
+    const cols = await p.$$eval('#heat .hg>div', x => x.length), top = await p.$$eval('#heat .hg .l4', x => x.map(i => i.title));
+    await p.click('#setb'); await p.waitForTimeout(300);
+    ok('activity grid and settings page', cols == 53 && top.length == 1 && /32 min/.test(top[0]) && await p.isVisible('#cpy') && !(await p.isVisible('#heat')), cols + ' ' + top);
+    ok('no page errors (activity)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.

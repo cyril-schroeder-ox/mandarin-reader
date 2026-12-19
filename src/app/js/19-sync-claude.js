@@ -3,7 +3,7 @@ const hex=w=>[...w].map(c=>c.codePointAt(0).toString(16)).join('-');
 const P=s=>`data/users/${uid}/${s}`;
 function setSync(t){$('sync').textContent=t}
 function fail(){if(!S.dirty){S.dirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}setSync('Offline: your progress is saved here and will sync when you are back online.')}
-async function pushProfile(){if(!db||!uid||!S.setup)return false;try{saveLocal();await db.doc(P('profile')).set({v:1,setup:true,kc:S.kc,kw:S.kw.join('|'),set:S.set,read:S.read,days:S.days,gx:JSON.stringify({log:S.log,g:S.g}),at:Date.now()});setSync('Progress is saved to your Claude account and syncs across devices.');return true}catch(e){fail();return false}}
+async function pushProfile(){if(!db||!uid||!S.setup)return false;try{saveLocal();await db.doc(P('profile')).set({v:1,setup:true,kc:S.kc,kw:S.kw.join('|'),set:S.set,read:S.read,days:S.days,gx:JSON.stringify({log:S.log,g:S.g,tm:S.tm||{}}),at:Date.now()});setSync('Progress is saved to your Claude account and syncs across devices.');return true}catch(e){fail();return false}}
 async function pushCard(w,del,sy){if(!sy){if(del||!S.cards[w])(S.del=S.del||{})[w]=Date.now();else S.cards[w].m=Date.now()}if(!db||!uid)return true;try{const d=db.doc(P('lists/cards/'+hex(w)));del||!S.cards[w]?await d.delete():await d.set({w,...S.cards[w]});return true}catch(e){fail();return false}}
 async function pushText(t){if(!db||!uid)return true;try{await db.doc(P('lists/texts/'+t.id)).set({j:JSON.stringify(t)});return true}catch(e){fail();return false}}
 let syncing=false;

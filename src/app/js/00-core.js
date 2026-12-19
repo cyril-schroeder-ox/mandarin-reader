@@ -13,7 +13,7 @@ S=loadLocal();
 let KW=new Set(S.kw),KC=new Set(S.kc);
 function saveLocal(){S.kw=[...KW];S.kc=[...KC].join('');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let pt=null;
-function mergeGx(x){try{const o=JSON.parse(x||'{}');const L=o.log||{};for(const k in L)if(!S.log[k]||L[k].length>S.log[k].length)S.log[k]=L[k];const g=o.g||{};
+function mergeGx(x){try{const o=JSON.parse(x||'{}');mergeTm(o.tm);const L=o.log||{};for(const k in L)if(!S.log[k]||L[k].length>S.log[k].length)S.log[k]=L[k];const g=o.g||{};
  S.g.frz=Math.max(S.g.frz,g.frz||0);for(const f of ['mc','mw'])if(g[f]!=null)S.g[f]=Math.max(S.g[f]||0,g[f]);S.g.best60=Math.max(S.g.best60,g.best60||0);for(const f of ['frozen','fe','qd'])Object.assign(S.g[f],g[f]||{});for(const f of ['lv','med'])S.g[f]=[...new Set([...S.g[f],...(g[f]||[])])]}catch(e){}}
 function save(){saveLocal();clearTimeout(pt);pt=setTimeout(pushProfile,800);stats();if(SA){clearTimeout(gsT);gsT=setTimeout(gsync,15000)}}
 function kStamp(w,on){(S[on?'ka':'kx']=S[on?'ka':'kx']||{})[w]=Date.now()}

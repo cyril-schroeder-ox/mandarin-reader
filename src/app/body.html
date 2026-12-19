@@ -1,10 +1,10 @@
 <header><div class="hin">
  <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Dú</b><small>Read, hover, remember</small></div></div>
- <div class="row" style="gap:18px"><div class="stats" id="stats"></div><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
+ <div class="row" style="gap:18px"><div class="stats" id="stats"></div><a id="setb" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
  <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
 </div></header>
 <main>
- <a id="syncwarn" class="warnbar" href="#words" hidden>Sync stopped: your GitHub key no longer works. Paste a new one in My words.</a>
+ <a id="syncwarn" class="warnbar" href="#settings" hidden>Sync stopped: your GitHub key no longer works. Paste a new one in Settings.</a>
  <div id="quest" class="quest"></div>
  <div id="load">Loading dictionary… <span id="lp"></span></div>
 
@@ -62,11 +62,17 @@
   <details class="fold"><summary><h2>Known characters</h2><span class="mute" id="kcn"></span></summary>
   <div id="cg"></div>
   <div class="row" style="margin-top:12px"><button class="btn ghost" id="more">Show higher levels</button></div></details>
-  <h2 style="margin-top:34px" id="remh">Streak and reminders</h2>
-  <p class="mute" style="margin-top:-6px"><span id="bestx"></span></p>
+  <h2 style="margin-top:34px">Activity</h2>
+  <div class="heat" id="heat"></div>
+  <p class="mute" id="bestx" style="margin-top:8px"></p>
+ </section>
+
+ <section class="view" id="v-settings">
+  <h1>Settings</h1>
+  <h2 id="remh">Reminders</h2>
   <div class="row" id="remrow" style="margin-top:14px"><span>Morning reminder at</span><input type="time" id="remt" value="08:00" style="width:140px"><button class="btn ghost" id="remb">Turn on reminders</button></div>
   <p class="mute" id="remst" style="margin:8px 0 0"></p>
-  <h2 style="margin-top:34px">Backup</h2>
+  <h2 style="margin-top:34px" id="bkh">Backup</h2>
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
