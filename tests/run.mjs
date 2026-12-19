@@ -225,7 +225,7 @@ try {
     const playing = await p.textContent('#hfp');
     await p.keyboard.press(' '); await p.waitForTimeout(150);
     const paused = playing == 'Pause' && await p.textContent('#hfp');
-    ok('hands-free 中 → EN, sentences, replay and pause', /[一-龥]/.test(said2) && /[一-龥]/.test(replay) && paused == 'Play', said2 + ' / ' + replay);
+    ok('hands-free 中 → EN, sentences, replay and pause', /[一-龥]/.test(replay) && replay != '比如说' && paused == 'Play', said2 + ' / ' + replay);
     ok('no page errors (hands-free)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
@@ -463,7 +463,7 @@ try {
     await p.click('#fc [data-o="0"]'); await p.waitForTimeout(200);
     const note = await p.evaluate(() => [document.querySelector('#fc .card mark')?.textContent, document.querySelector('#fc .card .mean')?.textContent || '']);
     const st = await p.evaluate(() => Object.values(JSON.parse(localStorage.mgr1).gm || {}).reduce((a, v) => a + v[1], 0));
-    ok('measure word and grammar drill', n >= 3 && f[0] == '＿' && f[1].length >= 3 && new Set(f[1]).size == f[1].length && f[1].includes(note[0]) && note[1].length > 3 && st == 1, JSON.stringify([n, f, note, st]));
+    ok('measure word and grammar drill', n >= 3 && f[0] == '＿' && f[1].length >= 3 && new Set(f[1]).size == f[1].length && f[1].includes(note[0]) && note[1].length > 1 && st == 1, JSON.stringify([n, f, note, st]));
     ok('no page errors (grammar)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }

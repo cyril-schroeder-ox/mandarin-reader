@@ -4,7 +4,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { chromium } from 'playwright';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 // The app's code sits in one block scope; a hook is added at its end so this script can call the app's functions.
-const HOOK = `window.__phr=()=>{const zh=new Set(),en=new Set([HOW]),words=new Set(Object.keys(SURV0));
+const HOOK = `window.__phr=()=>{const zh=new Set([ASIN]),en=new Set([HOW]),words=new Set(Object.keys(SURV0));
  for(const [w,e] of D)if(e.lv&&e.lv<=6)words.add(w);
  for(const t of TEXTS)for(const [z,e] of t.s){zh.add(z);en.add(enSay(e));for(const w of seg(z,t.gl))if(HAN.test(w))words.add(w)}
  for(const w of words){if(!D.has(w))continue;zh.add(sayFix(w));const m=enSay(hfMean(w));if(m)en.add(m)}
