@@ -273,6 +273,19 @@ try {
     ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Fill the gaps always shows the translation, and reading returns to the saved choice.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const before = await p.evaluate(() => [document.querySelector('#txt').classList.contains('tr'), document.querySelector('#trc').checked]);
+    await p.click('#clz'); await p.waitForTimeout(200);
+    const inCz = await p.evaluate(() => [document.querySelector('#txt').classList.contains('tr'), document.querySelector('#trc').checked, document.querySelector('#trc').disabled, document.querySelectorAll('#txt .en').length]);
+    await p.click('#clz'); await p.waitForTimeout(200);
+    const after = await p.evaluate(() => [document.querySelector('#txt').classList.contains('tr'), document.querySelector('#trc').disabled]);
+    ok('fill the gaps shows the translation', !before[0] && inCz[0] && inCz[1] && inCz[2] && inCz[3] > 0 && !after[0] && !after[1], JSON.stringify([before, inCz, after]));
+    ok('no page errors (cloze)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Topic units: pick a unit, "Add 10" takes its words, then drill the unit.
   {
     const { ctx, p } = await device();

@@ -417,8 +417,8 @@ function renderRead(){
  if(hist[hp]!==cur.id){hist=hist.slice(0,hp+1);hist.push(cur.id);hp=hist.length-1}$('prv').disabled=hp<=0;{const a=allTexts();$('tno').value=a.findIndex(t=>t.id==cur.id)+1;$('tno').max=a.length;$('tof').textContent='of '+a.length}
  $('rt').innerHTML=seg(cur.title,cur.gl).map(w=>status(w)=='p'?esc(w):`<span class="w" data-w="${esc(w)}" tabindex="0">${esc(w)}</span>`).join('');$('rt').lang='zh-CN';$('ren').textContent=cur.en+(cur.gen?' · written for you':'');
  document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
- $('trc').checked=S.set.tr;spdSync();$('txt').classList.toggle('tr',S.set.tr);
  if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
+ {const tr=S.set.tr||!!CZ;$('trc').checked=tr;$('trc').disabled=!!CZ;$('txt').classList.toggle('tr',tr)}spdSync();
  $('txt').classList.toggle('cz',!!CZ);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
  $('txt').innerHTML=cur.s.map(([zh,en],i)=>`<span class="sen" data-i="${i}">${seg(zh,cur.gl).map(w=>{
    const st=status(w);if(st=='p')return esc(w);
