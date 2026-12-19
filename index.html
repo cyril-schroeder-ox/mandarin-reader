@@ -255,9 +255,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
     <h1 id="rt"></h1><p class="sub" id="ren"></p>
     <div class="tool">
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
-     <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="lof">Listen only</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
+     <span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="lof">Listen only</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -271,7 +270,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
  <section class="view" id="v-library">
   <h1>Library</h1>
   <div class="medals" id="medals"></div>
-  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
   <div class="dbar" id="dbar" hidden><span id="dcnt"></span><button class="btn ghost" id="dcan">Cancel</button><button class="btn red" id="dgo">Drill</button></div>
   <div class="tchips" id="ltop"></div>
   <div class="box" id="genbox" hidden>
@@ -315,6 +314,14 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <p class="mute" id="remst" style="margin:8px 0 0"></p>
   <h2 style="margin-top:34px">Appearance</h2>
   <div class="row"><span class="seg" id="thms"><button data-t="">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></span></div>
+  <h2 style="margin-top:34px">Reading</h2>
+  <div class="row"><span>Chinese font</span><select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select></div>
+  <div class="row" style="margin-top:10px"><span>Text size</span><span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span></div>
+  <h2 style="margin-top:34px">Flashcards</h2>
+  <div class="row"><span>Answers</span><span class="seg" id="anss"><button data-a="f">Flip</button><button data-a="c">Choices</button></span></div>
+  <div class="row" style="margin-top:10px"><span>Cards show</span><span class="seg" id="pyus"><button data-u="w">Words</button><button data-u="s">Sentences</button></span></div>
+  <h2 style="margin-top:34px">New words</h2>
+  <div class="row"><span>Order</span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span></div>
   <h2 style="margin-top:34px">Reviews</h2>
   <div class="row"><span>Target recall</span><span class="seg" id="trs"><button data-t=".85">85%</button><button data-t=".9">90%</button><button data-t=".95">95%</button></span><span class="mute" id="trm"></span></div>
   <h2 style="margin-top:34px">Help</h2>
@@ -648,7 +655,7 @@ function renderLib(){
   const k=newWords(t).length,fit=k>0&&k<=n+2&&k>=Math.max(1,n-3)&&!S.read[t.id];const pct=tot?Math.round(kn/tot*100):0;
   const dn=SEL&&!drillWords(t).length;return `<button class="tc${SEL&&SEL.has(t.id)?' sel':''}${dn?' off':''}" data-id="${esc(t.id)}" ${dn?'disabled':''}><span class="hz" lang="zh-CN">${esc(t.title)}</span><span class="mute">${esc(t.en)}</span><span class="bar" title="${pct}% of words known"><i style="width:${pct}%"></i></span><span class="meta"><span>#${all.indexOf(t)+1}</span><span>${k} new word${k==1?'':'s'}</span><span>${pct}% known</span>${fit?'<span class="tag fit">Good fit</span>':''}${S.read[t.id]?'<span class="tag read">Read</span>':''}${t.gen?'<span class="tag ai">Written for you</span>':''}</span></button>`}).join('');
 }
-$('ord').addEventListener('click',e=>{const o=e.target.closest('[data-ord]')?.dataset.ord;if(o){S.set.ord=o;save();renderLib()}});
+$('ord').addEventListener('click',e=>{const o=e.target.closest('[data-ord]')?.dataset.ord;if(o){S.set.ord=o;setOrd();save();renderRem()}});
 $('ltop').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(!b)return;const v=b.dataset.lt;S.set.lt=v&&v==S.set.lt&&!v.startsWith('th:')?'th:'+themeOf(v)[0]:v||null;save();renderLib()});
 $('lf').addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(f){S.set.lf=f;save();renderLib()}});
 $('nw').addEventListener('click',e=>{const n=+e.target.dataset.n;if(n){S.set.n=n;save();renderLib()}});
@@ -905,7 +912,7 @@ function hfDraw(){if(spdDrag){spdPend=true;return}const fc=$('fc'),dir=S.set.ld|
  else body=`<div class="hz" style="font-size:var(--hero)">听</div>`;
  fc.innerHTML=modesHTML()+bar+`<div class="row" style="justify-content:center;margin-bottom:10px">${sw}</div><div class="card hf" id="hfc">${it?`<button class="icon" id="hfr" aria-label="Listen again" style="position:absolute;top:12px;right:12px">${SPK}</button>`:''}${body}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn ${HF.on?'ghost':'red'}" id="hfp" style="min-width:120px">${HF.on?'Pause':'Play'}</button><button class="btn ghost" id="hfn" aria-label="Next">${it&&!a?'Answer':'Next'} →</button></div><div class="row" style="justify-content:center;margin-top:12px">${spdHTML()}</div>${auOK()?'<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="hfau" hidden></button></div>':''}`;auUI();if(HF.on)hfMS();
  $('drx')?.addEventListener('click',()=>{drillT=null;practice=false;renderHF()})}
-function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts','write'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())&&!weakOn()&&!partOn()&&!tpOn()&&!gmOn()?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
+function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
 const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]||D.has(w)&&okNew(w)).concat(Object.keys(S.cards).filter(k=>S.cards[k].s&&S.cards[k].tid==t.id)):[];
 const drillPool=ids=>[...new Set(ids.flatMap(id=>id=='p:'?partPool():id=='t:'?tpPool():id=='g:'?gmPool():id=='w:'?weakList():id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
@@ -1008,8 +1015,6 @@ $('fc').addEventListener('click',e=>{
  const bb=e.target.closest('[data-bb]');if(bb&&quiz&&!shown){const i=+bb.dataset.bb;if(!quiz.bank[i].u){quiz.bank[i].u=true;quiz.ans.push(i);renderCard()}return}
  const ba=e.target.closest('[data-ba]');if(ba&&quiz&&!shown){const i=quiz.ans.splice(+ba.dataset.ba,1)[0];quiz.bank[i].u=false;renderCard();return}
  if(e.target.closest('#fhint')&&quiz&&!shown){quiz.hint=!quiz.hint;renderCard();return}
- const am=e.target.closest('#ansm [data-a]');if(am){S.set.ans=am.dataset.a;save();if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
- const pu=e.target.closest('#pyu [data-u]');if(pu){S.set.pyu=pu.dataset.u;save();if(HF&&curMode()=='listen'){const on=HF.on;HF.redo=!!HF.it;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(Q[0]&&!shown)quiz=buildQuiz(Q[0]);renderCard();return}
  if(e.target.closest('#spgo')){SP={state:'run',score:0,wrong:[],end:Date.now()+60000,it:spItem()};renderSpeed();return}
  const sp=e.target.closest('[data-sp]');if(sp){spPick(+sp.dataset.sp);return}
  if(e.target.closest('#ichk')&&quiz){icheck();return}
@@ -1139,8 +1144,11 @@ function renderRem(){
  $('remt').value=S.set.rem?.t||'08:00';
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
+ $('anss').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a==(flipOn()?'f':'c')));$('pyus').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.u==(S.set.pyu=='s'?'s':'w')));$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ord==(S.set.ord||'sv')));
  const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
 }
+$('anss').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a){S.set.ans=a;save();renderRem()}});
+$('pyus').addEventListener('click',e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(u){S.set.pyu=u;save();renderRem()}});
 $('trs').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;S.set.tr=+t;save();renderRem()});
 $('more').addEventListener('click',()=>{gridLv+=2;renderWords()});
 $('kwm').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;kwAll=m=='a';kwLv=1;$('kwm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));renderWords()});

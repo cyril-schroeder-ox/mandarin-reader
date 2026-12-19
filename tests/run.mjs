@@ -136,7 +136,11 @@ try {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
     const fs0 = await p.$eval('#txt', e => parseFloat(getComputedStyle(e).fontSize));
-    await p.click('#fsz [data-d="1"]'); await p.reload(); await p.waitForSelector('#txt .w');
+    await p.goto(URL0 + '#settings'); await p.waitForTimeout(200); await p.click('#fsz [data-d="1"]');
+    await p.click('#pyus [data-u="s"]'); await p.click('#anss [data-a="c"]'); await p.click('#ord [data-ord="fq"]');
+    const set = await p.evaluate(() => { const s = JSON.parse(localStorage.mgr1).set; return [s.pyu, s.ans, s.ord].join() });
+    await p.goto(URL0 + '#read'); await p.reload(); await p.waitForSelector('#txt .w');
+    ok('reading and flashcard preferences live in Settings', set == 's,c,fq' && !(await p.$('#v-read #fnt, #v-read #fsz, #fc #pyu, #fc #ansm, #v-library #ord')), set);
     const fs1 = await p.$eval('#txt', e => parseFloat(getComputedStyle(e).fontSize));
     ok('text size control persists', fs1 > fs0, `${fs0} → ${fs1}`);
     await ctx.close();
@@ -242,7 +246,6 @@ try {
     const said2 = await p.evaluate(() => window.__said.slice(-4).join('|'));
     await p.click('#hfr'); await p.waitForTimeout(300);
     const replay = await p.evaluate(() => window.__said.at(-1));
-    await p.click('[data-u="s"]'); await p.waitForTimeout(250);
     await p.keyboard.press(' '); await p.waitForTimeout(150);
     const playing = await p.textContent('#hfp');
     await p.keyboard.press(' '); await p.waitForTimeout(150);

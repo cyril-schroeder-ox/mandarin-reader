@@ -14,9 +14,8 @@
     <h1 id="rt"></h1><p class="sub" id="ren"></p>
     <div class="tool">
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
-     <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="lof">Listen only</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
+     <span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="lof">Listen only</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -30,7 +29,7 @@
  <section class="view" id="v-library">
   <h1>Library</h1>
   <div class="medals" id="medals"></div>
-  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
+  <div class="tool"><span>New words per text</span><span class="seg" id="nw"></span><span class="seg" id="lf" style="margin-left:auto"><button data-f="all">All</button><button data-f="u">Unread</button><button data-f="r">Read</button></span><button class="btn ghost" id="dsel" style="min-height:34px;padding:4px 12px">Drill</button></div>
   <div class="dbar" id="dbar" hidden><span id="dcnt"></span><button class="btn ghost" id="dcan">Cancel</button><button class="btn red" id="dgo">Drill</button></div>
   <div class="tchips" id="ltop"></div>
   <div class="box" id="genbox" hidden>
@@ -74,6 +73,14 @@
   <p class="mute" id="remst" style="margin:8px 0 0"></p>
   <h2 style="margin-top:34px">Appearance</h2>
   <div class="row"><span class="seg" id="thms"><button data-t="">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></span></div>
+  <h2 style="margin-top:34px">Reading</h2>
+  <div class="row"><span>Chinese font</span><select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select></div>
+  <div class="row" style="margin-top:10px"><span>Text size</span><span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span></div>
+  <h2 style="margin-top:34px">Flashcards</h2>
+  <div class="row"><span>Answers</span><span class="seg" id="anss"><button data-a="f">Flip</button><button data-a="c">Choices</button></span></div>
+  <div class="row" style="margin-top:10px"><span>Cards show</span><span class="seg" id="pyus"><button data-u="w">Words</button><button data-u="s">Sentences</button></span></div>
+  <h2 style="margin-top:34px">New words</h2>
+  <div class="row"><span>Order</span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span></div>
   <h2 style="margin-top:34px">Reviews</h2>
   <div class="row"><span>Target recall</span><span class="seg" id="trs"><button data-t=".85">85%</button><button data-t=".9">90%</button><button data-t=".95">95%</button></span><span class="mute" id="trm"></span></div>
   <h2 style="margin-top:34px">Help</h2>
