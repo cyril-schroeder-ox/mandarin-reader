@@ -16,8 +16,8 @@ function next(c,g){
 const fmt=d=>d<1?'12 h':d<30?Math.round(d)+' d':d<365?Math.round(d/30)+' mo':(d/365).toFixed(1)+' y';
 let Q=[],shown=false,done=0,quiz=null;
 const dueList=()=>Object.keys(S.cards).filter(w=>S.cards[w].due<=Date.now()).sort((a,b)=>S.cards[a].due-S.cards[b].due);
-const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['ear','Listen first'],['write','Write'],['listen','Hands-free']];
-const OLDM={gap:'mix',flip:'mcm',recall:'mix',typew:'mix',types:'mix',buildc:'mix',mcw:'mix',py:'mix',build:'mix',tones:'mix',parts:'mix',speed:'mix'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
+const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['ear','Listen first'],['py','EN → 中 typed'],['write','Write'],['listen','Hands-free']];
+const OLDM={gap:'mix',flip:'mcm',recall:'mix',typew:'mix',types:'mix',buildc:'mix',mcw:'mix',build:'mix',tones:'mix',parts:'mix',speed:'mix'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
 const short=m=>{const p=String(m).split(/;\s*/).filter(x=>x&&!/^(variant|surname|old variant)/.test(x));return (p[0]||String(m)).slice(0,60)};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pool(w){

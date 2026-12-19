@@ -151,7 +151,7 @@ try {
     await p.click('#sgo'); await p.waitForTimeout(300);
     let modes = [];
     const bad = [];
-    for (const mode of ['mix', 'mcm', 'ear'])
+    for (const mode of ['mix', 'mcm', 'ear', 'py'])
       for (const ans of ['c', 'f']) for (const pyu of ['w', 's']) {
         await setState(p, "s.cards={};for(const w of ['朋友','学生','医生','喜欢','看'])s.cards[w]={...a.c,zh:a.zh,en:a.en};Object.assign(s.set,a.set)",
           { c: card(), zh: '他是我的好朋友。', en: 'He is my good friend.', set: { mode, ans, pyu } });
@@ -168,7 +168,7 @@ try {
         }
         if (p.errs.length) { bad.push(`${mode}/${ans}/${pyu}: ${p.errs.join('; ')}`); p.errs = []; }
       }
-    ok('all flashcard modes run without errors', !bad.length && modes.join() == 'mix,mcm,ear,write,listen', bad.join(' | ') || modes.join(' '));
+    ok('all flashcard modes run without errors', !bad.length && modes.join() == 'mix,mcm,ear,py,write,listen', bad.join(' | ') || modes.join(' '));
     await ctx.close();
   }
   // 7. A removed mode saved on a device falls back to Mixed.
