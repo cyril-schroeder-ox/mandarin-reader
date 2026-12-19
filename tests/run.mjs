@@ -436,6 +436,22 @@ try {
     ok('no page errors (parts)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Tone pairs: a 4x5 grid in My words and a listening drill that asks for the tone pattern.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(500);
+    const n = await p.$$eval('.tpg span', x => x.length);
+    await p.click('#tpd'); await p.waitForTimeout(500);
+    const ear = await p.textContent('#fc .card .hz');
+    const opts = await p.evaluate(() => [...document.querySelectorAll('#fc [data-o]')].map(b => b.textContent.slice(1)));
+    await p.click('#fc [data-o="0"]'); await p.waitForTimeout(200);
+    const w = await p.textContent('#fc .card .hz');
+    const st = await p.evaluate(() => Object.values(JSON.parse(localStorage.mgr1).tp || {}).reduce((a, v) => a + v[1], 0));
+    ok('tone pair grid and drill', n == 20 && ear == '听' && opts.length == 4 && new Set(opts).size == 4 && opts.every(o => /^m[aāáǎà] m[aāáǎà]$/.test(o)) && [...w].length == 2 && st == 1, [n, ear, opts.join('|'), w, st].join(' '));
+    ok('no page errors (tone pairs)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Review spacing follows measured recall on mature reviews.
   {
     const { ctx, p } = await device();

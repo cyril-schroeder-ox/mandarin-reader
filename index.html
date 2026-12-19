@@ -230,6 +230,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 #tbox .tbtn{gap:8px;align-items:center}.tdots{display:flex;gap:5px;margin-right:auto}.tdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--red)}
 #fc .w{cursor:pointer;border-radius:3px}#fc .w:hover,#fc .w.act{background:var(--line)}#fc mark.w:hover{filter:brightness(1.2)}
 .pgrid{display:flex;flex-wrap:wrap;gap:6px}.pgrid span{font-family:var(--zh);font-size:22px;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;color:var(--mute)}.pgrid span.on{color:var(--ink);border-color:var(--t2)}
+.tpg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:440px}.tpg span{font:var(--s) system-ui;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;color:var(--mute);white-space:nowrap}.tpg span.ok{color:var(--ink);border-color:var(--t2)}.tpg span.bad{color:var(--ink);border-color:var(--red2)}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -740,7 +741,7 @@ let UNIT=null,DRC={};
 const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- if(partOn())return 'comp';
+ if(partOn())return 'comp';if(tpOn())return 'tp';
  const c=cardOf(w);if(weakOn()&&!c?.s){UNIT=false;return toneWeak(w)?'tones':'mcw'}if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py','ear'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
@@ -780,7 +781,7 @@ const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
 function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn()&&!weakOn())q.flip=1;return q}
 function buildQuiz0(w){
  const mode=pickMode(w);if(mode=='sent'||mode=='sente'){const c=cardOf(w);return {mode:'sent',flip:1,zh:c.zh,en:c.en,ear:mode=='sente'}}
- if(mode=='comp')return partQuiz(w);
+ if(mode=='comp')return partQuiz(w);if(mode=='tp')return tpQuiz(w);
  if(mode=='write')return {mode,chars:[...w],i:0,miss:0,got:[],hint:false};
  if(mode=='ear'){const sn=S.set.pyu=='s'||curMode()=='mix'?sentFor(w):null;return {mode,flip:1,ear:1,zh:sn?sn[0]:w,en:sn?sn[1]:'',es:!!sn}}if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
  if(mode=='build'||mode=='buildc')return {mode,...buildTiles(w,mode=='buildc'),picked:null};
@@ -897,11 +898,11 @@ function hfDraw(){if(spdDrag){spdPend=true;return}const fc=$('fc'),dir=S.set.ld|
  else body=`<div class="hz" style="font-size:var(--hero)">听</div>`;
  fc.innerHTML=modesHTML()+bar+`<div class="row" style="justify-content:center;margin-bottom:10px">${sw}</div><div class="card hf" id="hfc">${it?`<button class="icon" id="hfr" aria-label="Listen again" style="position:absolute;top:12px;right:12px">${SPK}</button>`:''}${body}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn ${HF.on?'ghost':'red'}" id="hfp" style="min-width:120px">${HF.on?'Pause':'Play'}</button><button class="btn ghost" id="hfn" aria-label="Next">${it&&!a?'Answer':'Next'} →</button></div><div class="row" style="justify-content:center;margin-top:12px">${spdHTML()}</div>${auOK()?'<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="hfau" hidden></button></div>':''}`;auUI();if(HF.on)hfMS();
  $('drx')?.addEventListener('click',()=>{drillT=null;practice=false;renderHF()})}
-function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts','write'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())&&!weakOn()&&!partOn()?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
+function modesHTML(){return `<div class="row" style="justify-content:space-between;margin-bottom:10px">${!['mix','speed','tones','parts','write'].includes(curMode())?`<span class="seg sm" id="pyu"><button data-u="w" class="${S.set.pyu!='s'?'on':''}">Words</button><button data-u="s" class="${S.set.pyu=='s'?'on':''}">Sentences</button></span>`:''}${['mix','mcm','mcw'].includes(curMode())&&!weakOn()&&!partOn()&&!tpOn()?`<span class="seg sm" id="ansm"><button data-a="c" class="${!flipOn()?'on':''}">Choices</button><button data-a="f" class="${flipOn()?'on':''}">Flip</button></span>`:''}<select id="fmode" aria-label="Quiz mode" style="margin-left:auto">${MODES.map(([k,l])=>`<option value="${k}" ${curMode()==k?'selected':''}>${l}</option>`).join('')}</select></div>`}
 let practice=false,drillT=null,pendingDrill=false;
 const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]||D.has(w)&&okNew(w)).concat(Object.keys(S.cards).filter(k=>S.cards[k].s&&S.cards[k].tid==t.id)):[];
-const drillPool=ids=>[...new Set(ids.flatMap(id=>id=='p:'?partPool():id=='w:'?weakList():id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
-const drillName=ids=>{const a=ids[0]||'';if(a=='w:')return 'Weak spots';if(a=='p:')return 'Character parts';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
+const drillPool=ids=>[...new Set(ids.flatMap(id=>id=='p:'?partPool():id=='t:'?tpPool():id=='w:'?weakList():id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
+const drillName=ids=>{const a=ids[0]||'';if(a=='w:')return 'Weak spots';if(a=='p:')return 'Character parts';if(a=='t:')return 'Tone pairs';return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
 /* Unit drills: mostly words you know or are learning, with a new word every 4th card that comes back 2 and 6 cards later */
 let DG=null;
 function dgInit(ws){DG={fam:shuf(ws.filter(w=>status(w)!='new')),nw:ws.filter(w=>status(w)=='new'),soon:[],n:0,last:null}}
@@ -936,6 +937,7 @@ function renderCard(){
  const EAR=`<div class="hz ear" lang="zh-CN">听</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen again">${SPK}</button></div>`;
  if(q.ear&&!shown)front=EAR;
  else if(q.mode=='ear')front=q.es?`<div class="ctx sc" lang="zh-CN">${zhW(q.zh,w,{reveal:true})}</div>${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div>`:`<div class="hz" lang="zh-CN">${esc(w)}</div>`;
+ else if(q.mode=='tp'){front=`<div class="hz" lang="zh-CN">${esc(q.zh)}</div>`}
  else if(q.mode=='comp'){front=`<div class="hz" lang="zh-CN">${esc(q.ch)}</div>${shown?`<div class="mean" style="font-size:var(--l)">${esc(q.ans)}</div>${q.ex.length?`<div class="ctx" lang="zh-CN">${zhWrap(q.ex.join(' '))}</div>`:''}`:''}`;ask='What does this part mean?'}
  else if(q.mode=='write'){const sn=sentFor(w);front=`<div style="font-size:var(--l);font-weight:700;max-width:520px;text-align:center">${esc(short(meanOf(w)))}</div><div class="py" style="font-size:var(--m)">${pyHTML(pyOf(w))}</div>${sn&&!shown?`<div class="ctx mute" lang="zh-CN">${esc(sn[0]).split(esc(w)).join('<mark>＿＿</mark>')}</div>`:''}${shown?`<div class="hz" lang="zh-CN">${esc(w)}</div>`:`<div class="hwb" id="hwb"></div><div class="hwg" id="hwg" lang="zh-CN">${esc(q.got.join(''))}</div>`}`}
  else if(q.mode=='sent'){front=`<div class="ctx sc" lang="zh-CN">${zhW(q.zh)}</div>${shown?`${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}`}
@@ -956,7 +958,7 @@ function renderCard(){
  if(q.mode=='parts'){const chd=CH.get(q.ch);front=shown?`<div class="hz" lang="zh-CN">${esc(q.ch)}</div><div class="mean" lang="zh-CN">${q.pt.map(x=>`${esc(x)} <span class="mute">${esc(PARTS.d[x]||'')}</span>`).join(' + ')}</div>${chd?.h?`<div class="mute" style="font-size:var(--m);max-width:480px">${esc(chd.h)}</div>`:''}`:`<div class="py" style="font-size:var(--l)">${pyHTML(chd?.p?.split('/')[0]||'')}</div><div style="font-size:var(--l);font-weight:700;max-width:480px;text-align:center">${esc((chd?.d||'').split(/[;,]/)[0])}</div><div class="ctx" lang="zh-CN">${esc(w.split(q.ch).join('＿'))}</div><div class="bans" lang="zh-CN">${q.ans.map((i,k)=>`<button data-ba="${k}">${esc(q.bank[i].t)}</button>`).join('')||'<span class="mute">&nbsp;</span>'}</div>`}
  const right=q.mode=='parts'?[...(q.picked||'')].sort().join('')===q.tgt:isI?q.comp.join('')===q.tgt:q.mode=='build'||q.mode=='buildc'?q.picked===q.tgt:q.picked!=null&&q.picked==q.ans;
  const isB=q.mode=='build'||q.mode=='buildc'||q.mode=='parts';
- const opts=q.flip?'':isI?(shown?'':'<div class="bank" id="cands" lang="zh-CN"></div>'):isB?(shown?'':`<div class="bank" lang="zh-CN">${q.bank.map((b,i)=>`<button data-bb="${i}" ${b.u?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`):q.mode=='recall'||q.mode=='write'||q.mode=='sent'||q.mode=='ear'?'':`<div class="opts ${q.mode=='tones'?'txt tn':q.mode=='mcm'||q.mode=='comp'?'txt':q.sent&&q.mode=='mcw'?'zs':''} ${q.sent?'one':''}">${q.opts.map((o,i)=>`<button data-o="${i}" lang="${q.mode=='mcm'||q.mode=='tones'||q.mode=='comp'?'en':'zh-CN'}" class="${q.picked!=null?(o==q.ans?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
+ const opts=q.flip?'':isI?(shown?'':'<div class="bank" id="cands" lang="zh-CN"></div>'):isB?(shown?'':`<div class="bank" lang="zh-CN">${q.bank.map((b,i)=>`<button data-bb="${i}" ${b.u?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`):q.mode=='recall'||q.mode=='write'||q.mode=='sent'||q.mode=='ear'?'':`<div class="opts ${q.mode=='tones'||q.mode=='tp'?'txt tn':q.mode=='mcm'||q.mode=='comp'?'txt':q.sent&&q.mode=='mcw'?'zs':''} ${q.sent?'one':''}">${q.opts.map((o,i)=>`<button data-o="${i}" lang="${q.mode=='mcm'||q.mode=='tones'||q.mode=='tp'||q.mode=='comp'?'en':'zh-CN'}" class="${q.picked!=null?(o==q.ans?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
  let foot;
  if(q.flip)foot=shown?`<div class="grades yn"><button class="no" data-g="1" aria-label="Didn't know"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="yes" data-g="3" aria-label="Knew it"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button></div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
  else if(q.mode=='recall')foot=shown?`<div class="grades">${[['Again',1],['Hard',2],['Good',3],['Easy',4]].map(([l,g])=>`<button class="g${g}" data-g="${g}">${l}<small>${g==1?'1 min':fmt(next(c,g).ivl)}</small></button>`).join('')}</div>`:`<div style="margin-top:14px"><button class="btn red" id="show" style="width:100%">Show answer</button></div>`;
@@ -977,7 +979,7 @@ function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`)
  const v=pyLetters(q.val).slice(+b.dataset.n);q.val=v;const inp=$('ime');if(inp)inp.value=v;imeDraw();inp?.focus();return true}
 const revSay=()=>{if(Q[0]&&!quiz?.ear&&quiz?.mode!='comp')speak(Q[0],.75)};
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
-function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];if(q.mode=='comp')pkAdd(q.ch,q.picked==q.ans);else if(q.picked!=q.ans&&Q[0]&&!q.sent){if(q.mode=='mcw')cfAdd(Q[0],q.picked);else if(q.mode=='tones')cfAdd(Q[0],'~t');else if(q.mode=='mcm'&&q.om)cfAdd(Q[0],q.om[q.picked])}shown=true;renderCard();revSay()}
+function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];if(q.mode=='comp')pkAdd(q.ch,q.picked==q.ans);else if(q.mode=='tp')tpAdd(q.k,q.picked==q.ans);else if(q.picked!=q.ans&&Q[0]&&!q.sent){if(q.mode=='mcw')cfAdd(Q[0],q.picked);else if(q.mode=='tones')cfAdd(Q[0],'~t');else if(q.mode=='mcm'&&q.om)cfAdd(Q[0],q.om[q.picked])}shown=true;renderCard();revSay()}
 let combo=0,comboHit=false;
 function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
@@ -1083,7 +1085,8 @@ function renderRecap(){const lg=S.log[dkey(0)]||[];const st={};for(const [w,ok] 
  $('recap').innerHTML=`<h2>Today</h2>${lg.length?`<p class="mute" style="margin-top:-6px">${lg.length} review${lg.length>1?'s':''} · ${acc}% right</p>
   ${bad.length?`<div class="wgrid rc">${bad.map(w=>chip(w,'bad')).join('')}</div>`:''}${good.length?`<div class="wgrid rc">${good.map(w=>chip(w,'good')).join('')}</div>`:''}
   ${bad.length?`<div class="row" style="margin-top:12px"><button class="btn ghost" id="redo">Practise the ${bad.length} missed</button></div>`:''}`:'<p class="mute" style="margin-top:-6px">No reviews yet today.</p>'}
-  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`+partsHTML()+weakHTML();
+  <h2 style="margin-top:26px">This week</h2><div class="wk"><div><b>${wn}</b>new words</div><div><b>${wt}</b>texts read</div><div><b>${wk.r}</b>reviews</div><div><b>${wk.r?Math.round(wk.ok/wk.r*100)+'%':'–'}</b>right</div><div><b>${wk.best==null?'–':dn(wk.best)}</b>best day</div><div><b>${S.g.best60||'–'}</b>speed best</div></div>`+partsHTML()+tpHTML()+weakHTML();
+ $('tpd')?.addEventListener('click',()=>{drillT=['t:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('pkd')?.addEventListener('click',()=>{drillT=['p:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('wkd')?.addEventListener('click',()=>{drillT=['w:'];pendingDrill=true;if(['speed','listen'].includes(curMode())){S.set.mode='mix';save()}location.hash='#cards'});
  $('redo')?.addEventListener('click',()=>{pendingQ=bad;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'})}
@@ -1375,6 +1378,28 @@ function partsHTML(){const n=PARTL.filter(([p])=>partOk(p)).length;
 const partPool=()=>{const nk=PARTL.map(x=>x[0]).filter(p=>!partOk(p)),k=PARTL.map(x=>x[0]).filter(partOk);return [...nk.slice(0,12),...shuf(k).slice(0,6)]};
 const partOn=()=>practice&&drillT?.[0]=='p:';
 function partQuiz(p){const m=PARTM.get(p)||'';const o=shuf(PARTL.filter(x=>x[0]!=p&&x[1]!=m).map(x=>x[1])).slice(0,3);return {mode:'comp',ch:p,ans:m,opts:shuf([m,...o]),picked:null,ex:partEx(p)}}
+/* ---------- tone pairs: hear a two-syllable word, pick its tone pattern ---------- */
+const TPK=[];for(let a=1;a<=4;a++)for(let b=1;b<=5;b++)TPK.push(a+'-'+b);
+const tpLab=k=>k.split('-').map(t=>retone('ma',+t)).join(' ');
+let TPW=null;
+function tpWords(){if(TPW)return TPW;TPW={};const cl=w=>!(AU.idx&&AU.state=='ok')||AU.idx.c['zh'+fnv(w)];
+ for(let i=0;i<WORDS.length&&i<3500;i++){const w=WORDS[i];if([...w].length!=2||!HAN.test(w)||/[一不]/.test(w))continue;
+  const s=String(pyOf(w)).normalize('NFC').split(/\s+/).filter(Boolean);if(s.length!=2)continue;const t=s.map(tone);if(t[0]==5||!cl(w))continue;
+  const k=t.join('-');(TPW[k]=TPW[k]||[]).push(w)}
+ return TPW}
+const tpOf=w=>String(pyOf(w)).normalize('NFC').split(/\s+/).filter(Boolean).map(tone).join('-');
+const tpSt=k=>(S.tp||{})[k]||[0,0];
+function tpAdd(k,ok){const s=S.tp=S.tp||{};const v=s[k]||[0,0];s[k]=[v[0]+(ok?1:0),v[1]+1];saveLocal()}
+/* Weakest pairs first (unheard pairs count as weak), two words each. */
+function tpPool(){const W=tpWords();const sc=k=>{const [o,n]=tpSt(k);return n?(o+1)/(n+2):.4+Math.random()*.1};
+ const ks=TPK.filter(k=>W[k]?.length).sort((a,b)=>sc(a)-sc(b)).slice(0,12);return shuf(ks.flatMap(k=>shuf(W[k].slice(0,60)).slice(0,2)))}
+const tpOn=()=>practice&&drillT?.[0]=='t:';
+function tpQuiz(w){const ans=tpOf(w),[a,b]=ans.split('-');const sand=x=>(ans=='3-3'&&x=='2-3')||(ans=='2-3'&&x=='3-3');
+ const one=TPK.filter(k=>k!=ans&&!sand(k)&&(k[0]==a||k[2]==b)),near=one.filter(k=>/[23]/.test(k[0]+k[2])&&(k[0]==a?/[23]/.test(b):/[23]/.test(a)));
+ const o=[...new Set([...shuf(near).slice(0,1),...shuf(one)])].slice(0,3);
+ return {mode:'tp',ear:1,zh:w,ans:tpLab(ans),k:ans,opts:shuf([tpLab(ans),...o.map(tpLab)]),picked:null}}
+function tpHTML(){const W=tpWords();if(!Object.keys(W).length)return '';
+ return `<h2 style="margin-top:26px">Tone pairs</h2><div class="tpg">${TPK.map(k=>{const [o,n]=tpSt(k);const r=n?o/n:-1;return `<span class="${n<3?'':r>=.8?'ok':r<.6?'bad':''}" title="${n?Math.round(r*100)+'% of '+n:''}">${tpLab(k)}</span>`}).join('')}</div><div class="row" style="margin-top:10px"><button class="btn ghost" id="tpd">Drill tone pairs</button></div>`}
 }
 </script>
 <script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>

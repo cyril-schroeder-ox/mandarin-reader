@@ -38,7 +38,7 @@ let UNIT=null,DRC={};
 const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- if(partOn())return 'comp';
+ if(partOn())return 'comp';if(tpOn())return 'tp';
  const c=cardOf(w);if(weakOn()&&!c?.s){UNIT=false;return toneWeak(w)?'tones':'mcw'}if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py','ear'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
  const us=unitS(w);
@@ -78,7 +78,7 @@ const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
 function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn()&&!weakOn())q.flip=1;return q}
 function buildQuiz0(w){
  const mode=pickMode(w);if(mode=='sent'||mode=='sente'){const c=cardOf(w);return {mode:'sent',flip:1,zh:c.zh,en:c.en,ear:mode=='sente'}}
- if(mode=='comp')return partQuiz(w);
+ if(mode=='comp')return partQuiz(w);if(mode=='tp')return tpQuiz(w);
  if(mode=='write')return {mode,chars:[...w],i:0,miss:0,got:[],hint:false};
  if(mode=='ear'){const sn=S.set.pyu=='s'||curMode()=='mix'?sentFor(w):null;return {mode,flip:1,ear:1,zh:sn?sn[0]:w,en:sn?sn[1]:'',es:!!sn}}if(mode=='recall')return {mode};if(mode=='flip')return {mode:'recall',flip:1};if(mode=='flips'){const sn=sentFor(w);return {mode:'recall',flip:1,fs:sn}}
  if(mode=='build'||mode=='buildc')return {mode,...buildTiles(w,mode=='buildc'),picked:null};
