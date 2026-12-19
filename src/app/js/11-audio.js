@@ -27,7 +27,7 @@ function auUnlock(){if(AU.state!='ok')return;try{if(!AU.ac&&window.AudioContext&
  if(AU.ac){AU.ac.resume().catch(()=>{});AU.el.play().catch(()=>{})}else{const a=AU.el2||(AU.el2=new Audio());if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(silence(200));a.play().catch(()=>{})}}catch(e){}}
 function acPlay(buf){return new Promise(res=>{const n=AU.ac.createBufferSource();n.buffer=buf;n.connect(AU.dst);let done=false;const end=()=>{if(!done){done=true;n.onended=null;res(true)}};n.onended=end;wakeR=()=>{try{n.stop()}catch(e){}end()};n.start()})}
 /* Listening speed: WSOLA time-stretch keeps the voice's pitch while changing its tempo. */
-const zr=()=>Math.min(1.2,Math.max(.6,+S.set.rate||1));
+const zr=()=>Math.min(1.25,Math.max(.5,+S.set.rate||1));
 function stretch(buf,r){if(Math.abs(r-1)<.02)return buf;const sr=buf.sampleRate,N=Math.round(sr*.04)&~1,Hs=N/2,Ha=Hs*r,tol=Math.round(sr*.008),L=buf.length,ch=buf.numberOfChannels;
  const X=[...Array(ch)].map((_,c)=>buf.getChannelData(c)),x=X[0],w=new Float32Array(N);for(let i=0;i<N;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/N);
  const cap=Math.ceil(L/r)+2*N,Y=X.map(()=>new Float32Array(cap)),ws=new Float32Array(cap);let prev=0,end=0;
@@ -36,7 +36,7 @@ function stretch(buf,r){if(Math.abs(r-1)<.02)return buf;const sr=buf.sampleRate,
   for(let c=0;c<ch;c++){const y=Y[c],xc=X[c];for(let i=0;i<N;i++)y[so+i]+=xc[best+i]*w[i]}for(let i=0;i<N;i++)ws[so+i]+=w[i];prev=best;end=so+N}
  if(!end)return buf;const out=AU.ac.createBuffer(ch,end,sr);for(let c=0;c<ch;c++){const y=Y[c];for(let i=0;i<end;i++)y[i]=ws[i]>.05?y[i]/ws[i]:y[i];out.copyToChannel(y.subarray(0,end),c)}return out}
 const spdTxt=()=>+zr().toFixed(2)+'×';
-const spdHTML=()=>`<label class="spd"><input type="range" min="0.6" max="1.2" step="0.05" value="${zr()}" aria-label="Listening speed"><output>${spdTxt()}</output></label>`;
+const spdHTML=()=>`<label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="${zr()}" aria-label="Listening speed"><output>${spdTxt()}</output></label>`;
 function spdSync(){const b=$('rsb');if(b)b.textContent=spdTxt();document.querySelectorAll('.spd').forEach(l=>{const i=l.querySelector('input');if(i!==document.activeElement)i.value=zr();l.querySelector('output').textContent=spdTxt()})}
 document.addEventListener('click',e=>{const p=$('rspd');if(!p)return;if(e.target.closest('#rsb')){p.hidden=!p.hidden;$('rsb').setAttribute('aria-expanded',!p.hidden);return}if(!p.hidden&&!e.target.closest('#rspd')){p.hidden=true;$('rsb').setAttribute('aria-expanded',false)}});
 let spdDrag=false,spdPend=false;
@@ -51,4 +51,4 @@ function sayTTS(t,lang){return new Promise(res=>{let ok=false;const end=()=>{if(
  const zh=lang=='zh';const est=1500+[...t].length*(zh?420:90);setTimeout(end,est*2.5);
  const v=zh?zhVoice:(enVoice||(pickEn(),enVoice));
  if(v||!tts){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang=zh?'zh-CN':'en-US';u.rate=zh?.85*zr():1;u.onend=u.onerror=end;speechSynthesis.speak(u);return}catch(e){}}
- tts.speak(t,{language:zh?'zh-CN':'en-US',rate:zh?Math.max(.6,.85*zr()):1}).then(end,end)})}
+ tts.speak(t,{language:zh?'zh-CN':'en-US',rate:zh?Math.max(.5,.85*zr()):1}).then(end,end)})}
