@@ -87,7 +87,7 @@ function buildTiles(w,chars){
 }
 const FLIPM=['recall','mcm','mcw'];const flipOn=()=>S.set.ans!='c';
 function buildQuiz(w){const q=buildQuiz0(w);if(q&&!q.flip&&FLIPM.includes(q.mode)&&flipOn()&&!weakOn())q.flip=1;return q}
-function buildQuiz0(w){
+function buildQuiz0(w){if(txOn())return txQuiz(w);
  const mode=pickMode(w);if(mode=='sent'||mode=='sente'){const c=cardOf(w);return {mode:'sent',flip:1,zh:c.zh,en:c.en,ear:mode=='sente'}}
  if(mode=='comp')return partQuiz(w);if(mode=='tp')return tpQuiz(w);if(mode=='gm')return gmQuiz(w);
  if(mode=='write')return {mode,chars:[...w],i:0,miss:0,got:[],hint:false};

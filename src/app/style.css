@@ -223,3 +223,5 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 @font-face{font-family:"Du Kai";src:url(fonts/kai.woff2) format("woff2");font-display:swap}@font-face{font-family:"Du Xing";src:url(fonts/xing.woff2) format("woff2");font-display:swap}@font-face{font-family:"Du Cao";src:url(fonts/cao.woff2) format("woff2");font-display:swap}
 .entg{font:600 12px system-ui,sans-serif;min-height:0;padding:2px 7px;margin-left:6px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--mute);vertical-align:middle;cursor:pointer;letter-spacing:.04em}.entg.on{color:var(--ink);border-color:var(--ink)}
 .snn{color:var(--mute);font-size:.82em}.mean .sn+.sn{margin-top:2px}
+
+.newb{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:var(--s);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--goldl);border:1.5px solid var(--goldl);border-radius:999px;padding:0 9px;line-height:1.6}

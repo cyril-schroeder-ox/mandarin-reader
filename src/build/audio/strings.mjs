@@ -7,6 +7,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const HOOK = `window.__phr=()=>{const zh=new Set([ASIN]),en=new Set([HOW]),words=new Set(Object.keys(SURV0));
  for(const [w,e] of D)if(e.lv&&e.lv<=6)words.add(w);
  for(const t of TEXTS)for(const [z,e] of t.s){zh.add(z);en.add(enSay(e));for(const w of seg(z,t.gl))if(HAN.test(w)){words.add(w);const ft=senseFit(w,e);if(ft)en.add(enSay(ft.m.split(/;\\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,2).join(', ')))}}
+ for(const [z,e] of TXS){zh.add(z);en.add(enSay(e));for(const w of seg(z))if(HAN.test(w))words.add(w)}
  for(const w of words){if(!D.has(w))continue;zh.add(sayFix(w));const m=enSay(hfMean(w));if(m)en.add(m)}
  return {zh:[...zh],en:[...en].filter(Boolean)}};\n`;
 const server = http.createServer((q, r) => {

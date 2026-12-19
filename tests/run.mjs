@@ -521,6 +521,26 @@ try {
     ok('no page errors (ime)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Typed sentences: Words|Sentences switch on EN → 中 typed; easiest sentence first, tagged New; progress is kept. New word cards are tagged too.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'羽':{...a,reps:0,lapses:0}};s.set.mode='py';s.set.pyu='w'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#ime');
+    const nw = await p.$('.card .newb');
+    await p.click('#txs [data-tx="s"]'); await p.waitForSelector('#ime');
+    const en = await p.$eval('#fhint', e => e.textContent), tag = !!(await p.$('.card .newb')), cnt = await p.$eval('.card .cnt', e => e.textContent);
+    await p.fill('#ime', 'hao3de'); await p.waitForTimeout(200);
+    await p.click('#cands [data-w="好的"]'); await p.click('#ichk'); await p.waitForTimeout(200);
+    const res = await p.$eval('#fc', e => e.textContent.includes('Correct'));
+    await p.click('[data-g="3"]'); await p.waitForTimeout(200);
+    const st = await p.evaluate(() => JSON.parse(localStorage.mgr1).tx);
+    await p.click('#txs [data-tx="w"]'); await p.waitForTimeout(200);
+    const back = await p.$eval('#fhint', e => e.textContent);
+    ok('typed sentences start easy, are tagged New and keep progress', !!nw && en == 'OK, sure' && tag && /^0\//.test(cnt) && res && st?.['x:0']?.[0] == 1 && back != en, [!!nw, en, tag, cnt, res, JSON.stringify(st), back].join(' | '));
+    ok('no page errors (typed sentences)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();
