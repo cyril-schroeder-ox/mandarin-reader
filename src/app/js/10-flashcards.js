@@ -16,8 +16,8 @@ function next(c,g){
 const fmt=d=>d<1?'12 h':d<30?Math.round(d)+' d':d<365?Math.round(d/30)+' mo':(d/365).toFixed(1)+' y';
 let Q=[],shown=false,done=0,quiz=null;
 const dueList=()=>Object.keys(S.cards).filter(w=>S.cards[w].due<=Date.now()).sort((a,b)=>S.cards[a].due-S.cards[b].due);
-const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['mcw','Meaning → 中'],['py','EN → 中 typed'],['build','EN → 中 tiles'],['tones','Tones'],['parts','Character parts'],['ear','Listen first'],['write','Write'],['speed','Speed round'],['listen','Hands-free']];
-const OLDM={gap:'mcw',flip:'mcm',recall:'mix',typew:'py',types:'py',buildc:'build'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
+const MODES=[['mix','Mixed'],['mcm','中 → meaning'],['ear','Listen first'],['write','Write'],['listen','Hands-free']];
+const OLDM={gap:'mix',flip:'mcm',recall:'mix',typew:'mix',types:'mix',buildc:'mix',mcw:'mix',py:'mix',build:'mix',tones:'mix',parts:'mix',speed:'mix'};const curMode=()=>OLDM[S.set.mode]||S.set.mode||'mix';
 const short=m=>{const p=String(m).split(/;\s*/).filter(x=>x&&!/^(variant|surname|old variant)/.test(x));return (p[0]||String(m)).slice(0,60)};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pool(w){
@@ -40,10 +40,10 @@ function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu
 function pickMode(w){UNIT=null;
  if(partOn())return 'comp';if(tpOn())return 'tp';if(gmOn())return 'gm';
  const c=cardOf(w);if(weakOn()&&!c?.s){UNIT=false;return toneWeak(w)?'tones':'mcw'}if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
- if(m=='mix'){if(c.reps==0)return 'recall';const o=['recall','mcm','mcw','py','ear'];o.push('build','tones');if(PARTS&&partChar(w))o.push('parts');m=o[Math.random()*o.length|0]}
+ if(m=='mix'){if(c.reps==0)return 'recall';const r=Math.random();m=r<.6?'mcm':r<.8?'ear':r<.9&&canWrite(w)?'write':'py'}
  const us=unitS(w);
  if(m=='flip')return us?'flips':'flip';
- if(m=='write')return canWrite(w)?'write':'mcw';
+ if(m=='write')return canWrite(w)?'write':'ime';
  if(m=='py')m='ime';
  if(m=='parts'&&!(PARTS&&partChar(w)))m='mcw';
  if(m=='build')m=!us?'buildw':hanLen(sn[0])<=10&&Math.random()<.5?'buildc':'build';

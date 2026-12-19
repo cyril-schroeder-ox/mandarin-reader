@@ -96,7 +96,7 @@ try {
   {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
-    await setState(p, "for(const w of ['意思','朋友','地方'])s.cards[w]=a;s.set.mode='mcw';s.set.ans='f';s.set.pyu='w'", card());
+    await setState(p, "for(const w of ['意思','朋友','地方'])s.cards[w]=a;s.set.mode='mcm';s.set.ans='f';s.set.pyu='w'", card());
     await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#show');
     const y1 = (await (await p.$('#show')).boundingBox()).y;
     await p.click('#show');
@@ -126,34 +126,36 @@ try {
   {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
-    const modes = await p.evaluate(() => [...document.querySelectorAll('#fmode option')].map(o => o.value));
+    let modes = [];
     const bad = [];
-    for (const mode of ['mix', 'mcm', 'mcw', 'py', 'build', 'tones', 'parts'])
+    for (const mode of ['mix', 'mcm', 'ear'])
       for (const ans of ['c', 'f']) for (const pyu of ['w', 's']) {
         await setState(p, "s.cards={};for(const w of ['朋友','学生','医生','喜欢','看'])s.cards[w]={...a.c,zh:a.zh,en:a.en};Object.assign(s.set,a.set)",
           { c: card(), zh: '他是我的好朋友。', en: 'He is my good friend.', set: { mode, ans, pyu } });
         await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(500);
+        modes = await p.evaluate(() => [...document.querySelectorAll('#fmode option')].map(o => o.value));
         for (let i = 0; i < 4; i++) {
           if (await p.$('#show')) await p.click('#show');
           else if (await p.$('[data-o]:not([disabled])')) await p.click('[data-o]:not([disabled])');
           else if (await p.$('[data-bb]:not([disabled])')) { await p.click('[data-bb]:not([disabled])'); await p.click('#bchk'); }
           else if (await p.$('#ichk')) await p.click('#ichk');
+          else if (await p.$('#hwx')) await p.click('#hwx');
           await p.waitForTimeout(80);
           const g = await p.$('[data-g]'); if (g) await g.click(); await p.waitForTimeout(80);
         }
         if (p.errs.length) { bad.push(`${mode}/${ans}/${pyu}: ${p.errs.join('; ')}`); p.errs = []; }
       }
-    ok('all flashcard modes run without errors', !bad.length, bad.join(' | ') || modes.join(' '));
+    ok('all flashcard modes run without errors', !bad.length && modes.join() == 'mix,mcm,ear,write,listen', bad.join(' | ') || modes.join(' '));
     await ctx.close();
   }
-  // 7. Speed round starts.
+  // 7. A removed mode saved on a device falls back to Mixed.
   {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
     await setState(p, "s.set.mode='speed'");
-    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#spgo'); await p.click('#spgo'); await p.waitForTimeout(300);
-    if (await p.$('[data-sp]')) await p.click('[data-sp]');
-    ok('speed round runs', !!(await p.$('[data-sp]')) && !p.errs.length, p.errs.join('; '));
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#fmode');
+    const v = await p.$eval('#fmode', e => e.value);
+    ok('removed modes fall back to Mixed', v == 'mix' && !(await p.$('#spgo')) && !p.errs.length, v + ' ' + p.errs.join('; '));
     await ctx.close();
   }
   // 8. Milestone toast every 50 characters.
@@ -184,6 +186,7 @@ try {
       else if (await p.$('[data-o]:not([disabled])')) await p.click('[data-o]:not([disabled])');
       else if (await p.$('[data-bb]:not([disabled])')) { await p.click('[data-bb]:not([disabled])'); await p.click('#bchk'); }
       else if (await p.$('#ichk')) await p.click('#ichk');
+          else if (await p.$('#hwx')) await p.click('#hwx');
       await p.waitForTimeout(60);
       const g = await p.$('[data-g]'); if (g) { await g.click(); seen++; } await p.waitForTimeout(60);
     }
@@ -557,6 +560,7 @@ try {
       else if (await p.$('[data-o]:not([disabled])')) await p.click('[data-o]:not([disabled])');
       else if (await p.$('[data-bb]:not([disabled])')) { await p.click('[data-bb]:not([disabled])'); await p.click('#bchk'); }
       else if (await p.$('#ichk')) await p.click('#ichk');
+          else if (await p.$('#hwx')) await p.click('#hwx');
       await p.waitForTimeout(60);
       const g = await p.$('[data-g]'); if (g) { await g.click(); graded++; } await p.waitForTimeout(60);
     }
