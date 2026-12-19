@@ -35,7 +35,7 @@ function stretch(buf,r){if(Math.abs(r-1)<.02)return buf;const sr=buf.sampleRate,
   if(k){const nat=prev+Hs;if(nat+N<=L){let bc=-Infinity;for(let d=-tol;d<=tol;d+=2){const p=ideal+d;if(p<0||p+N>L)continue;let c=0;for(let i=0;i<N;i+=4)c+=x[p+i]*x[nat+i];if(c>bc){bc=c;best=p}}}}
   for(let c=0;c<ch;c++){const y=Y[c],xc=X[c];for(let i=0;i<N;i++)y[so+i]+=xc[best+i]*w[i]}for(let i=0;i<N;i++)ws[so+i]+=w[i];prev=best;end=so+N}
  if(!end)return buf;const out=AU.ac.createBuffer(ch,end,sr);for(let c=0;c<ch;c++){const y=Y[c];for(let i=0;i<end;i++)y[i]=ws[i]>.05?y[i]/ws[i]:y[i];out.copyToChannel(y.subarray(0,end),c)}return out}
-const spdTxt=()=>+zr().toFixed(2)+'×';
+const spdTxt=()=>zr().toFixed(2)+'×';
 const spdHTML=()=>`<label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="${zr()}" aria-label="Listening speed"><output>${spdTxt()}</output></label>`;
 function spdSync(){const b=$('rsb');if(b)b.textContent=spdTxt();document.querySelectorAll('.spd').forEach(l=>{const i=l.querySelector('input');if(i!==document.activeElement)i.value=zr();l.querySelector('output').textContent=spdTxt()})}
 document.addEventListener('click',e=>{const p=$('rspd');if(!p)return;if(e.target.closest('#rsb')){p.hidden=!p.hidden;$('rsb').setAttribute('aria-expanded',!p.hidden);return}if(!p.hidden&&!e.target.closest('#rspd')){p.hidden=true;$('rsb').setAttribute('aria-expanded',false)}});

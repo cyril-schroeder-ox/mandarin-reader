@@ -267,9 +267,9 @@ try {
     const durAt = async r => { await p.evaluate(r => { const i = document.querySelector('#fc .spd input'); i.value = r; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); window.__dur = 0; }, r); await p.click('#hfr'); await p.waitForTimeout(2500); return p.evaluate(() => window.__dur); };
     const d1 = await durAt(1), d7 = await durAt(0.7);
     ok('speed slider slows recorded Chinese', d1 > 0 && d7 > d1 * 1.25, d1.toFixed(2) + 's at 1×, ' + d7.toFixed(2) + 's at 0.7×');
-    ok('speed shows on the slider label', (await p.textContent('#fc .spd output')) == '0.7×');
+    ok('speed shows on the slider label', (await p.textContent('#fc .spd output')) == '0.70×');
     await p.click('#hfp').catch(() => {}); await p.goto(URL0 + '#read'); await p.reload(); await p.waitForTimeout(600);
-    ok('reader keeps the same speed', (await p.inputValue('#rspd input')) == '0.7' && (await p.textContent('#rsb')) == '0.7×');
+    ok('reader keeps the same speed', (await p.inputValue('#rspd input')) == '0.7' && (await p.textContent('#rsb')) == '0.70×');
     ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
