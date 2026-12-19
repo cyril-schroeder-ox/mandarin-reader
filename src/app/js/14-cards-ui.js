@@ -15,7 +15,7 @@ function renderCard(){
  const c=cardOf(w);if(!quiz)quiz=buildQuiz(w);const q=quiz;
  const ctx=c.zh?zhW(c.zh,w,{blank:q.mode=='mcw'&&!shown,reveal:shown}):'';
  const canTr=shown&&c.en;
- const ctxH=ctx?`<div class="ctx${canTr?' tap':''}" lang="zh-CN" ${canTr?`id="ftr" role="button" tabindex="0" title="${trOpen?'Hide':'Show'} translation"`:''}>${ctx}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
+ const ctxH=ctx?`<div class="ctx" lang="zh-CN">${ctx}${canTr?` <button class="entg${trOpen?' on':''}" id="ftr" aria-label="${trOpen?'Hide':'Show'} translation" aria-pressed="${trOpen}">EN</button>`:''}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
  const ctxV=shown||q.ctxOn||!ctxH?ctxH:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
  let front='',ask='';
  const EAR=`<div class="hz ear" lang="zh-CN">听</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen again">${SPK}</button></div>`;
@@ -80,7 +80,7 @@ $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz
 $('fc').addEventListener('change',e=>{if(e.target.id=='fmode'){const was=curMode();S.set.mode=e.target.value;save();if(['speed','listen'].includes(curMode())||['speed','listen'].includes(was)){if(practice&&drillT&&curMode()!='speed'){startDrill();return}startCards();return}quiz=Q[0]&&!shown?buildQuiz(Q[0]):quiz;renderCard()}});
 $('fc').addEventListener('click',e=>{
  if(e.target.closest('#fctx')&&quiz&&!shown){quiz.ctxOn=true;renderCard();return}
- if(e.target.closest('#ftr')&&!e.target.closest('.w')){trOpen=!trOpen;renderCard();return}
+ if(e.target.closest('#ftr')){trOpen=!trOpen;renderCard();return}
  if(e.target.closest('#hwh')&&quiz?.mode=='write'){quiz.hint=true;quiz.miss+=2;HW?.showOutline();e.target.closest('#hwh').disabled=true;return}
  if(e.target.closest('#hwx')&&quiz?.mode=='write'){quiz.gave=true;hwDone(false);return}
  if(quiz?.mode=='write'&&!shown&&e.target.closest('.card'))return;

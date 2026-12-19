@@ -531,11 +531,16 @@ try {
     await p.click('#show'); await p.waitForTimeout(150);
     const mean = await p.textContent('#fc .mean');
     const chars = await p.$$eval('#fc .card .hz .w', x => x.map(e => e.dataset.w).join('|'));
+    await p.click('#ftr'); await p.waitForTimeout(150);
+    const tr = await p.evaluate(() => document.querySelector('#fc .card').textContent.includes('I have lots of hobbies.'));
+    await p.click('#fc .ctx .w'); await p.waitForTimeout(150);
+    const tr2 = await p.evaluate(() => document.querySelector('#fc .card').textContent.includes('I have lots of hobbies.') && document.querySelector('#pop').classList.contains('on'));
+    await p.click('#popx'); await p.waitForTimeout(100);
     await p.click('#fc .card .hz .w'); await p.waitForTimeout(200);
     const open = await p.evaluate(() => document.querySelector('#pop').classList.contains('on') && /爱好/.test(document.querySelector('#pop .ph').textContent) && document.querySelector('#pop').textContent.includes('好'));
     await p.click('#popx'); await p.waitForTimeout(150);
     const closed = await p.evaluate(() => !document.querySelector('#pop').classList.contains('on'));
-    ok('context behind Hint, sense from context, pop-up ×', !before[0] && before[1] && hinted[0] && hinted[1].includes('爱好') && /^hobby/.test(mean) && chars == '爱好' && open && closed, JSON.stringify([before, hinted, mean, chars, open, closed]));
+    ok('context behind Hint, sense from context, pop-up ×', !before[0] && before[1] && hinted[0] && hinted[1].includes('爱好') && /^hobby/.test(mean) && chars == '爱好' && tr && tr2 && open && closed, JSON.stringify([before, hinted, mean, chars, tr, tr2, open, closed]));
     ok('no page errors (hint)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
