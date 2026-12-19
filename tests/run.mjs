@@ -8,6 +8,7 @@ import { chromium, devices } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+let SWX = ''; // appended to sw.js to simulate a new deploy
 const server = http.createServer((q, r) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
@@ -16,6 +17,7 @@ const server = http.createServer((q, r) => {
   const f = p.startsWith('/mandarin-reader-audio/') ? path.join(AR, p.slice('/mandarin-reader-audio'.length)) : path.join(ROOT, p);
   if (!(f.startsWith(ROOT) || f.startsWith(AR)) || !fs.existsSync(f) || p.includes('/src/') || p.includes('/tests/')) { r.writeHead(404); r.end(); return; }
   r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  if (p == '/sw.js' && SWX) { r.end(fs.readFileSync(f, 'utf8') + SWX); return; }
   fs.createReadStream(f).pipe(r);
 });
 await new Promise(res => server.listen(0, res));
@@ -49,6 +51,23 @@ const cards = p => p.evaluate(() => Object.keys(JSON.parse(localStorage.mgr1).ca
 const card = (w) => ({ ivl: 1, ease: 2.5, reps: 2, lapses: 0, due: Date.now() - 1000, add: Date.now(), m: Date.now(), zh: '', en: '' });
 
 try {
+  // 0. A new deploy reaches an open, installed app: it is fetched when the app comes back into view and applied on the next return.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
+    await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(21000);
+    const vis = v => p.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+    await vis('hidden'); const hid = await p.evaluate(() => document.visibilityState);
+    SWX = '\n// deploy ' + Date.now();
+    await vis('visible'); await p.waitForTimeout(3000);
+    const mid = await p.evaluate(() => [document.visibilityState, sessionStorage.mgrup || '']);
+    await vis('hidden'); await vis('visible'); await p.waitForTimeout(3000);
+    const after = await p.evaluate(() => sessionStorage.mgrup || '');
+    const sw = await p.evaluate(async () => (await (await fetch('sw.js')).text()).includes('// deploy'));
+    SWX = '';
+    ok('a new deploy reaches an open app', hid == 'hidden' && !mid[1] && !!after && sw, JSON.stringify([hid, mid, after, sw]));
+    await ctx.close();
+  }
   // 1. Offline: works after the first visit, with the bundled fonts.
   {
     const { ctx, p } = await device();

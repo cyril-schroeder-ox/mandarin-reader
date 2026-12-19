@@ -81,8 +81,13 @@ head = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-co
         '<link rel="icon" href="any-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'
         '<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n')
 s = s.replace('<title>', head + '<title>', 1)
-s = s.replace('</body>', '<script>if("serviceWorker" in navigator){const t0=Date.now(),had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});'
-              'navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&Date.now()-t0<20000&&!sessionStorage.mgrup){sessionStorage.mgrup=1;location.reload()}})}'
+# Updates reach an installed app without user action: check on open, when the app comes back into view and
+# every 30 min; a new version reloads at once if just opened or in the background, otherwise on the next return.
+s = s.replace('</body>', '<script>if("serviceWorker" in navigator){const sw=navigator.serviceWorker,t0=Date.now(),had=!!sw.controller;let pend=false;'
+              'const go=()=>{const l=+(sessionStorage.mgrup||0);if(Date.now()-l<15000)return;sessionStorage.mgrup=Date.now();location.reload()};'
+              'sw.register("sw.js",{updateViaCache:"none"}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,18e5);'
+              'document.addEventListener("visibilitychange",()=>{if(document.visibilityState!="visible")return;if(pend)go();else up()})}).catch(()=>{});'
+              'sw.addEventListener("controllerchange",()=>{if(!had)return;if(Date.now()-t0<20000||document.visibilityState!="visible")go();else pend=true})}'
               'try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>\n</body>', 1)
 wr(os.path.join(ROOT, 'index.html'), s)
 for f in DATA:
