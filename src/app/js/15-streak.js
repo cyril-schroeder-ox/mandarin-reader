@@ -21,7 +21,7 @@ function questNow(){const q=QUESTS[Math.floor((today0()-new Date(2026,0,1))/DAY)
  const parts=Object.keys(q).map(k=>({k,need:q[k],got:Math.min(have[k],q[k]),label:lab[k](q[k])}));return {parts,done:parts.every(p=>p.got>=p.need)}}
 function renderQuest(){const el=$('quest');if(!el||!ready||!S.setup)return;const q=questNow(),k=dkey(0);
  if(q.done&&!S.g.qd[k]){S.g.qd[k]=1;saveLocal();clearTimeout(pt);pt=setTimeout(pushProfile,800);toast('Daily quest complete!')}
- el.innerHTML=`<b>Today</b>${q.parts.map(p=>`<span class="${p.got>=p.need?'qok':''}">${esc(p.label)} <i>${p.got>=p.need?'✓':`${p.got}/${p.need}`}</i></span>`).join('')}${S.g.frz?`<span class="mute qf">${S.g.frz} streak freeze${S.g.frz>1?'s':''}</span>`:''}`;el.classList.toggle('done',q.done)}
+ el.innerHTML=`<b>Today</b>${q.parts.map(p=>`<span class="${p.got>=p.need?'qok':''}">${esc(p.label)} <i>${p.got>=p.need?'✓':`${p.got}/${p.need}`}</i></span>`).join('')}${S.g.frz?`<span class="mute qf">${S.g.frz} streak freeze${S.g.frz>1?'s':''}</span>`:''}${planHTML()}`;el.classList.toggle('done',q.done)}
 function best(){const ks=Object.keys(S.days).filter(k=>S.days[k]>=goal()).sort();let b=0,r=0,prev=null;for(const k of ks){const d=new Date(k+'T12:00');r=prev&&(d-prev)<1.5*DAY?r+1:1;b=Math.max(b,r);prev=d}return b}
 function addXP(n){const k=dkey(0),b=S.days[k]||0;S.days[k]=b+n;if(!b){const st=streak();if(st&&st%7==0&&!S.g.fe[k]){S.g.fe[k]=1;if(S.g.frz<2){S.g.frz++;toast(`${st}-day streak! You earned a streak freeze.`);return}}toast(`${st}-day streak!`)}}
 function logReview(w,ok){const k=dkey(0);(S.log[k]=S.log[k]||[]).push([w,ok?1:0]);const cut=dkey(14);for(const d in S.log)if(d<cut)delete S.log[d]}

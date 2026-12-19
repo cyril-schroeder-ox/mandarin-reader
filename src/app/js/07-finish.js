@@ -10,7 +10,7 @@ $('fl').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');
 $('fcx').addEventListener('click',()=>$('finish').classList.remove('on'));
 $('fok').addEventListener('click',()=>{
  for(const w in finSel){if(finSel[w]=='know'){KW.add(w);kStamp(w,1)}else{const s=cur.s.find(x=>x[0].includes(w));addCard(w,s?.[0],s?.[1],true)}}
- S.read[cur.id]=Date.now();addXP(10);medalCheck();save();setTimeout(topUp,1500);$('finish').classList.remove('on');
+ S.read[cur.id]=Date.now();planRead(cur.id);addXP(10);medalCheck();save();setTimeout(topUp,1500);$('finish').classList.remove('on');
  const t=recommend().find(t=>t.id!=cur.id&&!S.read[t.id]);
  if(t){S.set.cur=t.id;save()}
  location.hash='#cards';route();

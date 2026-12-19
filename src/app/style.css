@@ -192,3 +192,6 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .ctx.sc{color:var(--ink);font-size:clamp(26px,4.5vw,36px);line-height:1.6;max-width:560px;text-align:center}
 #ctab td.sz{font-family:var(--zh);font-size:var(--m)}
 .hz.ear{color:var(--mute)}
+.quest .plan{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}.quest .qf+.plan{margin-left:0}.quest .plan .now{color:var(--ink);font-weight:600}
+.quest .seg.sm button{min-height:30px;padding:3px 10px;font-size:var(--s)}.btn.sm{min-height:30px;padding:3px 12px;font-size:var(--s)}.icon.sm{width:30px;height:30px;min-height:30px;font-size:13px}
+@media(max-width:600px){.quest .plan{flex-basis:100%;margin-left:0}.quest .plan #pend{margin-left:auto}.quest #pmin{flex:1}.quest #pmin button{flex:1}}

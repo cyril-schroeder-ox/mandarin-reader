@@ -5,7 +5,7 @@ function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)
 function renderCard(){
  const fc=$('fc');const w=Q[0];
  const modes=modesHTML()+(practice&&drillT?`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mute" lang="zh-CN">∞ ${esc(drillName(drillT))}</span><button class="btn ghost" id="drx" style="min-height:34px;padding:4px 12px">Stop</button></div>`:'');
- if(!w){const tot=Object.keys(S.cards).length;const nx=Object.values(S.cards).map(c=>c.due).sort((a,b)=>a-b)[0];
+ if(!w){const pn=practice?null:planNext();if(pn){fc.innerHTML=modes+`<div class="card"><div class="hz" style="font-size:var(--hero)">好</div><h2>${done?`${done} review${done==1?'':'s'} done`:'Nothing due'}</h2><div class="row" style="justify-content:center"><button class="btn red" data-pgo lang="zh-CN">${esc(pn)}</button></div></div>`;return}const tot=Object.keys(S.cards).length;const nx=Object.values(S.cards).map(c=>c.due).sort((a,b)=>a-b)[0];
   fc.innerHTML=modes+`<div class="card"><div class="hz" style="font-size:var(--hero)">好</div><h2>${done?`Done for now: ${done} review${done==1?'':'s'}`:tot?'No cards due':'No flashcards yet'}</h2><p class="mute">${tot?`Next card due ${nx?new Date(nx).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}.`:'Finish a text or click a word and choose Add to flashcards.'}</p><div class="row" style="justify-content:center"><a class="btn red" href="#read" style="text-decoration:none">Keep reading</a>${tot?'<button class="btn ghost" id="ahead">Practise anyway</button>':''}</div></div>`;
   $('ahead')?.addEventListener('click',()=>startCards(true));return}
  setTimeout(()=>$('drx')?.addEventListener('click',()=>{drillT=null;startCards()}));

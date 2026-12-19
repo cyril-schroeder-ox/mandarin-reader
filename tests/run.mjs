@@ -308,6 +308,27 @@ try {
     ok('no page errors (sentence cards)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Today: reviews, then new words from a text, then that text; finishing it ends the session.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards['学生']={...a,zh:'我是学生。',en:'I am a student.'};s.set.mode='mcm'", card());
+    await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
+    await p.click('[data-pm="5"]'); await p.waitForTimeout(400);
+    const h0 = await p.evaluate(() => location.hash);
+    await p.click('#show'); await p.click('[data-g="3"]'); await p.waitForTimeout(200);
+    const next1 = await p.textContent('#fc [data-pgo]');
+    await p.click('#fc [data-pgo]'); await p.waitForTimeout(300);
+    const plan = await p.evaluate(() => JSON.parse(localStorage.mgr1plan));
+    for (let i = 0; i < 20 && await p.$('#fc [data-g], #show'); i++) { await p.click('#show', { timeout: 300 }).catch(() => {}); await p.click('[data-g="3"]', { timeout: 300 }).catch(() => {}); await p.waitForTimeout(100); }
+    await p.click('#fc [data-pgo]'); await p.waitForTimeout(400);
+    const h2 = await p.evaluate(() => location.hash), title = await p.textContent('#rt');
+    await p.click('#fin'); await p.waitForTimeout(300); await p.click('#fok'); await p.waitForTimeout(400);
+    const fin = await p.evaluate(() => JSON.parse(localStorage.mgr1plan).done);
+    ok('today: reviews, new words, then the text', h0 == '#cards' && /3 new words/.test(next1) && plan.nw.length == 3 && plan.step == 1 && h2 == '#read' && fin, JSON.stringify([h0, next1, plan.nw, h2, title, fin]));
+    ok('no page errors (today)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();
