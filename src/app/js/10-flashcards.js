@@ -51,13 +51,24 @@ function pickMode(w){UNIT=null;
 }
 const pyLetters=x=>x.normalize('NFD').toLowerCase().replace(/u:|ü/g,'v').replace(/u\u0308/g,'v').replace(/[^a-z]/g,'');
 let PYIDX=null;
-function pyIdx(){if(PYIDX)return PYIDX;PYIDX=[];for(const [w,e] of D){if(!HAN.test(w)||w.length>4)continue;const ks=new Set(e.f.map(f=>pyLetters(f[0])));for(const k of ks)if(k)PYIDX.push([k,w,e.r??99999])}PYIDX.sort((a,b)=>a[2]-b[2]);return PYIDX}
-function imeCands(v){v=pyLetters(v);if(!v)return [];const ix=pyIdx();
+const rawKey=x=>x.normalize('NFD').toLowerCase().replace(/u:|ü/g,'v').replace(/u\u0308/g,'v').replace(/[^a-z1-5]/g,'');
+const toneKey=py=>String(py).normalize('NFC').split(/\s+/).filter(Boolean).map(s=>pyLetters(s)+(pyLetters(s)?tone(s):'')).join('');
+function pyIdx(){if(PYIDX)return PYIDX;PYIDX=[];for(const [w,e] of D){if(!HAN.test(w)||w.length>4)continue;const seen=new Set();for(const f of e.f){const k=pyLetters(f[0]),t=toneKey(f[0]);if(k&&!seen.has(t)){seen.add(t);PYIDX.push([k,w,e.r??99999,t])}}}PYIDX.sort((a,b)=>a[2]-b[2]);return PYIDX}
+/* Typed pinyin may carry tone numbers (li3, ni3hao3): they narrow the candidates, and then the answer is always offered if its tones fit. */
+const toneRe=v=>[...v].map((ch,i)=>/\d/.test(ch)?ch:ch+(/\d/.test(v[i+1]||'')?'':'[1-5]?')).join('');
+function imeCands(v,q){const rv=rawKey(v);if(!/\d/.test(rv))return imeCands0(v);const ix=pyIdx(),re=toneRe(rv),ex=new RegExp('^'+re+'$'),pr=new RegExp('^'+re);
+ const exact=[],pre=[],seen=new Set();for(const [,w,,t] of ix){if(seen.has(w))continue;if(ex.test(t)){exact.push([w,rv.length]);seen.add(w)}else if(pr.test(t)&&pre.length<20){pre.push([w,rv.length]);seen.add(w)}}
+ let out=exact.concat(pre).slice(0,9);
+ if(q&&q.tgt){const rem=q.tgt.slice(q.comp.join('').length);let hit=null;
+  if(rem){for(const [,w,,t] of ix)if(rem.startsWith(w)&&pr.test(t)&&(!hit||w.length>hit[0].length))hit=[w,rv.length];
+   if(!hit){const c=rem[0],ps=String(CH.get(c)?.p||'').split('/').map(toneKey);if(ps.some(p=>p&&pr.test(p)))hit=[c,rv.length]}}
+  if(hit&&!out.some(x=>x[0]==hit[0])){const at=Math.min(out.length,(q.tgt.length*7+rem.length*3)%9);out.splice(at,0,hit);out=out.slice(0,9)}}
+ return out}
+function imeCands0(v){v=pyLetters(v);if(!v)return [];const ix=pyIdx();
  const exact=[],pre=[],seen=new Set();for(const [k,w] of ix){if(seen.has(w))continue;if(k==v){exact.push([w,k.length]);seen.add(w)}else if(k.startsWith(v)&&pre.length<20){pre.push([w,v.length]);seen.add(w)}}
  let out=exact.concat(pre);
  if(!out.length){for(let L=v.length-1;L>0&&!out.length;L--){const p=v.slice(0,L);for(const [k,w] of ix)if(k==p&&!out.some(x=>x[0]==w))out.push([w,L])}}
- return out.slice(0,9);
-}
+ return out.slice(0,9)}
 const hanLen=z=>[...z].filter(ch=>HAN.test(ch)).length;
 const unlabel=x=>{const m=x[0].match(/^[^，。！？：]{1,4}：/),n=x[1].match(/^[^:]{1,12}:\s*/);return m&&n?[x[0].slice(m[0].length),x[1].slice(n[0].length)]:x};
 function sentFor(w){

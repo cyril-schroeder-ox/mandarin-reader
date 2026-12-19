@@ -505,6 +505,22 @@ try {
     ok('handwriting fonts load from the app itself', got.every(Boolean), got.join());
     await ctx.close();
   }
+  // Typed cards: tone numbers narrow candidates; with the right tones the answer is always offered, even a rare character.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'羽':a};s.set.mode='py';s.set.pyu='w'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#ime');
+    await p.fill('#ime', 'yu3'); await p.waitForTimeout(200);
+    const c = await p.$$eval('#cands [data-w]', x => x.map(e => e.dataset.w));
+    await p.fill('#ime', 'yu4'); await p.waitForTimeout(200);
+    const c4 = await p.$$eval('#cands [data-w]', x => x.map(e => e.dataset.w));
+    await p.fill('#ime', 'ni3hao'); await p.waitForTimeout(200);
+    const nh = await p.$$eval('#cands [data-w]', x => x.map(e => e.dataset.w));
+    ok('tone numbers narrow the candidates and always offer the answer', c.includes('羽') && c.length <= 9 && !c4.includes('羽') && nh.includes('你好'), [c, c4, nh].map(x => x.join(' ')).join(' / '));
+    ok('no page errors (ime)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();
