@@ -152,7 +152,7 @@ main{padding:18px 14px 64px}
 .tnum #tno{width:58px}#fin{flex:1 1 100%}#prv,#nxt{flex:1}
 .tc{min-height:0;padding:14px}.kpis{gap:12px;margin:14px 0 20px}.kpis b{font-size:var(--l)}h1{font-size:clamp(28px,8vw,40px)}}
 .inapp header{app-region:drag}.inapp header a,.inapp header button{app-region:no-drag}.inapp .hin{padding-top:34px}
-#thm{background:none;border:0;color:#fff;width:40px;height:40px;min-height:0;padding:8px;border-radius:10px;align-self:center;cursor:pointer;display:grid;place-items:center;opacity:.9}#thm:hover{background:rgba(255,255,255,.15);opacity:1}#thm svg{width:22px;height:22px}
+
 #inst{background:#fff;color:var(--red);border-radius:10px;padding:8px 14px;font-weight:700;min-height:40px;align-self:center}
 .bans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:56px;width:100%;border-bottom:1.5px solid var(--line);padding:8px 0;margin-top:6px}
 .pyin{width:100%;max-width:480px;margin-top:10px;text-align:center;font-size:var(--l)!important}
@@ -220,9 +220,9 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .hg>div{display:grid;grid-template-rows:repeat(7,12px);gap:3px}.heat i{display:block;width:12px;height:12px;border-radius:3px;background:var(--line)}.heat i.x{background:none}
 .heat .l1{background:color-mix(in srgb,var(--t2) 30%,var(--line))}.heat .l2{background:color-mix(in srgb,var(--t2) 55%,var(--line))}.heat .l3{background:color-mix(in srgb,var(--t2) 80%,var(--line))}.heat .l4{background:var(--t2)}
 .hl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:var(--s);color:var(--mute)}.hk{display:inline-flex;align-items:center;gap:3px}.hk i{width:10px;height:10px}
-@media(max-width:600px){.hin>.row{gap:4px!important;flex-wrap:nowrap}.stats{gap:12px}#setb,#thm{width:34px;height:34px;padding:6px}#setb svg,#thm svg{width:20px;height:20px}}
+@media(max-width:600px){.hin>.row{gap:4px!important;flex-wrap:nowrap}.stats{gap:12px}#setb{width:34px;height:34px;padding:6px}#setb svg{width:20px;height:20px}}
 .heat{width:max-content;max-width:100%}#v-settings h1+h2{margin-top:18px!important}
-@media(max-width:380px){.stats{gap:9px;font-size:10px}#setb,#thm{width:30px;padding:5px}}
+@media(max-width:380px){.stats{gap:9px;font-size:10px}#setb{width:30px;padding:5px}}
 #tour{display:none;position:fixed;inset:0;z-index:90}#tour.on{display:block}
 #tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55),0 0 0 2px var(--red);transition:all .3s ease;pointer-events:none}
 #tbox{position:fixed;width:min(320px,calc(100vw - 16px));background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:14px 16px 12px;transition:top .3s ease,left .3s ease}
@@ -241,7 +241,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 <body>
 <header><div class="hin">
  <div class="brand"><span class="seal" aria-hidden="true">读</span><div><b>Dú</b><small>Read, hover, remember</small></div></div>
- <div class="row" style="gap:18px"><div class="stats" id="stats"></div><a id="setb" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a><button id="thm" aria-label="Switch light or dark"></button><button id="inst" hidden></button></div>
+ <div class="row" style="gap:18px"><div class="stats" id="stats"></div><a id="setb" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a><button id="inst" hidden></button></div>
  <nav id="nav"><a href="#read" data-v="read">Read</a><a href="#library" data-v="library">Library</a><a href="#cards" data-v="cards">Flashcards</a><a href="#words" data-v="words">My words</a></nav>
 </div></header>
 <main>
@@ -313,6 +313,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <h2 id="remh">Reminders</h2>
   <div class="row" id="remrow" style="margin-top:14px"><span>Morning reminder at</span><input type="time" id="remt" value="08:00" style="width:140px"><button class="btn ghost" id="remb">Turn on reminders</button></div>
   <p class="mute" id="remst" style="margin:8px 0 0"></p>
+  <h2 style="margin-top:34px">Appearance</h2>
+  <div class="row"><span class="seg" id="thms"><button data-t="">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></span></div>
   <h2 style="margin-top:34px">Reviews</h2>
   <div class="row"><span>Target recall</span><span class="seg" id="trs"><button data-t=".85">85%</button><button data-t=".9">90%</button><button data-t=".95">95%</button></span><span class="mute" id="trm"></span></div>
   <h2 style="margin-top:34px">Help</h2>
@@ -1067,10 +1069,8 @@ function msCheck(nk){if(!S.setup)return;const g=S.g,c=Math.floor(KC.size/50)*50,
  if(g.mc==null)g.mc=c;else if(c>g.mc){g.mc=c;m=`${c} characters known!`}
  if(g.mw==null)g.mw=w;else if(w>g.mw){g.mw=w;m=m||`${w} words known!`}
  if(m)toast(m)}
-const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
-const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t=='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-function drawThm(){const b=$('thm');if(b)b.innerHTML=isDark()?SUN:MOON}
-$('thm').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mgr1theme',t)}catch(e){}drawThm()});
+function drawThm(){let t='';try{t=localStorage.getItem('mgr1theme')||''}catch(e){}$('thms').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t==t))}
+$('thms').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;try{t?localStorage.setItem('mgr1theme',t):localStorage.removeItem('mgr1theme')}catch(e){}drawThm()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',drawThm);drawThm();
 let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
 

@@ -136,7 +136,7 @@ main{padding:18px 14px 64px}
 .tnum #tno{width:58px}#fin{flex:1 1 100%}#prv,#nxt{flex:1}
 .tc{min-height:0;padding:14px}.kpis{gap:12px;margin:14px 0 20px}.kpis b{font-size:var(--l)}h1{font-size:clamp(28px,8vw,40px)}}
 .inapp header{app-region:drag}.inapp header a,.inapp header button{app-region:no-drag}.inapp .hin{padding-top:34px}
-#thm{background:none;border:0;color:#fff;width:40px;height:40px;min-height:0;padding:8px;border-radius:10px;align-self:center;cursor:pointer;display:grid;place-items:center;opacity:.9}#thm:hover{background:rgba(255,255,255,.15);opacity:1}#thm svg{width:22px;height:22px}
+
 #inst{background:#fff;color:var(--red);border-radius:10px;padding:8px 14px;font-weight:700;min-height:40px;align-self:center}
 .bans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:56px;width:100%;border-bottom:1.5px solid var(--line);padding:8px 0;margin-top:6px}
 .pyin{width:100%;max-width:480px;margin-top:10px;text-align:center;font-size:var(--l)!important}
@@ -204,9 +204,9 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .hg>div{display:grid;grid-template-rows:repeat(7,12px);gap:3px}.heat i{display:block;width:12px;height:12px;border-radius:3px;background:var(--line)}.heat i.x{background:none}
 .heat .l1{background:color-mix(in srgb,var(--t2) 30%,var(--line))}.heat .l2{background:color-mix(in srgb,var(--t2) 55%,var(--line))}.heat .l3{background:color-mix(in srgb,var(--t2) 80%,var(--line))}.heat .l4{background:var(--t2)}
 .hl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:var(--s);color:var(--mute)}.hk{display:inline-flex;align-items:center;gap:3px}.hk i{width:10px;height:10px}
-@media(max-width:600px){.hin>.row{gap:4px!important;flex-wrap:nowrap}.stats{gap:12px}#setb,#thm{width:34px;height:34px;padding:6px}#setb svg,#thm svg{width:20px;height:20px}}
+@media(max-width:600px){.hin>.row{gap:4px!important;flex-wrap:nowrap}.stats{gap:12px}#setb{width:34px;height:34px;padding:6px}#setb svg{width:20px;height:20px}}
 .heat{width:max-content;max-width:100%}#v-settings h1+h2{margin-top:18px!important}
-@media(max-width:380px){.stats{gap:9px;font-size:10px}#setb,#thm{width:30px;padding:5px}}
+@media(max-width:380px){.stats{gap:9px;font-size:10px}#setb{width:30px;padding:5px}}
 #tour{display:none;position:fixed;inset:0;z-index:90}#tour.on{display:block}
 #tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55),0 0 0 2px var(--red);transition:all .3s ease;pointer-events:none}
 #tbox{position:fixed;width:min(320px,calc(100vw - 16px));background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:14px 16px 12px;transition:top .3s ease,left .3s ease}

@@ -489,6 +489,20 @@ try {
     ok('no page errors (grammar)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Theme lives in Settings: System / Light / Dark, remembered across reloads.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const hdr = await p.$$eval('header button, header a', x => x.length);
+    await p.goto(URL0 + '#settings'); await p.waitForTimeout(300);
+    await p.click('#thms [data-t="light"]'); await p.reload(); await p.waitForTimeout(400);
+    const t1 = await p.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#thms .on')?.dataset.t]);
+    await p.click('#thms [data-t=""]');
+    const t2 = await p.evaluate(() => [document.documentElement.dataset.theme || '', localStorage.mgr1theme || '']);
+    ok('theme setting in Settings', !(await p.$('#thm')) && t1.join() == 'light,light' && t2.join() == ',', JSON.stringify([hdr, t1, t2]));
+    ok('no page errors (theme)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Review spacing follows measured recall on mature reviews.
   {
     const { ctx, p } = await device();

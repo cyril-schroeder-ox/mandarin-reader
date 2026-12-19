@@ -31,10 +31,8 @@ function msCheck(nk){if(!S.setup)return;const g=S.g,c=Math.floor(KC.size/50)*50,
  if(g.mc==null)g.mc=c;else if(c>g.mc){g.mc=c;m=`${c} characters known!`}
  if(g.mw==null)g.mw=w;else if(w>g.mw){g.mw=w;m=m||`${w} words known!`}
  if(m)toast(m)}
-const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
-const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t=='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-function drawThm(){const b=$('thm');if(b)b.innerHTML=isDark()?SUN:MOON}
-$('thm').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mgr1theme',t)}catch(e){}drawThm()});
+function drawThm(){let t='';try{t=localStorage.getItem('mgr1theme')||''}catch(e){}$('thms').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t==t))}
+$('thms').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;try{t?localStorage.setItem('mgr1theme',t):localStorage.removeItem('mgr1theme')}catch(e){}drawThm()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',drawThm);drawThm();
 let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
 
