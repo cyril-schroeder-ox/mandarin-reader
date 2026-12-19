@@ -13,6 +13,8 @@ DIST = os.path.join(ROOT, 'dist', 'claude')
 DATA = ['words.json', 'chars.json', 'parts.json']
 ICONS = ['icon-192.png', 'icon-512.png', 'any-192.png', 'any-512.png']
 FONTS = ['fonts/serif.woff2', 'fonts/sans.woff2']
+# Optional handwriting fonts (subset like the others), fetched only when chosen in Settings.
+XFONTS = ['fonts/kai.woff2', 'fonts/xing.woff2', 'fonts/cao.woff2']
 
 
 def rd(p):
@@ -62,6 +64,9 @@ wr(os.path.join(DIST, 'index.html'), html)
 for f in DATA:
     shutil.copy(os.path.join(SRC, 'data', f), DIST)
 shutil.copy(os.path.join(SRC, 'assets', 'hanzi-writer.min.js'), DIST)
+os.makedirs(os.path.join(DIST, 'fonts'), exist_ok=True)
+for f in XFONTS:
+    shutil.copy(os.path.join(SRC, 'assets', f), os.path.join(DIST, f))
 shutil.rmtree(os.path.join(DIST, 'strokes'), ignore_errors=True)
 shutil.copytree(os.path.join(ROOT, 'strokes'), os.path.join(DIST, 'strokes'))  # made by mkstrokes.py
 
@@ -95,7 +100,7 @@ for f in DATA:
 for f in ICONS + ['hanzi-writer.min.js']:
     shutil.copy(os.path.join(SRC, 'assets', f), ROOT)
 os.makedirs(os.path.join(ROOT, 'fonts'), exist_ok=True)
-for f in FONTS:
+for f in FONTS + XFONTS:
     shutil.copy(os.path.join(SRC, 'assets', f), os.path.join(ROOT, f))
 
 files = ['index.html'] + DATA + FONTS + ['hanzi-writer.min.js']
@@ -118,6 +123,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 const FONT=/^https:\\/\\/(fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|cdn\\.jsdelivr\\.net)\\//;
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET')return;const u=new URL(r.url);
  if(u.origin==location.origin&&u.pathname.includes('/audio/')){e.respondWith(u.pathname.endsWith('.json')?fetch(r).catch(()=>caches.match(r,{ignoreSearch:true})):caches.match(r,{ignoreSearch:true}).then(h=>h||fetch(r)));return}
+ if(u.origin==location.origin&&/\\/fonts\\/(kai|xing|cao)\\./.test(u.pathname)){e.respondWith(caches.open(F).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});if(hit)return hit;const x=await fetch(r);if(x.ok)c.put(r,x.clone());return x}));return}
  if(u.origin==location.origin&&u.pathname.includes('/strokes/')){e.respondWith(caches.open(K).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});if(hit)return hit;const x=await fetch(r);if(x.ok)c.put(r,x.clone());return x}));return}
  if(u.origin==location.origin){e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true})||(r.mode=='navigate'?await c.match('index.html'):null);
   const net=fetch(u.href,{cache:'no-cache'}).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>hit);return hit||net}));return}

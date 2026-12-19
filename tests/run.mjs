@@ -492,6 +492,19 @@ try {
     ok('no page errors (grammar)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Handwriting fonts are bundled, so they work without Google Fonts or a CDN.
+  {
+    const { ctx, p } = await device();
+    await ctx.route(/fonts\.googleapis|gstatic|jsdelivr/, r => r.abort());
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const got = [];
+    for (const [k, f] of [['kai', 'Du Kai'], ['xing', 'Du Xing'], ['cao', 'Du Cao']]) {
+      await p.goto(URL0 + '#settings'); await p.selectOption('#fnt', k); await p.goto(URL0 + '#read'); await p.waitForTimeout(400);
+      got.push(await p.evaluate(async f => { await document.fonts.load('20px "' + f + '"', '我的家'); return document.fonts.check('20px "' + f + '"', '我的家'); }, f));
+    }
+    ok('handwriting fonts load from the app itself', got.every(Boolean), got.join());
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();
@@ -504,6 +517,26 @@ try {
     const t2 = await p.evaluate(() => [document.documentElement.dataset.theme || '', localStorage.mgr1theme || '']);
     ok('theme setting in Settings', !(await p.$('#thm')) && t1.join() == 'light,light' && t2.join() == ',', JSON.stringify([hdr, t1, t2]));
     ok('no page errors (theme)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
+  // Cards: the context sentence waits behind Hint, meanings follow the sense used in context, pop-ups close with ×.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'爱好':{...a,zh:'我的爱好很多。',en:'I have lots of hobbies.'}};s.set.mode='mcm';s.set.ans='f';s.set.pyu='w'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#show');
+    const before = await p.evaluate(() => [!!document.querySelector('#fc .ctx'), !!document.querySelector('#fctx')]);
+    await p.click('#fctx'); await p.waitForTimeout(150);
+    const hinted = await p.evaluate(() => [!!document.querySelector('#fc .ctx'), document.querySelector('#fc .ctx')?.textContent || '']);
+    await p.click('#show'); await p.waitForTimeout(150);
+    const mean = await p.textContent('#fc .mean');
+    const chars = await p.$$eval('#fc .card .hz .w', x => x.map(e => e.dataset.w).join('|'));
+    await p.click('#fc .card .hz .w'); await p.waitForTimeout(200);
+    const open = await p.evaluate(() => document.querySelector('#pop').classList.contains('on') && /爱好/.test(document.querySelector('#pop .ph').textContent) && document.querySelector('#pop').textContent.includes('好'));
+    await p.click('#popx'); await p.waitForTimeout(150);
+    const closed = await p.evaluate(() => !document.querySelector('#pop').classList.contains('on'));
+    ok('context behind Hint, sense from context, pop-up ×', !before[0] && before[1] && hinted[0] && hinted[1].includes('爱好') && /^hobby/.test(mean) && chars == '爱好' && open && closed, JSON.stringify([before, hinted, mean, chars, open, closed]));
+    ok('no page errors (hint)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
   // Review spacing follows measured recall on mature reviews.

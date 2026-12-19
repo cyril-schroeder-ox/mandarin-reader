@@ -17,7 +17,7 @@ function showPop(el,pin){
  clearTimeout(hideT);
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
- pop.innerHTML=popHTML(w,popSen);pop.classList.add('on');pinned=pin;
+ pop.innerHTML='<button class="icon popx" id="popx" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+popHTML(w,popSen);pop.classList.add('on');pinned=pin;
  if(innerWidth>600){const rs=[...el.getClientRects()],r=(ptr&&rs.find(x=>ptr.x>=x.left-2&&ptr.x<=x.right+2&&ptr.y>=x.top-4&&ptr.y<=x.bottom+4))||rs[0]||el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
@@ -47,6 +47,7 @@ document.addEventListener('keydown',e=>{
  if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
 });
 pop.addEventListener('click',async e=>{
+ if(e.target.closest('#popx')){hidePop();return}
  const s=e.target.closest('[data-say]');if(s){speak(s.dataset.say,.7);return}
  const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;const w=popW;
  const sen=popSen!=null?cur.s[popSen]:null;
@@ -71,7 +72,7 @@ async function explain(zh){
 
 $('pym').addEventListener('click',e=>{const m=e.target.dataset.m;if(m){S.set.py=m;save();renderRead()}});
 $('trc').addEventListener('change',e=>{S.set.tr=e.target.checked;save();renderRead()});
-const FONTS={song:['Noto Serif SC'],hei:['Noto Sans SC'],kai:['LXGW WenKai','https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css'],xing:['Zhi Mang Xing','https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap'],cao:['Liu Jian Mao Cao','https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&display=swap']};
+const FONTS={song:['Noto Serif SC'],hei:['Noto Sans SC'],kai:['Du Kai'],xing:['Du Xing'],cao:['Du Cao']};
 function applyFont(){const k=FONTS[S.set.font]?S.set.font:'song',[f,u]=FONTS[k];
  if(u&&!document.querySelector(`link[data-f="${k}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=u;l.dataset.f=k;document.head.appendChild(l)}
  document.documentElement.style.setProperty('--zh',`"${f}","Noto Serif SC",serif`);$('fnt').value=k}
