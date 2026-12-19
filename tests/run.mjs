@@ -467,6 +467,20 @@ try {
     ok('no page errors (recall)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Listen only hides the text while the whole text plays, then shows it.
+  {
+    const { ctx, p } = await device();
+    await p.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); }; });
+    await p.reload(); await p.waitForSelector('#sgo', { state: 'visible' });
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await p.click('#lof'); await p.waitForTimeout(300);
+    const on = await p.evaluate(() => [document.querySelector('#txt').classList.contains('lo'), document.querySelector('#lof').textContent, window.__said.length]);
+    await p.click('#lof'); await p.waitForTimeout(200);
+    const off = await p.evaluate(() => [document.querySelector('#txt').classList.contains('lo'), document.querySelector('#lof').textContent]);
+    ok('listen only hides then shows the text', on[0] && on[1] == 'Show text' && on[2] > 0 && !off[0] && off[1] == 'Listen only', JSON.stringify([on, off]));
+    ok('no page errors (listen only)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Fill the gaps always shows the translation, and reading returns to the saved choice.
   {
     const { ctx, p } = await device();

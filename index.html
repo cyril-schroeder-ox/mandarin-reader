@@ -231,6 +231,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 #fc .w{cursor:pointer;border-radius:3px}#fc .w:hover,#fc .w.act{background:var(--line)}#fc mark.w:hover{filter:brightness(1.2)}
 .pgrid{display:flex;flex-wrap:wrap;gap:6px}.pgrid span{font-family:var(--zh);font-size:22px;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;color:var(--mute)}.pgrid span.on{color:var(--ink);border-color:var(--t2)}
 .tpg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:440px}.tpg span{font:var(--s) system-ui;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;color:var(--mute);white-space:nowrap}.tpg span.ok{color:var(--ink);border-color:var(--t2)}.tpg span.bad{color:var(--ink);border-color:var(--red2)}
+
+#txt.lo{filter:blur(10px);user-select:none;pointer-events:none;transition:filter .3s}.nwrow.lo{visibility:hidden}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -253,7 +255,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
      <select id="fnt" aria-label="Chinese font"><option value="song">Print (Song)</option><option value="hei">Print (Hei)</option><option value="kai">Handwritten (Kai)</option><option value="xing">Semi-cursive</option><option value="cao">Cursive</option></select>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
+     <span class="seg" id="fsz" aria-label="Text size"><button data-d="-1" aria-label="Smaller text" style="font-size:var(--s)">A</button><button data-d="1" aria-label="Larger text" style="font-size:var(--m);font-weight:600">A</button></span><span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="lof">Listen only</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -463,7 +465,7 @@ function renderRead(){
  document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
  if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
  {const tr=S.set.tr||!!CZ;$('trc').checked=tr;$('trc').disabled=!!CZ;$('txt').classList.toggle('tr',tr)}spdSync();
- $('txt').classList.toggle('cz',!!CZ);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
+ $('txt').classList.toggle('cz',!!CZ);const lo=!CZ&&LO==cur?.id;$('txt').classList.toggle('lo',lo);$('lof').textContent=lo?'Show text':'Listen only';document.querySelector('#v-read .nwrow')?.classList.toggle('lo',lo);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
  $('txt').innerHTML=cur.s.map(([zh,en],i)=>`<span class="sen" data-i="${i}">${seg(zh,cur.gl).map(w=>{
    const st=status(w);if(st=='p')return esc(w);
    if(CZ){const gi=CZ.at[i+':'+(CZ.k[i]=(CZ.k[i]??-1)+1)];if(gi!=null){const g=CZ.g[gi];const cls=CZ.done?(g.f==g.w?'ok':g.f?'bad':'miss'):(CZ.sel==gi?'sel':'');
@@ -560,7 +562,7 @@ const FS=[.85,1,1.15,1.3,1.5,1.75,2];function applyFs(){const v=FS.includes(S.se
 $('fsz').addEventListener('click',e=>{const d=+e.target.closest('[data-d]')?.dataset.d;if(!d)return;const i=Math.max(0,FS.indexOf(S.set.fs));S.set.fs=FS[Math.min(FS.length-1,Math.max(0,(FS.includes(S.set.fs)?i:1)+d))];save();applyFs()});
 $('fnt').addEventListener('change',e=>{S.set.font=e.target.value;save();applyFont()});
 applyFont();
-let CZ=null;
+let CZ=null,LO=null;
 function startCloze(){const t=cur;let ws=unknownInText(t);
  if(ws.length<4){const extra=shuf([...new Set(t.s.flatMap(([zh])=>seg(zh,t.gl)).filter(w=>HAN.test(w)&&w.length>1&&!ws.includes(w)))]);ws=ws.concat(extra.slice(0,6-ws.length))}
  ws=new Set(ws.slice(0,12));const g=[],at={};
@@ -568,7 +570,8 @@ function startCloze(){const t=cur;let ws=unknownInText(t);
  t.s.forEach(([zh],i)=>{let n=-1;seg(zh,t.gl).forEach(w=>{if(!HAN.test(w)||status(w)=='p')return;n++;if(ws.has(w)){at[i+':'+n]=g.length;g.push({w,f:null})}})});
  CZ={id:t.id,g,at,bank:shuf(g.map(x=>x.w)),sel:0,done:false,k:{}};renderRead()}
 $('drl').addEventListener('click',()=>{drillT=[cur.id];pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
-$('clz').addEventListener('click',()=>{if(CZ){CZ=null;renderRead()}else startCloze()});
+$('lof').addEventListener('click',()=>{if(LO==cur.id){LO=null;renderRead();return}LO=cur.id;CZ=null;renderRead();stopSpeak();speak(cur.s.map(x=>x[0]),.8*zr(),1)});
+$('clz').addEventListener('click',()=>{LO=null;if(CZ){CZ=null;renderRead()}else startCloze()});
 $('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.g.filter(g=>g.f==g.w).length;if(ok)addXP(1);save();renderRead()});
 $('czagain').addEventListener('click',()=>startCloze());
 $('czbank').addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b||!CZ||CZ.done)return;let i=CZ.g[CZ.sel]&&!CZ.g[CZ.sel].f?CZ.sel:CZ.g.findIndex(g=>!g.f);if(i<0)return;CZ.g[i].f=b.dataset.cb;const nx=CZ.g.findIndex(g=>!g.f);CZ.sel=nx<0?i:nx;renderRead()});

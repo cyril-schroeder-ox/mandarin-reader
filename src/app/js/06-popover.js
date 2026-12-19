@@ -79,7 +79,7 @@ const FS=[.85,1,1.15,1.3,1.5,1.75,2];function applyFs(){const v=FS.includes(S.se
 $('fsz').addEventListener('click',e=>{const d=+e.target.closest('[data-d]')?.dataset.d;if(!d)return;const i=Math.max(0,FS.indexOf(S.set.fs));S.set.fs=FS[Math.min(FS.length-1,Math.max(0,(FS.includes(S.set.fs)?i:1)+d))];save();applyFs()});
 $('fnt').addEventListener('change',e=>{S.set.font=e.target.value;save();applyFont()});
 applyFont();
-let CZ=null;
+let CZ=null,LO=null;
 function startCloze(){const t=cur;let ws=unknownInText(t);
  if(ws.length<4){const extra=shuf([...new Set(t.s.flatMap(([zh])=>seg(zh,t.gl)).filter(w=>HAN.test(w)&&w.length>1&&!ws.includes(w)))]);ws=ws.concat(extra.slice(0,6-ws.length))}
  ws=new Set(ws.slice(0,12));const g=[],at={};
@@ -87,7 +87,8 @@ function startCloze(){const t=cur;let ws=unknownInText(t);
  t.s.forEach(([zh],i)=>{let n=-1;seg(zh,t.gl).forEach(w=>{if(!HAN.test(w)||status(w)=='p')return;n++;if(ws.has(w)){at[i+':'+n]=g.length;g.push({w,f:null})}})});
  CZ={id:t.id,g,at,bank:shuf(g.map(x=>x.w)),sel:0,done:false,k:{}};renderRead()}
 $('drl').addEventListener('click',()=>{drillT=[cur.id];pendingDrill=true;if(curMode()=='speed'){S.set.mode='mix';save()}location.hash='#cards'});
-$('clz').addEventListener('click',()=>{if(CZ){CZ=null;renderRead()}else startCloze()});
+$('lof').addEventListener('click',()=>{if(LO==cur.id){LO=null;renderRead();return}LO=cur.id;CZ=null;renderRead();stopSpeak();speak(cur.s.map(x=>x[0]),.8*zr(),1)});
+$('clz').addEventListener('click',()=>{LO=null;if(CZ){CZ=null;renderRead()}else startCloze()});
 $('czchk').addEventListener('click',()=>{if(!CZ)return;CZ.done=true;const ok=CZ.g.filter(g=>g.f==g.w).length;if(ok)addXP(1);save();renderRead()});
 $('czagain').addEventListener('click',()=>startCloze());
 $('czbank').addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b||!CZ||CZ.done)return;let i=CZ.g[CZ.sel]&&!CZ.g[CZ.sel].f?CZ.sel:CZ.g.findIndex(g=>!g.f);if(i<0)return;CZ.g[i].f=b.dataset.cb;const nx=CZ.g.findIndex(g=>!g.f);CZ.sel=nx<0?i:nx;renderRead()});
