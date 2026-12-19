@@ -274,6 +274,16 @@ try {
     const lr = await p.evaluate(() => [window.__plays, window.__said, document.querySelector('#lsn').textContent]);
     await p.click('#lsn'); await p.waitForTimeout(300);
     ok('reader Listen uses the recorded voice, and Stop stops it', lr[0] > 0 && lr[1] == 0 && lr[2] == 'Stop' && (await p.textContent('#lsn')) == 'Listen', lr.join(', '));
+    // Listen first: the card plays before any text shows, then reveals it.
+    await setState(p, "s.set.mode='ear';s.set.pyu='s';for(const k in s.cards)s.cards[k].due=Date.now()-1000");
+    await p.evaluate(() => { window.__plays = 0; window.__said = 0; });
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForTimeout(1200);
+    const ear0 = await p.evaluate(() => [!!document.querySelector('#fc .hz.ear'), !document.querySelector('#fc .card').textContent.includes('学生'), window.__plays + window.__said]);
+    await p.click('#fc .icon[data-say]'); await p.waitForTimeout(800);
+    ear0[2] = await p.evaluate(() => window.__plays + window.__said);
+    await p.keyboard.press(' '); await p.waitForTimeout(300);
+    const ear1 = await p.textContent('#fc .card');
+    ok('listen first plays, then reveals', ear0[0] && ear0[1] && ear0[2] > 0 && ear1.includes('学生') && ear1.includes('student'), JSON.stringify(ear0) + ' ' + ear1.slice(0, 40));
     ok('no page errors (audio)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }

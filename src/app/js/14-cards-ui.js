@@ -14,7 +14,10 @@ function renderCard(){
  const canTr=shown&&c.en;
  const ctxH=ctx?`<div class="ctx${canTr?' tap':''}" lang="zh-CN" ${canTr?`id="ftr" role="button" tabindex="0" title="${trOpen?'Hide':'Show'} translation"`:''}>${ctx}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
  let front='',ask='';
- if(q.mode=='sent'){front=`<div class="ctx sc" lang="zh-CN">${esc(q.zh)}</div>${shown?`${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}`}
+ const EAR=`<div class="hz ear" lang="zh-CN">听</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen again">${SPK}</button></div>`;
+ if(q.ear&&!shown)front=EAR;
+ else if(q.mode=='ear')front=q.es?`<div class="ctx sc" lang="zh-CN">${esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div>`:`<div class="hz" lang="zh-CN">${esc(w)}</div>`;
+ else if(q.mode=='sent'){front=`<div class="ctx sc" lang="zh-CN">${esc(q.zh)}</div>${shown?`${sPy(q.zh)}<div class="mute" style="font-size:var(--m)">${esc(q.en)}</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}`}
  if(q.mode=='recall'){front=q.fs?`<div class="ctx" style="color:var(--ink)" lang="zh-CN">${esc(q.fs[0]).split(esc(w)).join(`<mark>${esc(w)}</mark>`)}</div>${shown?`${sPy(q.fs[0])}<div class="mute">${esc(q.fs[1])}</div>`:''}`:`<div class="hz" lang="zh-CN">${esc(w)}</div>${q.flip&&!shown?'':ctxH}`}
  const zs=q.sent?esc(q.zh).split(esc(w)).join(`<mark>${esc(w)}</mark>`):'';
  if(q.mode=='tones'){front=`<div class="hz" lang="zh-CN">${esc(w)}</div>${shown?'':`<div><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div>`}`;ask='Which tones?'}
@@ -42,14 +45,16 @@ function renderCard(){
  else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
  fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${practice?'':`<span class="cnt">${Q.length} left</span>`}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'&&q.mode!='sent'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
  if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
+ if(q.ear&&!shown&&!q.played){q.played=1;speak(q.zh)}
 }
 function imeDraw(){const q=quiz;if(!q||q.mode!='ime')return;
  $('comp').innerHTML=q.comp.map((t,k)=>`<button data-ic="${k}" ${shown?'disabled':''}>${esc(t)}</button>`).join('')||'<span class="mute">&nbsp;</span>';
  if($('cands'))$('cands').innerHTML=imeCands(q.val).map(([w,n],i)=>`<button data-ip="${i}" data-w="${esc(w)}" data-n="${n}"><small style="font:var(--s) system-ui;color:var(--mute);margin-right:4px">${i+1}</small>${esc(w)}</button>`).join('')}
 function imePick(i){const q=quiz,b=$('cands')?.querySelector(`[data-ip="${i}"]`);if(!b)return false;q.comp.push(b.dataset.w);
  const v=pyLetters(q.val).slice(+b.dataset.n);q.val=v;const inp=$('ime');if(inp)inp.value=v;imeDraw();inp?.focus();return true}
+const revSay=()=>{if(Q[0]&&!quiz?.ear)speak(Q[0],.75)};
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
-function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();speak(Q[0],.75)}
+function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];shown=true;renderCard();revSay()}
 let combo=0,comboHit=false;
 function grade(g){const w=Q.shift();if(!w)return;if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice)Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
@@ -62,7 +67,7 @@ $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz
 $('fc').addEventListener('change',e=>{if(e.target.id=='fmode'){const was=curMode();S.set.mode=e.target.value;save();if(['speed','listen'].includes(curMode())||['speed','listen'].includes(was)){if(practice&&drillT&&curMode()!='speed'){startDrill();return}startCards();return}quiz=Q[0]&&!shown?buildQuiz(Q[0]):quiz;renderCard()}});
 $('fc').addEventListener('click',e=>{
  if(e.target.closest('#ftr')){trOpen=!trOpen;renderCard();return}
- if(e.target.closest('#show')||!shown&&$('show')&&e.target.closest('.card')&&!e.target.closest('button,a,input,textarea,[data-say],#ftr')){shown=true;renderCard();if(Q[0])speak(Q[0],.75);return}
+ if(e.target.closest('#show')||!shown&&$('show')&&e.target.closest('.card')&&!e.target.closest('button,a,input,textarea,[data-say],#ftr')){shown=true;renderCard();if(Q[0])revSay();return}
  const o=e.target.closest('[data-o]');if(o){pick(+o.dataset.o);return}
  const bb=e.target.closest('[data-bb]');if(bb&&quiz&&!shown){const i=+bb.dataset.bb;if(!quiz.bank[i].u){quiz.bank[i].u=true;quiz.ans.push(i);renderCard()}return}
  const ba=e.target.closest('[data-ba]');if(ba&&quiz&&!shown){const i=quiz.ans.splice(+ba.dataset.ba,1)[0];quiz.bank[i].u=false;renderCard();return}
@@ -88,9 +93,9 @@ const swEnd=e=>{if(!sw)return;const {cd,dx,on}=sw;sw=null;if(!on)return;cd.class
 $('fc').addEventListener('pointerup',swEnd);$('fc').addEventListener('pointercancel',swEnd);
 function fcKey(e){if(HF&&curMode()=='listen'){if(e.target.closest?.('.spd')&&e.key.startsWith('Arrow'))return;if(['ArrowRight','Enter'].includes(e.key)){e.preventDefault();hfAdvance()}else if(e.key=='ArrowLeft'){e.preventDefault();hfReplay()}else if(e.key==' '||e.key=='Escape'||e.key=='p'){e.preventDefault();document.activeElement?.blur?.();hfToggle()}return}if(SP&&SP.state=='run'&&curMode()=='speed'){if(/^[1-4]$/.test(e.key))spPick(+e.key-1);return}
  if(!Q[0]||!quiz)return;
- if(quiz.flip){if(e.repeat)return;if(!shown&&[' ','Enter','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();shown=true;renderCard();speak(Q[0],.75)}else if(shown){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter'){e.preventDefault();grade(3)}}return}
+ if(quiz.flip){if(e.repeat)return;if(!shown&&[' ','Enter','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();shown=true;renderCard();revSay()}else if(shown){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter'){e.preventDefault();grade(3)}}return}
  if(quiz.mode=='ime'){if(shown&&e.key=='Enter'){e.preventDefault();grade(quiz.comp.join('')===quiz.tgt?3:1)}return}
  if(quiz.mode=='build'||quiz.mode=='buildc'){if(e.key=='Enter'){e.preventDefault();if(!shown)$('bchk')?.click();else if(shown)grade(quiz.picked===quiz.tgt?3:1)}else if(e.key=='Backspace'&&!shown&&quiz.ans.length){const i=quiz.ans.pop();quiz.bank[i].u=false;renderCard()}return}
- if(quiz.mode=='recall'){if(!shown&&(e.key==' '||e.key=='Enter')){e.preventDefault();shown=true;renderCard();speak(Q[0],.75)}else if(shown&&quiz.flip){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter')grade(3)}else if(shown&&/^[1-4]$/.test(e.key))grade(+e.key);return}
+ if(quiz.mode=='recall'){if(!shown&&(e.key==' '||e.key=='Enter')){e.preventDefault();shown=true;renderCard();revSay()}else if(shown&&quiz.flip){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter')grade(3)}else if(shown&&/^[1-4]$/.test(e.key))grade(+e.key);return}
  if(!shown&&/^[1-4]$/.test(e.key))pick(+e.key-1);else if(shown&&(e.key=='Enter'||e.key==' ')){e.preventDefault();grade(quiz.picked==quiz.ans?3:1)}}
 

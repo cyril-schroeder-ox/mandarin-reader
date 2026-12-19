@@ -1,4 +1,4 @@
-const V='r-7b23baf316',F='fonts-1';
+const V='r-8603538f84',F='fonts-1';
 const CORE=["./", "manifest.webmanifest", "index.html", "words.json", "chars.json", "parts.json", "fonts/serif.woff2", "fonts/sans.woff2", "icon-192.png", "icon-512.png", "any-192.png", "any-512.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=V&&k!=F&&k!='mgr-audio').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
