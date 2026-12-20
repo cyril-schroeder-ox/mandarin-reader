@@ -1,8 +1,12 @@
 /* ---------- word knowledge ---------- */
+/* People's names (小王, 李明) are never study words: they count as known and offer no card. Place names stay normal words. */
+const NAMERE=/\((a |given |pet |personal )?name\b|\(a pet name/i;
+function isName(w,gl){if(w.length<2)return false;const e=D.get(w),g=gl||cur?.gl;const m=e?e.f.map(f=>f[1]).join('; '):g?.[w]?.[1]||'';return NAMERE.test(m)&&!e?.lv}
 function status(w){
  if(!HAN.test(w))return 'p';
  const c=S.cards[w];
  if(c)return c.ivl>=21?'known':'learn';
+ if(isName(w))return 'known';
  if(KW.has(w))return 'known';
  if(w.length==1&&KC.has(w))return 'known';
  return 'new';

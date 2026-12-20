@@ -541,6 +541,26 @@ try {
     ok('no page errors (typed sentences)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Names (小王) offer no card; tapping one of their characters opens that character alone, which can be added, with a way back.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.set.cur='t19'");
+    await p.goto(URL0 + '#read'); await p.reload(); await p.waitForSelector('#txt .w[data-w="小王"]');
+    const cls = await p.$eval('#txt .w[data-w="小王"]', e => e.className);
+    await p.click('#txt .w[data-w="小王"]'); await p.waitForSelector('#pop.on');
+    const nameV = await p.$eval('#pop', e => [e.querySelector('.ph .hz').textContent, !!e.querySelector('[data-act="card"]'), e.textContent.includes('Name')]);
+    await p.click('#pop [data-chr="王"]'); await p.waitForTimeout(150);
+    const chV = await p.$eval('#pop', e => [e.querySelector('.ph .hz').textContent, !!e.querySelector('[data-act="card"]')]);
+    await p.click('#pop [data-act="card"]'); await p.waitForTimeout(250);
+    const after = await p.$eval('#pop', e => [e.classList.contains('on'), e.querySelector('.ph .hz').textContent, !!e.querySelector('[data-act="uncard"]')]);
+    const saved = await p.evaluate(() => !!JSON.parse(localStorage.mgr1).cards['王']);
+    await p.click('#pop [data-act="back"]'); await p.waitForTimeout(150);
+    const back = await p.$eval('#pop .ph .hz', e => e.textContent);
+    ok('names offer no card; a character inside a word can be added on its own', !/new/.test(cls) && nameV.join() == '小王,false,true' && chV.join() == '王,true' && after.join() == 'true,王,true' && saved && back == '小王', [cls, nameV, chV, after, saved, back].join(' | '));
+    ok('no page errors (characters)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();
