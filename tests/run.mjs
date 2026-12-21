@@ -382,7 +382,8 @@ try {
     const sec = await p.textContent('#recap');
     await p.click('#wkd'); await p.waitForTimeout(500);
     const seen = [];
-    for (let i = 0; i < 6; i++) { const t = await p.evaluate(() => [document.querySelector('#fc .card').textContent, [...document.querySelectorAll('#fc [data-o]')].map(b => b.textContent.slice(1)).join(',')]); seen.push(t); await p.click('#fc [data-o="0"]').catch(() => {}); await p.click('#fc [data-g]').catch(() => {}); await p.waitForTimeout(120); }
+    // The drill order is random and wrong picks come back soon, so look at up to 20 cards for the pair.
+    for (let i = 0; i < 20 && !seen.some(([, o]) => o.includes('已') && o.includes('己')); i++) { const t = await p.evaluate(() => [document.querySelector('#fc .card').textContent, [...document.querySelectorAll('#fc [data-o]')].map(b => b.textContent.slice(1)).join(',')]); seen.push(t); await p.click('#fc [data-o="0"]').catch(() => {}); await p.click('#fc [data-g]').catch(() => {}); await p.waitForTimeout(120); }
     const pair = seen.some(([, o]) => o.includes('已') && o.includes('己'));
     ok('weak spots list and contrast drill', sec.includes('Weak spots') && sec.includes('↔') && pair && seen[0][0].includes('Weak') === false, JSON.stringify(seen.slice(0, 3)));
     ok('no page errors (weak spots)', !p.errs.length, p.errs.join('; '));
