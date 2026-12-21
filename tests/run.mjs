@@ -561,6 +561,21 @@ try {
     ok('no page errors (characters)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Typed answers accept a time phrase on either side of the subject and listed alternatives; flip cards put … on its own line under cut-off meanings.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const v = await p.evaluate(() => [imeVars({ zh: '这个周末我有安排了' }), imeVars({ zh: '你今天有空吗？' }), imeVars({ zh: '我请客' }), imeVars({ zh: '谢谢！', alts: ['谢谢你'] })]);
+    ok('typed sentences accept realistic other orders and alternatives', v[0].includes('我这个周末有安排了') && v[1].includes('今天你有空吗') && v[2].length == 1 && v[3].includes('谢谢你'), JSON.stringify(v));
+    await setState(p, "s.cards={'打':a};s.set.mode='mcm';s.set.ans='f'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#show'); await p.click('#show'); await p.waitForTimeout(200);
+    const el = await p.evaluate(() => { const m = document.querySelector('.card.fx .mean'); return [!!m?.nextElementSibling?.classList.contains('mell'), m.scrollHeight > m.clientHeight]; });
+    await p.click('.mell'); await p.waitForTimeout(100);
+    const op = await p.evaluate(() => [document.querySelector('.card.fx .mean').classList.contains('open'), getComputedStyle(document.querySelector('.mell')).display]);
+    ok('cut-off meanings end with … on its own line, tap opens them', el.join() == 'true,true' && op.join() == 'true,none', [el, op].join(' | '));
+    ok('no page errors (alternatives)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();

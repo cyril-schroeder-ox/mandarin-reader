@@ -59,7 +59,7 @@ const toneRe=v=>[...v].map((ch,i)=>/\d/.test(ch)?ch:ch+(/\d/.test(v[i+1]||'')?''
 function imeCands(v,q){const rv=rawKey(v);if(!/\d/.test(rv))return imeCands0(v);const ix=pyIdx(),re=toneRe(rv),ex=new RegExp('^'+re+'$'),pr=new RegExp('^'+re);
  const exact=[],pre=[],seen=new Set();for(const [,w,,t] of ix){if(seen.has(w))continue;if(ex.test(t)){exact.push([w,rv.length]);seen.add(w)}else if(pr.test(t)&&pre.length<20){pre.push([w,rv.length]);seen.add(w)}}
  let out=exact.concat(pre).slice(0,9);
- if(q&&q.tgt){const rem=q.tgt.slice(q.comp.join('').length);let hit=null;
+ if(q&&q.tgt){const done0=q.comp.join(''),vv=imeVars(q).filter(x=>x.startsWith(done0)),rem=(vv[0]??q.tgt).slice(done0.length);let hit=null;
   if(rem){for(const [,w,,t] of ix)if(rem.startsWith(w)&&pr.test(t)&&(!hit||w.length>hit[0].length))hit=[w,rv.length];
    if(!hit){const c=rem[0],ps=String(CH.get(c)?.p||'').split('/').map(toneKey);if(ps.some(p=>p&&pr.test(p)))hit=[c,rv.length]}}
   if(hit&&!out.some(x=>x[0]==hit[0])){const at=Math.min(out.length,(q.tgt.length*7+rem.length*3)%9);out.splice(at,0,hit);out=out.slice(0,9)}}
