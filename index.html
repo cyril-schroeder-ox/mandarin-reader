@@ -334,7 +334,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <div class="row"><span>Order</span><span class="seg" id="ord"><button data-ord="sv">Survival</button><button data-ord="fq">Frequency</button></span></div>
   <h2 style="margin-top:34px">Reviews</h2>
   <div class="row"><span>Target recall</span><span class="seg" id="trs"><button data-t=".85">85%</button><button data-t=".9">90%</button><button data-t=".95">95%</button></span><span class="mute" id="trm"></span></div>
-  <div class="row"><span>Review in blocks of</span><span class="seg" id="blks"><button data-b="0">All</button><button data-b="10">10</button><button data-b="15">15</button><button data-b="20">20</button><button data-b="30">30</button></span></div>
+  <div class="row"><span>Review in blocks of</span><span class="seg" id="blks"><button data-b="0">All</button></span><input type="number" id="blkn" min="1" step="1" inputmode="numeric" placeholder="N" aria-label="Cards per block" style="width:90px"></div>
   <h2 style="margin-top:34px">Help</h2>
   <div class="row"><button class="btn ghost" id="tourb">Show the tour</button></div>
   <h2 style="margin-top:34px" id="bkh">Backup</h2>
@@ -1215,11 +1215,13 @@ function renderRem(){
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
  $('anss').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a==(flipOn()?'f':'c')));$('pyus').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.u==(S.set.pyu=='s'?'s':'w')));$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ord==(S.set.ord||'sv')));
- const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b==blkN()));const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
+ const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelector('button').classList.toggle('on',!blkN());if(document.activeElement!=$('blkn'))$('blkn').value=blkN()||'';const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
 }
 $('anss').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a){S.set.ans=a;save();renderRem()}});
 $('pyus').addEventListener('click',e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(u){S.set.pyu=u;save();renderRem()}});
-$('blks').addEventListener('click',e=>{const b=e.target.closest('[data-b]')?.dataset.b;if(b==null)return;S.set.blk=+b;save();renderRem()});
+$('blks').addEventListener('click',e=>{if(!e.target.closest('[data-b]'))return;S.set.blk=0;save();renderRem()});
+$('blkn').addEventListener('input',e=>{const n=Math.floor(+e.target.value);S.set.blk=n>=1?Math.min(n,9999):0;save();$('blks').querySelector('button').classList.toggle('on',!blkN())});
+$('blkn').addEventListener('change',()=>renderRem());
 $('trs').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;S.set.tr=+t;save();renderRem()});
 $('more').addEventListener('click',()=>{gridLv+=2;renderWords()});
 $('kwm').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;kwAll=m=='a';kwLv=1;$('kwm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));renderWords()});

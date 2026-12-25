@@ -577,12 +577,12 @@ try {
     ok('no page errors (alternatives)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
-  // Reviews in blocks: Settings → Review in blocks of 10; due cards come 10 at a time with a pause in between.
+  // Reviews in blocks: Settings → Review in blocks of any number (10 here); due cards come 10 at a time with a pause in between.
   {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
     await setState(p, "s.cards={};for(const w of a.ws)s.cards[w]={...a.c};s.set.mode='mcm';s.set.ans='f'", { ws: ['人','大','小','山','水','火','木','日','月','天','口','手'], c: card() });
-    await p.goto(URL0 + '#settings'); await p.reload(); await p.click('#blks [data-b="10"]');
+    await p.goto(URL0 + '#settings'); await p.reload(); await p.fill('#blkn', '10'); await p.press('#blkn', 'Tab');
     await p.goto(URL0 + '#cards'); await p.waitForSelector('#show');
     const n0 = await p.$eval('.card .cnt', e => e.textContent);
     for (let i = 0; i < 10; i++) { await p.click('#show'); await p.click('[data-g="3"]'); await p.waitForTimeout(60); }

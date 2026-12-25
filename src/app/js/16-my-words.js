@@ -60,11 +60,13 @@ function renderRem(){
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
  $('anss').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a==(flipOn()?'f':'c')));$('pyus').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.u==(S.set.pyu=='s'?'s':'w')));$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ord==(S.set.ord||'sv')));
- const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b==blkN()));const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
+ const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelector('button').classList.toggle('on',!blkN());if(document.activeElement!=$('blkn'))$('blkn').value=blkN()||'';const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
 }
 $('anss').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a){S.set.ans=a;save();renderRem()}});
 $('pyus').addEventListener('click',e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(u){S.set.pyu=u;save();renderRem()}});
-$('blks').addEventListener('click',e=>{const b=e.target.closest('[data-b]')?.dataset.b;if(b==null)return;S.set.blk=+b;save();renderRem()});
+$('blks').addEventListener('click',e=>{if(!e.target.closest('[data-b]'))return;S.set.blk=0;save();renderRem()});
+$('blkn').addEventListener('input',e=>{const n=Math.floor(+e.target.value);S.set.blk=n>=1?Math.min(n,9999):0;save();$('blks').querySelector('button').classList.toggle('on',!blkN())});
+$('blkn').addEventListener('change',()=>renderRem());
 $('trs').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;S.set.tr=+t;save();renderRem()});
 $('more').addEventListener('click',()=>{gridLv+=2;renderWords()});
 $('kwm').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;kwAll=m=='a';kwLv=1;$('kwm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));renderWords()});
