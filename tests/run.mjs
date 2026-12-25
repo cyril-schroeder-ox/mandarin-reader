@@ -624,6 +624,11 @@ try {
     await p.click('#fc .ctx .w'); await p.waitForTimeout(150);
     const tr2 = await p.evaluate(() => document.querySelector('#fc .card').textContent.includes('I have lots of hobbies.') && document.querySelector('#pop').classList.contains('on'));
     await p.click('#popx'); await p.waitForTimeout(100);
+    const lab = await p.textContent('#ftr'); await p.click('#ftr'); await p.waitForTimeout(150);
+    const py = await p.evaluate(() => [!!document.querySelector('#fc .card .py.mute, #fc .card .ctx + .py'), document.querySelector('#fc .card').textContent.includes('I have lots of hobbies.'), document.querySelector('#ftr').textContent]);
+    await p.click('#ftr'); await p.waitForTimeout(150);
+    const none = await p.evaluate(() => [!document.querySelector('#fc .card .ctx + .py'), !document.querySelector('#fc .card').textContent.includes('I have lots of hobbies.'), document.querySelector('#ftr').textContent]);
+    ok('sentence button cycles English, pinyin, nothing', lab == 'pīnyīn' && py.join() == 'true,false,Hide' && none.join() == 'true,true,EN', [lab, py, none].join(' | '));
     await p.click('#fc .card .hz .w'); await p.waitForTimeout(200);
     const open = await p.evaluate(() => document.querySelector('#pop').classList.contains('on') && /爱好/.test(document.querySelector('#pop .ph').textContent) && document.querySelector('#pop').textContent.includes('好'));
     await p.click('#popx'); await p.waitForTimeout(150);

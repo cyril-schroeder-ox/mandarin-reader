@@ -989,7 +989,9 @@ function startDrill(){hfStop();const ws=drillPool(drillT);DRC={};for(const w of 
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(blkN()&&done)&&!(SP&&SP.state=='run')&&!['speed','listen'].includes(curMode())&&dueList().length)startCards()},20000);
 function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();if(!ahead&&blkN())Q=Q.slice(0,blkN());shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
-let trOpen=false;
+/* Card sentence button cycles: nothing → English → pinyin → nothing; its label names what the next tap shows. */
+let trOpen=0;
+const trSeq=c=>c.en?[0,1,2]:[0,2];const trNext=c=>{const s=trSeq(c);return s[(s.indexOf(trOpen)+1)%s.length]};const TRL=['Hide','EN','pīnyīn'],TRA=['Hide','Show translation','Show pinyin'];
 /* Card sentences: every dictionary word can be hovered or tapped like in the reader; the tested word only once revealed. */
 const zhWrap=t=>seg(t).map(x=>HAN.test(x)&&D.has(x)?`<span class="w" data-w="${esc(x)}">${esc(x)}</span>`:esc(x)).join('');
 function zhW(zh,w,o={}){if(!w)return zhWrap(zh);const m=o.blank?'<mark>＿＿</mark>':o.reveal?`<mark class="w" data-w="${esc(w)}">${esc(w)}</mark>`:`<mark>${esc(w)}</mark>`;return zh.split(w).map(zhWrap).join(m)}
@@ -1008,8 +1010,8 @@ function renderCard(){
  setTimeout(()=>$('drx')?.addEventListener('click',()=>{drillT=null;startCards()}));
  const c=cardOf(w);if(!quiz)quiz=buildQuiz(w);const q=quiz;
  const ctx=c.zh?zhW(c.zh,w,{blank:q.mode=='mcw'&&!shown,reveal:shown}):'';
- const canTr=shown&&c.en;
- const ctxH=ctx?`<div class="ctx" lang="zh-CN">${ctx}${canTr?` <button class="entg${trOpen?' on':''}" id="ftr" aria-label="${trOpen?'Hide':'Show'} translation" aria-pressed="${trOpen}">EN</button>`:''}</div>${canTr&&trOpen?`<div class="mute">${esc(c.en)}</div>`:''}`:'';
+ const canTr=shown&&c.zh;if(canTr&&!trSeq(c).includes(trOpen))trOpen=0;
+ const ctxH=ctx?`<div class="ctx" lang="zh-CN">${ctx}${canTr?` <button class="entg${trOpen?' on':''}" id="ftr" aria-label="${TRA[trNext(c)]}">${TRL[trNext(c)]}</button>`:''}</div>${canTr&&trOpen==1?`<div class="mute">${esc(c.en)}</div>`:canTr&&trOpen==2?sPy(c.zh):''}`:'';
  const ctxV=shown||q.ctxOn||!ctxH?ctxH:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
  let front='',ask='';
  const EAR=`<div class="hz ear" lang="zh-CN">听</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen again">${SPK}</button></div>`;
@@ -1064,7 +1066,7 @@ const revSay=()=>{if(Q[0]&&!quiz?.ear&&quiz?.mode!='comp'&&quiz?.mode!='gm')spea
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
 function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];if(q.mode=='comp')pkAdd(q.ch,q.picked==q.ans);else if(q.mode=='tp')tpAdd(q.k,q.picked==q.ans);else if(q.mode=='gm')gmAdd(q.ans,q.picked==q.ans);else if(q.picked!=q.ans&&Q[0]&&!q.sent){if(q.mode=='mcw')cfAdd(Q[0],q.picked);else if(q.mode=='tones')cfAdd(Q[0],'~t');else if(q.mode=='mcm'&&q.om)cfAdd(Q[0],q.om[q.picked])}shown=true;renderCard();revSay()}
 let combo=0,comboHit=false;
-function grade(g){const w=Q.shift();if(!w)return;if(txOn())txAdd(w,g>=3);if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice&&!blkN())Q=dueList();shown=false;trOpen=false;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
+function grade(g){const w=Q.shift();if(!w)return;if(txOn())txAdd(w,g>=3);if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice&&!blkN())Q=dueList();shown=false;trOpen=0;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
 $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
   if(/^[1-9]$/.test(e.key)&&q.val&&!(+e.key<=5&&/[a-zü]$/i.test(q.val))){e.preventDefault();imePick(+e.key-1);return}
@@ -1075,7 +1077,7 @@ $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz
 $('fc').addEventListener('change',e=>{if(e.target.id=='fmode'){const was=curMode();S.set.mode=e.target.value;save();if(txOn()){drillT=null;startCards();return}if(['speed','listen'].includes(curMode())||['speed','listen'].includes(was)){if(practice&&drillT&&curMode()!='speed'){startDrill();return}startCards();return}quiz=Q[0]&&!shown?buildQuiz(Q[0]):quiz;renderCard()}});
 $('fc').addEventListener('click',e=>{
  if(e.target.closest('#fctx')&&quiz&&!shown){quiz.ctxOn=true;renderCard();return}
- if(e.target.closest('#ftr')){trOpen=!trOpen;renderCard();return}
+ if(e.target.closest('#ftr')){const c=cardOf(Q[0]);if(c)trOpen=trNext(c);renderCard();return}
  if(e.target.closest('#hwh')&&quiz?.mode=='write'){quiz.hint=true;quiz.miss+=2;HW?.showOutline();e.target.closest('#hwh').disabled=true;return}
  if(e.target.closest('#hwx')&&quiz?.mode=='write'){quiz.gave=true;hwDone(false);return}
  if(quiz?.mode=='write'&&!shown&&e.target.closest('.card'))return;
