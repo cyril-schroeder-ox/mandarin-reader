@@ -202,7 +202,7 @@ try {
     await setState(p, "s.cards={};for(const w of a.ws)s.cards[w]={...a.c,due:Date.now()+9e8};s.set.cur='t01';s.set.mode='mix';s.set.ans='f'", { ws, c: card() });
     await p.goto(URL0 + '#read'); await p.reload(); await p.waitForTimeout(500);
     const before = await p.evaluate(() => localStorage.mgr1);
-    await p.click('#drl'); await p.waitForTimeout(300);
+    await p.click('#rmore'); await p.click('#drl'); await p.waitForTimeout(300);
     let seen = 0;
     for (let i = 0; i < 12; i++) {
       if (await p.$('#show')) await p.click('#show');
@@ -340,7 +340,7 @@ try {
     await p.click('#sgo'); await p.waitForTimeout(300);
     await setState(p, "s.cards['学生']={...a,zh:'我是学生。',en:'I am a student.'};s.set.mode='mcm'", card());
     await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
-    await p.click('[data-pm="5"]'); await p.waitForTimeout(400);
+    await p.click('#quest'); await p.click('[data-pm="5"]'); await p.waitForTimeout(400);
     const h0 = await p.evaluate(() => location.hash);
     await p.click('#show'); await p.click('[data-g="3"]'); await p.waitForTimeout(200);
     const next1 = await p.textContent('#fc [data-pgo]');
@@ -681,6 +681,18 @@ try {
     ok('no page errors (pop-up levels)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Phone polish: readings per word, sense from the shown sentence, Today as one line, stats only on My words, reader extras behind ⋯.
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => [charGl('好','爱好',1).d, charGl('好','你好',1).d, sensesOf('爱好','What are your hobbies?')[0].g]);
+    const h0 = await p.$eval('#quest', e => e.getBoundingClientRect().height), st0 = await p.$eval('#stats', e => getComputedStyle(e).display);
+    const more0 = await p.$eval('#lof', e => getComputedStyle(e).display); await p.click('#rmore'); const more1 = await p.$eval('#lof', e => getComputedStyle(e).display);
+    await p.goto(URL0 + '#words'); await p.waitForTimeout(200); const st1 = await p.$eval('#stats', e => getComputedStyle(e).display);
+    ok('phone polish: readings, sense, Today line, stats, ⋯', /fond/.test(r[0]) && /good/.test(r[1]) && r[2] == 'hobby' && h0 < 50 && st0 == 'none' && st1 != 'none' && more0 == 'none' && more1 != 'none', JSON.stringify([r, h0, st0, st1, more0, more1]));
+    ok('no page errors (phone polish)', !p.errs.length, p.errs.join('; '));
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();
@@ -766,7 +778,7 @@ try {
     await p.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); }; });
     await p.reload(); await p.waitForSelector('#sgo', { state: 'visible' });
     await p.click('#sgo'); await p.waitForTimeout(300);
-    await p.click('#lof'); await p.waitForTimeout(300);
+    await p.click('#rmore'); await p.click('#lof'); await p.waitForTimeout(300);
     const on = await p.evaluate(() => [document.querySelector('#txt').classList.contains('lo'), document.querySelector('#lof').textContent, window.__said.length]);
     await p.click('#lof'); await p.waitForTimeout(200);
     const off = await p.evaluate(() => [document.querySelector('#txt').classList.contains('lo'), document.querySelector('#lof').textContent]);
@@ -779,7 +791,7 @@ try {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
     const before = await p.evaluate(() => [document.querySelector('#txt').classList.contains('tr'), document.querySelector('#trc').checked]);
-    await p.click('#clz'); await p.waitForTimeout(200);
+    await p.click('#rmore'); await p.click('#clz'); await p.waitForTimeout(200);
     const inCz = await p.evaluate(() => [document.querySelector('#txt').classList.contains('tr'), document.querySelector('#trc').checked, document.querySelector('#trc').disabled, document.querySelectorAll('#txt .en').length]);
     await p.click('#clz'); await p.waitForTimeout(200);
     const after = await p.evaluate(() => [document.querySelector('#txt').classList.contains('tr'), document.querySelector('#trc').disabled]);

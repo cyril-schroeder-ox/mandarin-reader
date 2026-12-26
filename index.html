@@ -267,6 +267,19 @@ html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
 .tl{position:absolute;top:12px;left:16px;display:flex;align-items:center;gap:8px}.tl .combo{position:static}
 .ch.chw{grid-template-columns:calc(var(--cw)*1.15em + 4px) minmax(0,1fr) 14px;gap:10px}.ch.chw .c{font-size:inherit}.ch.chw{font-size:var(--l)}.ch.chw>div{font-size:var(--m)}
 @media(max-width:600px){#pop .ch.chw{font-size:36px;grid-template-columns:calc(var(--cw)*1em + 6px) minmax(0,1fr) 14px}#pop .ch.chw>div{font-size:var(--m)}}.ch.chw .c{white-space:nowrap}
+
+/* Phone polish: Today as one line, reader extras behind ⋯, header stats only on My words. */
+#rmore{display:none}.quest .ql{font-style:normal}
+@media(max-width:600px){
+.quest{flex-wrap:nowrap;padding:6px 12px;margin:-8px 0 10px;gap:4px 12px;cursor:pointer;white-space:nowrap}
+.quest:not(.open) .ql,.quest:not(.open) .qf,.quest:not(.open) .plan>span,.quest:not(.open) #pend{display:none}
+.quest:not(.open) .plan{flex-basis:auto;margin-left:auto}.quest:not(.open)::after{content:'›';margin-left:auto;color:var(--mute)}.quest:not(.open):has(.plan [data-pgo])::after,.quest:not(.open):has(.plan.qok)::after{content:none}
+.quest.open{flex-wrap:wrap;white-space:normal}
+html.insess .quest{display:none}
+#rmore{display:inline-flex;order:9;min-width:48px;justify-content:center;font-size:20px;letter-spacing:.05em}
+.tool:not(.more)>label.row,.tool:not(.more)>#lof,.tool:not(.more)>#clz,.tool:not(.more)>#drl{display:none}
+html:not(.vw) #stats{display:none}
+}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -288,7 +301,7 @@ html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
     <div class="tool">
      <span>Pinyin</span><span class="seg" id="pym"><button data-m="off">Off</button><button data-m="new">New words</button><button data-m="all">All</button></span>
      <label class="row"><input type="checkbox" id="trc" style="width:20px;height:20px;min-height:0"> Translation</label>
-     <span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="lof">Listen only</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
+     <span class="lgrp"><span class="seg"><button id="lsn">Listen</button><button id="rsb" aria-label="Listening speed" aria-expanded="false">1.00×</button></span><div class="spdpop" id="rspd" hidden><label class="spd"><input type="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="Listening speed"><output>1.00×</output></label></div></span><button class="btn ghost" id="rmore" aria-label="More" aria-expanded="false">⋯</button><button class="btn ghost" id="lof">Listen only</button><button class="btn ghost" id="clz">Fill the gaps</button><button class="btn ghost" id="drl">Drill</button>
     </div>
     <div class="nwrow"><span class="mute"><b id="nnew">0</b> new words</span><div class="newlist" id="nl"></div></div>
     <div class="bank czbank" id="czbank" lang="zh-CN" hidden></div>
@@ -364,7 +377,7 @@ html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 953dc91</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 7e98852</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
@@ -475,8 +488,13 @@ function varOf(w){const e=D.get(w);if(!e||e.f.some(f=>f[1].split(/;\s*/).some(m=
   if(x.length<w.length)for(let i=0;i+x.length<=w.length;i++){const y=w.slice(0,i)+x+w.slice(i+x.length);if(y!=w&&D.has(y)&&!varOf0(y))return y}}
  return null}
 const varOf0=x=>D.get(x).f.every(f=>/^(variant|old variant)/i.test(f[1]));
-function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];{const v=varOf(w);if(v)return sensesOf(v)}const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
+function sensesOf(w,en){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];{const v=varOf(w);if(v)return sensesOf(v)}const ft=senseFit(w,en);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
 const senseHTML=(L,n)=>L.slice(0,n).map(x=>`<div class="sn">${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}</div>`).join('');
+/* A character inside a word, glossed in the reading it has there (好 in 爱好 is hào "to be fond of", not hǎo "good"). */
+const toneless=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zü]/gi,'').toLowerCase();
+function charGl(ch,w,i){const x=CH.get(ch)||{},syl=String(pyOf(w)).split(/[\s\u00a0]+/)[i]||'',e=D.get(ch);
+ if(e&&syl&&e.f.length>1){const f=e.f.find(f=>f[0]==syl)||e.f.find(f=>toneless(f[0])==toneless(syl));if(f&&f!=e.f[0]&&f[0]!=x.p){const g=richS(f[1])[0]?.g||f[1].split(/;\s*/)[0];return {p:f[0],d:g,alt:1}}}
+ return {p:x.p||'',d:x.d||''}}
 function pyOf(w,gl){
  const e=D.get(w);if(e){const ft=senseFit(w);return e.f[ft?ft.k:0][0]}
  if(gl&&gl[w])return gl[w][0];
@@ -546,7 +564,7 @@ function renderRead(){
  document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
  if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
  {const tr=S.set.tr||!!CZ;$('trc').checked=tr;$('trc').disabled=!!CZ;$('txt').classList.toggle('tr',tr)}spdSync();
- $('txt').classList.toggle('cz',!!CZ);const lo=!CZ&&LO==cur?.id;$('txt').classList.toggle('lo',lo);$('lof').textContent=lo?'Show text':'Listen only';document.querySelector('#v-read .nwrow')?.classList.toggle('lo',lo);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
+ $('txt').classList.toggle('cz',!!CZ);const lo=!CZ&&LO==cur?.id;$('txt').classList.toggle('lo',lo);$('lof').textContent=lo?'Show text':'Listen only';rmore(lo||!!CZ);document.querySelector('#v-read .nwrow')?.classList.toggle('lo',lo);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
  $('txt').innerHTML=cur.s.map(([zh,en],i)=>`<span class="sen" data-i="${i}">${seg(zh,cur.gl).map(w=>{
    const st=status(w);if(st=='p')return esc(w);
    if(CZ){const gi=CZ.at[i+':'+(CZ.k[i]=(CZ.k[i]??-1)+1)];if(gi!=null){const g=CZ.g[gi];const cls=CZ.done?(g.f==g.w?'ok':g.f?'bad':'miss'):(CZ.sel==gi?'sel':'');
@@ -562,6 +580,10 @@ function renderRead(){
  $('nl').innerHTML=nw.map(w=>`<button data-w="${esc(w)}" lang="zh-CN">${esc(w)}</button>`).join('')||'';
 }
 
+
+/* Phone: the reader keeps Pinyin and Listen in view; Translation, Listen only, Fill the gaps and Drill sit behind ⋯ (kept open while one of them is on). */
+let RMORE=false;function rmore(force){const t=$('rmore').closest('.tool'),on=RMORE||!!force;t.classList.toggle('more',on);$('rmore').setAttribute('aria-expanded',on);$('rmore').classList.toggle('on',on)}
+$('rmore').addEventListener('click',()=>{RMORE=!RMORE;rmore(LO==cur?.id||!!CZ)});
 /* ---------- popover ---------- */
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
 /* Used in: the most common dictionary words that contain this character or word, shown only on tap. */
@@ -589,7 +611,7 @@ function popHTML(w,sen){
  <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${f[1].map(x=>`${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}`).join('; ')}</div>`).join('')}</div>
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length==1&&CH.get(w)?.h?`<div class="ety">${esc(CH.get(w).h)}</div>`:''}
- ${byW?`<div class="chs" style="--cw:${Math.max(...parts.map(x=>x.length))}">${parts.map(x=>`<div class="ch chw" data-chr="${esc(x)}" role="button" tabindex="0"><span class="c" lang="zh-CN">${esc(x)}</span><div><span class="py">${pyHTML(pyOf(x))}</span> · ${esc(short(meanOf(x)))}</div></div>`).join('')}</div>`:chars.length>1?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
+ ${byW?`<div class="chs" style="--cw:${Math.max(...parts.map(x=>x.length))}">${parts.map(x=>`<div class="ch chw" data-chr="${esc(x)}" role="button" tabindex="0"><span class="c" lang="zh-CN">${esc(x)}</span><div><span class="py">${pyHTML(pyOf(x))}</span> · ${esc(short(meanOf(x)))}</div></div>`).join('')}</div>`:chars.length>1?`<div class="chs">${chars.map((c,ci)=>{const x={...(CH.get(c)||{}),...(chars.length>1?charGl(c,w,ci):{})};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
  ${(()=>{const ui=HAN.test(w)?usesOf(w,PS[PS.length-1]):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" data-chr="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
  <div class="pfoot">
  ${nm||ph?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
@@ -1061,7 +1083,7 @@ const zhWrap=t=>seg(t).map(x=>HAN.test(x)&&D.has(x)?`<span class="w" data-w="${e
 function zhW(zh,w,o={}){if(!w)return zhWrap(zh);const m=o.blank?'<mark>＿＿</mark>':o.reveal?`<mark class="w" data-w="${esc(w)}">${esc(w)}</mark>`:`<mark>${esc(w)}</mark>`;return zh.split(w).map(zhWrap).join(m)}
 const mean3=w=>meanOf(w).split(/;\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,3).join('; ');
 const sPy=zh=>`<div class="py" style="font-size:var(--m)">${pyHTML(seg(zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</div>`;
-function revealHTML(w,c){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${senseHTML(sensesOf(w).filter(x=>!/^(variant|old variant|surname)/.test(x.g)),3)}</div>${w.length>1?`<div class="cb">${[...w].map(ch=>`${esc(ch)} ${esc(CH.get(ch)?.d?.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
+function revealHTML(w,c,en){return `<div><span class="py" style="font-size:var(--l)">${pyHTML(pyOf(w))}</span> <button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button></div><div class="mean" style="max-width:520px">${senseHTML(sensesOf(w,en).filter(x=>!/^(variant|old variant|surname)/.test(x.g)),3)}</div>${w.length>1?`<div class="cb">${[...w].map((ch,i)=>`${esc(ch)} ${esc(charGl(ch,w,i).d.split(/[;,]/)[0]||'')}`).join(' · ')}</div>`:''}`}
 /* A word or sentence met for the first time gets a New tag on its card. */
 function isNewC(w,q){if(['comp','tp','gm'].includes(q.mode))return false;if(q.tx)return !txSt(w)[1];const c=S.cards[w];if(c)return c.reps==0&&!c.lapses;return practice&&D.has(w)&&status(w)=='new'}
 function renderCard(){
@@ -1118,7 +1140,7 @@ function renderCard(){
  else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
  else if(isB&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="bchk" style="width:100%">Check</button></div>`;
  else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
- fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1||isNewC(w,q)?`<span class="tl">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${isNewC(w,q)?'<span class="newb">New</span>':''}</span>`:''}${txOn()?`<span class="cnt">${txDone()}/${TXS.length}</span>`:practice?'':`<span class="cnt">${Q.length} left</span>`}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'&&q.mode!='sent'&&q.mode!='write'&&q.mode!='comp'&&q.mode!='gm'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)+cuB):''}</div>${opts}${foot}`;
+ fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1||isNewC(w,q)?`<span class="tl">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${isNewC(w,q)?'<span class="newb">New</span>':''}</span>`:''}${txOn()?`<span class="cnt">${txDone()}/${TXS.length}</span>`:practice?'':`<span class="cnt">${Q.length} left</span>`}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'&&q.mode!='sent'&&q.mode!='write'&&q.mode!='comp'&&q.mode!='gm'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c,q.en||q.fs?.[1]||'')+cuB):''}</div>${opts}${foot}`;
  if(shown)fc.querySelectorAll('.card .hz:not(.ear)').forEach(h=>{const t=h.textContent;if(t&&[...t].every(c=>HAN.test(c))&&(D.has(t)||CH.has(t)))h.innerHTML=`<span class="w" data-w="${esc(t)}">${esc(t)}</span>`});
  fc.querySelectorAll('.card.fx .mean').forEach(m=>{if(m.scrollHeight>m.clientHeight+2)m.insertAdjacentHTML('afterend','<div class="mell" aria-hidden="true">…</div>')});
  if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
@@ -1183,6 +1205,14 @@ function fcKey(e){if(HF&&curMode()=='listen'){if(e.target.closest?.('.spd')&&e.k
  if(quiz.mode=='recall'){if(!shown&&(e.key==' '||e.key=='Enter')){e.preventDefault();shown=true;renderCard();revSay()}else if(shown&&quiz.flip){if(e.key=='1'||e.key=='ArrowLeft')grade(1);else if(e.key=='2'||e.key=='ArrowRight'||e.key=='Enter')grade(3)}else if(shown&&/^[1-4]$/.test(e.key))grade(+e.key);return}
  if(!shown&&/^[1-4]$/.test(e.key))pick(+e.key-1);else if(shown&&(e.key=='Enter'||e.key==' ')){e.preventDefault();grade(quiz.picked==quiz.ans?3:1)}}
 
+
+/* Phone: the flip card grows down to the grade buttons, so examples are not cut off with empty space below. */
+function fitCard(){const c=$('fc').querySelector('.card.fx');if(!c)return;if(innerWidth>600){c.style.height='';return}
+ const r=c.getBoundingClientRect(),last=$('fc').lastElementChild,below=Math.max(90,last&&last!=c?last.getBoundingClientRect().bottom-r.bottom:0);
+ c.style.height=Math.max(300,Math.floor(innerHeight-(r.top+scrollY)-below-14))+'px'}
+function sessCls(){document.documentElement.classList.toggle('insess',location.hash=='#cards'&&done>0&&Q.length>0);document.documentElement.classList.toggle('vw',location.hash=='#words')}
+new MutationObserver(()=>{sessCls();fitCard()}).observe($('fc'),{childList:true});
+addEventListener('resize',fitCard);addEventListener('hashchange',()=>{sessCls();requestAnimationFrame(fitCard)});sessCls();
 /* ---------- streak & daily goal ---------- */
 const dkey=off=>{const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const goal=()=>1;
@@ -1206,7 +1236,9 @@ function questNow(){const q=QUESTS[Math.floor((today0()-new Date(2026,0,1))/DAY)
  const parts=Object.keys(q).map(k=>({k,need:q[k],got:Math.min(have[k],q[k]),label:lab[k](q[k])}));return {parts,done:parts.every(p=>p.got>=p.need)}}
 function renderQuest(){const el=$('quest');if(!el||!ready||!S.setup)return;const q=questNow(),k=dkey(0);
  if(q.done&&!S.g.qd[k]){S.g.qd[k]=1;saveLocal();clearTimeout(pt);pt=setTimeout(pushProfile,800);toast('Daily quest complete!')}
- el.innerHTML=`<b>Today</b>${q.parts.map(p=>`<span class="${p.got>=p.need?'qok':''}">${esc(p.label)} <i>${p.got>=p.need?'✓':`${p.got}/${p.need}`}</i></span>`).join('')}${S.g.frz?`<span class="mute qf">${S.g.frz} streak freeze${S.g.frz>1?'s':''}</span>`:''}${planHTML()}`;el.classList.toggle('done',q.done)}
+ el.innerHTML=`<b>Today</b>${q.parts.map(p=>`<span class="${p.got>=p.need?'qok':''}"><em class="ql">${esc(p.label)} </em><i>${p.got>=p.need?'✓':`${p.got}/${p.need}`}</i></span>`).join('')}${S.g.frz?`<span class="mute qf">${S.g.frz} streak freeze${S.g.frz>1?'s':''}</span>`:''}${planHTML()}`;el.classList.toggle('done',q.done);el.classList.toggle('open',QOPEN)}
+/* Phone: Today is one thin line that opens on tap, and stays out of the way while reviewing. */
+let QOPEN=false;$('quest').addEventListener('click',e=>{if(e.target.closest('button'))return;QOPEN=!QOPEN;$('quest').classList.toggle('open',QOPEN)});
 function best(){const ks=Object.keys(S.days).filter(k=>S.days[k]>=goal()).sort();let b=0,r=0,prev=null;for(const k of ks){const d=new Date(k+'T12:00');r=prev&&(d-prev)<1.5*DAY?r+1:1;b=Math.max(b,r);prev=d}return b}
 function addXP(n){const k=dkey(0),b=S.days[k]||0;S.days[k]=b+n;if(!b){const st=streak();if(st&&st%7==0&&!S.g.fe[k]){S.g.fe[k]=1;if(S.g.frz<2){S.g.frz++;toast(`${st}-day streak! You earned a streak freeze.`);return}}toast(`${st}-day streak!`)}}
 function logReview(w,ok){const k=dkey(0);const c=S.cards[w];(S.log[k]=S.log[k]||[]).push(c&&c.reps>=2&&c.ivl>=1?[w,ok?1:0,1]:[w,ok?1:0]);const cut=dkey(14);for(const d in S.log)if(d<cut)delete S.log[d]}

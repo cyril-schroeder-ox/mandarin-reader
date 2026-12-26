@@ -251,3 +251,16 @@ html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
 .tl{position:absolute;top:12px;left:16px;display:flex;align-items:center;gap:8px}.tl .combo{position:static}
 .ch.chw{grid-template-columns:calc(var(--cw)*1.15em + 4px) minmax(0,1fr) 14px;gap:10px}.ch.chw .c{font-size:inherit}.ch.chw{font-size:var(--l)}.ch.chw>div{font-size:var(--m)}
 @media(max-width:600px){#pop .ch.chw{font-size:36px;grid-template-columns:calc(var(--cw)*1em + 6px) minmax(0,1fr) 14px}#pop .ch.chw>div{font-size:var(--m)}}.ch.chw .c{white-space:nowrap}
+
+/* Phone polish: Today as one line, reader extras behind ⋯, header stats only on My words. */
+#rmore{display:none}.quest .ql{font-style:normal}
+@media(max-width:600px){
+.quest{flex-wrap:nowrap;padding:6px 12px;margin:-8px 0 10px;gap:4px 12px;cursor:pointer;white-space:nowrap}
+.quest:not(.open) .ql,.quest:not(.open) .qf,.quest:not(.open) .plan>span,.quest:not(.open) #pend{display:none}
+.quest:not(.open) .plan{flex-basis:auto;margin-left:auto}.quest:not(.open)::after{content:'›';margin-left:auto;color:var(--mute)}.quest:not(.open):has(.plan [data-pgo])::after,.quest:not(.open):has(.plan.qok)::after{content:none}
+.quest.open{flex-wrap:wrap;white-space:normal}
+html.insess .quest{display:none}
+#rmore{display:inline-flex;order:9;min-width:48px;justify-content:center;font-size:20px;letter-spacing:.05em}
+.tool:not(.more)>label.row,.tool:not(.more)>#lof,.tool:not(.more)>#clz,.tool:not(.more)>#drl{display:none}
+html:not(.vw) #stats{display:none}
+}

@@ -8,7 +8,7 @@ function renderRead(){
  document.querySelectorAll('#pym button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.set.py));
  if(CZ&&CZ.id!=cur.id)CZ=null;if(CZ)CZ.k={};
  {const tr=S.set.tr||!!CZ;$('trc').checked=tr;$('trc').disabled=!!CZ;$('txt').classList.toggle('tr',tr)}spdSync();
- $('txt').classList.toggle('cz',!!CZ);const lo=!CZ&&LO==cur?.id;$('txt').classList.toggle('lo',lo);$('lof').textContent=lo?'Show text':'Listen only';document.querySelector('#v-read .nwrow')?.classList.toggle('lo',lo);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
+ $('txt').classList.toggle('cz',!!CZ);const lo=!CZ&&LO==cur?.id;$('txt').classList.toggle('lo',lo);$('lof').textContent=lo?'Show text':'Listen only';rmore(lo||!!CZ);document.querySelector('#v-read .nwrow')?.classList.toggle('lo',lo);$('drl').hidden=!drillWords(cur).length;$('clz').textContent=CZ?'Back to reading':'Fill the gaps';
  $('txt').innerHTML=cur.s.map(([zh,en],i)=>`<span class="sen" data-i="${i}">${seg(zh,cur.gl).map(w=>{
    const st=status(w);if(st=='p')return esc(w);
    if(CZ){const gi=CZ.at[i+':'+(CZ.k[i]=(CZ.k[i]??-1)+1)];if(gi!=null){const g=CZ.g[gi];const cls=CZ.done?(g.f==g.w?'ok':g.f?'bad':'miss'):(CZ.sel==gi?'sel':'');
@@ -24,3 +24,7 @@ function renderRead(){
  $('nl').innerHTML=nw.map(w=>`<button data-w="${esc(w)}" lang="zh-CN">${esc(w)}</button>`).join('')||'';
 }
 
+
+/* Phone: the reader keeps Pinyin and Listen in view; Translation, Listen only, Fill the gaps and Drill sit behind ⋯ (kept open while one of them is on). */
+let RMORE=false;function rmore(force){const t=$('rmore').closest('.tool'),on=RMORE||!!force;t.classList.toggle('more',on);$('rmore').setAttribute('aria-expanded',on);$('rmore').classList.toggle('on',on)}
+$('rmore').addEventListener('click',()=>{RMORE=!RMORE;rmore(LO==cur?.id||!!CZ)});

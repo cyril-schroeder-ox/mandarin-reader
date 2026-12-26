@@ -42,8 +42,13 @@ function varOf(w){const e=D.get(w);if(!e||e.f.some(f=>f[1].split(/;\s*/).some(m=
   if(x.length<w.length)for(let i=0;i+x.length<=w.length;i++){const y=w.slice(0,i)+x+w.slice(i+x.length);if(y!=w&&D.has(y)&&!varOf0(y))return y}}
  return null}
 const varOf0=x=>D.get(x).f.every(f=>/^(variant|old variant)/i.test(f[1]));
-function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];{const v=varOf(w);if(v)return sensesOf(v)}const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
+function sensesOf(w,en){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];{const v=varOf(w);if(v)return sensesOf(v)}const ft=senseFit(w,en);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
 const senseHTML=(L,n)=>L.slice(0,n).map(x=>`<div class="sn">${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}</div>`).join('');
+/* A character inside a word, glossed in the reading it has there (好 in 爱好 is hào "to be fond of", not hǎo "good"). */
+const toneless=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zü]/gi,'').toLowerCase();
+function charGl(ch,w,i){const x=CH.get(ch)||{},syl=String(pyOf(w)).split(/[\s\u00a0]+/)[i]||'',e=D.get(ch);
+ if(e&&syl&&e.f.length>1){const f=e.f.find(f=>f[0]==syl)||e.f.find(f=>toneless(f[0])==toneless(syl));if(f&&f!=e.f[0]&&f[0]!=x.p){const g=richS(f[1])[0]?.g||f[1].split(/;\s*/)[0];return {p:f[0],d:g,alt:1}}}
+ return {p:x.p||'',d:x.d||''}}
 function pyOf(w,gl){
  const e=D.get(w);if(e){const ft=senseFit(w);return e.f[ft?ft.k:0][0]}
  if(gl&&gl[w])return gl[w][0];
