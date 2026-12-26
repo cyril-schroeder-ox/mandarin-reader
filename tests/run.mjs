@@ -414,7 +414,7 @@ try {
     await setState(p, "const k=new Date();const d=k.getFullYear()+'-'+String(k.getMonth()+1).padStart(2,'0')+'-'+String(k.getDate()).padStart(2,'0');s.tm={[d]:{a:600,b:1300}};s.days[d]=3");
     await p.goto(URL0 + '#words'); await p.reload(); await p.waitForTimeout(500);
     const cols = await p.$$eval('#heat .hg>div', x => x.length), top = await p.$$eval('#heat .hg .l4', x => x.map(i => i.title));
-    await p.click('#setb'); await p.waitForTimeout(300);
+    await p.click('#setb:visible, .navg:visible'); await p.waitForTimeout(300);
     ok('activity grid and settings page', cols == 53 && top.length == 1 && /32 min/.test(top[0]) && await p.isVisible('#cpy') && !(await p.isVisible('#heat')), cols + ' ' + top);
     ok('no page errors (activity)', !p.errs.length, p.errs.join('; '));
     await ctx.close();

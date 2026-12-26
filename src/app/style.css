@@ -264,3 +264,8 @@ html.insess .quest{display:none}
 .tool:not(.more)>label.row,.tool:not(.more)>#lof,.tool:not(.more)>#clz,.tool:not(.more)>#drl{display:none}
 html:not(.vw) #stats{display:none}
 }
+
+/* Phone header: no logo row, Settings is the last tab; stats show only on My words. */
+.navg{display:none}
+@media(max-width:600px){.hin .brand,#setb{display:none}html:not(.vw) .hin>.row{display:none}.hin{padding-top:6px}
+.navg{display:grid;place-items:center;flex:0 0 46px!important;padding:8px 0!important}.navg svg{width:20px;height:20px}}

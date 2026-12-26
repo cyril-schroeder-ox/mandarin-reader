@@ -3,9 +3,9 @@ const TOUR=[
  {v:'read',el:()=>document.querySelector('#txt .w.new')||document.querySelector('#txt .w'),h:'Tap a word',t:'See its pinyin and meaning. Highlighted words are new to you.'},
  {v:'read',el:()=>$('pop'),pre:()=>{const w=document.querySelector('#txt .w.new')||document.querySelector('#txt .w');if(w)showPop(w,true)},h:'Keep what you meet',t:'Add the word, or the whole sentence, to your flashcards.'},
  {v:'read',el:()=>$('quest'),h:'Today',t:'Pick 5, 10 or 20 minutes for a guided session: reviews, new words, then a text.'},
- {v:'cards',el:()=>$('fmode'),h:'Flashcards',t:'Review what is due. Switch modes here, including Listen first, Write and Hands-free.'},
+ {v:'cards',el:()=>$('fmode'),h:'Review',t:'Review what is due. Switch modes here, including Listen first, Write and Hands-free.'},
  {v:'words',el:()=>$('units'),h:'Topic units',t:'Learn words by topic. Every unit can be drilled or played hands-free.'},
- {v:'words',el:()=>$('setb'),h:'Settings',t:'Backup, sync between devices, and this tour.'}];
+ {v:'words',el:()=>innerWidth<=600?document.querySelector('.navg'):$('setb'),h:'Settings',t:'Backup, sync between devices, and this tour.'}];
 let tourI=-1;
 function tourOpen(){$('hi').classList.remove('on');tourI=0;$('tour').classList.add('on');tourGo()}
 function tourGo(){const s=TOUR[tourI];hidePop();if(location.hash!='#'+s.v)location.hash='#'+s.v;

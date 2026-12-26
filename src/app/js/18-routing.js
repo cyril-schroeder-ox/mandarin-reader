@@ -5,7 +5,7 @@ function stats(){unitCheck();
  $('stats').innerHTML=`<div><b>${streak()}</b>day streak</div><div><b>${newToday()}</b>new words today</div><div><b>${nk}</b>words known</div>`;
  trayUpdate(due);
  dk?.app?.dock?.setBadge(due?String(due):'').catch(()=>{});
- const a=document.querySelector('nav a[data-v=cards]');a.innerHTML='Flashcards'+(due?`<span class="pill">${due}</span>`:'');
+ const a=document.querySelector('nav a[data-v=cards]');a.innerHTML='Review'+(due?`<span class="pill">${due}</span>`:'');
 }
 function route(){hfStop();if(isSpeaking())stopSpeak();
  if(!ready)return;hidePop();if(SP){clearInterval(SP.iv);SP=null}
