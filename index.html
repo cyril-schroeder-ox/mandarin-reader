@@ -257,6 +257,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 #pop .ch .c{font-size:36px}#pop .ch{grid-template-columns:56px minmax(0,1fr);padding:8px 0}#pop .ch[data-chr]{grid-template-columns:56px minmax(0,1fr) 14px}#pop .ch>div{font-size:var(--m)}#pop .ch small{font-size:var(--s)}
 #pop .uin>.btn{display:none}#pop .uil{margin-top:0}#pop .uin::before{content:'Used in';display:block;font-weight:700;font-size:var(--m);margin-bottom:2px}#pop .uil .ch .c{font-size:var(--l)}#pop .uil .ch{grid-template-columns:80px minmax(0,1fr) 14px;padding:6px 0}
 #pop .pfoot .sbox .row{padding-right:72px}#pop .pfoot .sbox b{flex-basis:100%!important}#pop .pfoot>:last-child .row:last-child,#pop .pfoot>.acts:last-child{padding-right:72px}#pop .popb{align-self:flex-start}#pop.on{padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
+.uil{counter-reset:u}.ur{counter-increment:u;position:relative;padding:5px 6px 5px 26px;margin:0 -6px;border-radius:8px;cursor:pointer;line-height:1.4}.ur::before{content:counter(u) '.';position:absolute;left:6px;top:9px;color:var(--mute)}.ur:hover{background:var(--line)}.ur .uz{font:600 20px/1.4 var(--zh);margin-right:4px}.ur .py{margin-right:4px}
+@media(max-width:600px){#pop .ur{padding:7px 6px 7px 28px;font-size:var(--m)}#pop .ur::before{top:13px}#pop .ur .uz{font-size:24px}#pop .acts{flex-wrap:nowrap}#pop .acts .btn{flex:0 1 auto;padding:10px 12px}}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -353,7 +355,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version fa84b85</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version c441353</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
@@ -416,6 +418,7 @@ async function boot(){
  c.forEach((x,i)=>{CH.set(x[0],{p:x[1],d:x[2],h:x[3],r:i});CORDER.push(x[0])});
  ready=true;$("load").remove();if(SA){renderGs();gsync()}if(S.setup){applyFreeze();lvCheck(true)}
  if(!S.setup)openSetup();
+ fetch('uses.json').then(r=>r.ok?r.json():{}).then(u=>{USES=u}).catch(()=>{});
  route();stats();hello();if(auOK())auLoad().then(async i=>{if(i){AU.state=(await auHave())?'ok':AU.state;if(AU.state!='ok')auFetch()}});
 }
 
@@ -554,6 +557,12 @@ function renderRead(){
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
 /* Used in: the most common dictionary words that contain this character or word, shown only on tap. */
 function usedIn(w,skip){const out=[];for(const [k,e] of D){if(k.length>w.length&&k.length<=4&&k!=skip&&k.includes(w)&&e.r!=null&&!isName(k))out.push([e.r,k])}return out.sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1])}
+/* Short combinations like a printed flashcard: written phrases for HSK 1-2 words (USES), otherwise common words containing it, topped up from USES (src/build/mkuses.py). */
+let USES={};
+function usesOf(w,skip,max=4){const d=usedIn(w,skip).map(k=>[k,pyOf(k).replace(/\s+/g,'\u00a0'),short(meanOf(k))]),u=(USES[w]||[]).filter(x=>x[0]!=skip),out=[],seen=new Set();
+ for(const x of w.length>1?[...u,...d]:[...d,...u])if(!seen.has(x[0])&&out.length<max){seen.add(x[0]);out.push(x)}return out}
+/* Pinyin written as words (tǐyù, Xī'ān); \u00a0 joins the syllables of one word inside a phrase. */
+function pyJoin(p){return String(p).split(' ').map(x=>x.split('\u00a0').map((y,i)=>`<span class="t${tone(y)}">${i&&/^[aoe]/.test(y.normalize('NFD'))?"'":''}${esc(y.normalize('NFC'))}</span>`).join('')).join(' ')}
 function popHTML(w,sen){
  const e=D.get(w),gl=cur?.gl;const st=status(w);
  const forms=e?e.f.map((f,k)=>[f[0],richF(e)[k].length?richF(e)[k]:[{g:f[1],n:''}]]):(gl&&gl[w]?[[gl[w][0],[{g:gl[w][1],n:''}]]]:[[pyOf(w),[{g:meanOf(w),n:''}]]]);
@@ -564,7 +573,7 @@ function popHTML(w,sen){
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length==1&&CH.get(w)?.h?`<div class="ety">${esc(CH.get(w).h)}</div>`:''}
  ${chars.length>1||(!e&&chars.length>1)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
- ${(()=>{const ui=HAN.test(w)?usedIn(w,popBase):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(k=>`<div class="ch" data-chr="${esc(k)}" role="button" tabindex="0"><span class="c" lang="zh-CN">${esc(k)}</span><div><span class="py">${pyHTML(pyOf(k))}</span> · ${esc(short(meanOf(k)))}</div></div>`).join('')}</div></div>`:''})()}
+ ${(()=>{const ui=HAN.test(w)?usesOf(w,popBase):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" ${D.has(k)?`data-chr="${esc(k)}"`:`data-say="${esc(k)}"`} role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
  <div class="pfoot">
  ${nm?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
  ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}</div>`;
@@ -607,7 +616,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key=='Escape'){hidePop();$('hi').classList.remove('on');if(isSpeaking())stopSpeak()}
  if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w, #fc .w, #cmpo .w'))showPop(e.target,true);
- if(e.key=='Enter'&&e.target.matches?.('#pop [data-chr]'))showChar(e.target.dataset.chr);
+ if(e.key=='Enter'&&e.target.matches?.('#pop [data-chr], #pop .ur'))e.target.click();
  if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
 });
 pop.addEventListener('click',async e=>{

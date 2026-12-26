@@ -13,6 +13,7 @@ async function boot(){
  c.forEach((x,i)=>{CH.set(x[0],{p:x[1],d:x[2],h:x[3],r:i});CORDER.push(x[0])});
  ready=true;$("load").remove();if(SA){renderGs();gsync()}if(S.setup){applyFreeze();lvCheck(true)}
  if(!S.setup)openSetup();
+ fetch('uses.json').then(r=>r.ok?r.json():{}).then(u=>{USES=u}).catch(()=>{});
  route();stats();hello();if(auOK())auLoad().then(async i=>{if(i){AU.state=(await auHave())?'ok':AU.state;if(AU.state!='ok')auFetch()}});
 }
 

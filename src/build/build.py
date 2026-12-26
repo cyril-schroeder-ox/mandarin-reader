@@ -10,7 +10,7 @@ import json, hashlib, shutil, os, re
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(SRC)
 DIST = os.path.join(ROOT, 'dist', 'claude')
-DATA = ['words.json', 'chars.json', 'parts.json']
+DATA = ['words.json', 'chars.json', 'parts.json', 'uses.json']
 ICONS = ['icon-192.png', 'icon-512.png', 'any-192.png', 'any-512.png']
 FONTS = ['fonts/serif.woff2', 'fonts/sans.woff2']
 # Optional handwriting fonts (subset like the others), fetched only when chosen in Settings.

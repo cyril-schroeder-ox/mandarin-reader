@@ -11,6 +11,7 @@ Live: https://cyril-schroeder-ox.github.io/mandarin-reader/
 - `audio/`, `src/build/audio/` – recorded clips for hands-free mode; see `src/build/audio/gen.py`.
 - `src/texts.json` – the built-in library; `src/lib/*.txt` + `src/build/lib.py` were used to write texts 41+.
 - `src/data/` – `words.json` (built by `src/build/mkwords.py`), `chars.json`, `parts.json`, `survival.txt`.
+- `src/data/phrases.txt` – short phrases for HSK 1 and 2 words (`word: 中文 English | …`); `src/build/mkuses.py` turns them, plus common CC-CEDICT words, into `uses.json` for the "Used in" list.
 - `src/assets/` – icons and subset Chinese fonts (`src/build/fonts.sh` rebuilds them).
 - Repository root – the built offline app served by GitHub Pages. Do not edit these files by hand.
 - `dist/claude/` – the build for the Claude artifact version (not committed).
