@@ -652,7 +652,10 @@ try {
     const before = await p.evaluate(() => [!!document.querySelector('#fc .ctx'), !!document.querySelector('#fctx')]);
     await p.click('#fctx'); await p.waitForTimeout(150);
     const hinted = await p.evaluate(() => [!!document.querySelector('#fc .ctx'), document.querySelector('#fc .ctx')?.textContent || '']);
+    const cuf = await p.$$eval('#fc .cuf > span', x => x.map(e => e.textContent)), leak = !!(await p.$('#fc .cub'));
     await p.click('#show'); await p.waitForTimeout(150);
+    const cub = await p.$$eval('#fc .cub .ur', x => x.map(e => e.textContent));
+    ok('Hint shows combinations in Chinese only, the answer adds pinyin and English', cuf.length >= 2 && !leak && cuf.every(t => t.includes('爱好') && !/[a-z]/.test(t)) && cub.length == cuf.length && cub.every(t => /[a-z]{3}/.test(t)), JSON.stringify([cuf, leak, cub]));
     const mean = await p.textContent('#fc .mean');
     const chars = await p.$$eval('#fc .card .hz .w', x => x.map(e => e.dataset.w).join('|'));
     await p.click('#ftr'); await p.waitForTimeout(150);

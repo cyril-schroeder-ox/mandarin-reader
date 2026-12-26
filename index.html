@@ -259,6 +259,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 #pop .pfoot .sbox .row{padding-right:72px}#pop .pfoot .sbox b{flex-basis:100%!important}#pop .pfoot>:last-child .row:last-child,#pop .pfoot>.acts:last-child{padding-right:72px}#pop .popb{align-self:flex-start}#pop.on{padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
 .uil{counter-reset:u}.ur{counter-increment:u;position:relative;padding:5px 6px 5px 26px;margin:0 -6px;border-radius:8px;cursor:pointer;line-height:1.4}.ur::before{content:counter(u) '.';position:absolute;left:6px;top:9px;color:var(--mute)}.ur:hover{background:var(--line)}.ur .uz{font:600 20px/1.4 var(--zh);margin-right:4px}.ur .py{margin-right:4px}
 @media(max-width:600px){#pop .ur{padding:7px 6px 7px 28px;font-size:var(--m)}#pop .ur::before{top:13px}#pop .ur .uz{font-size:24px}#pop .acts{flex-wrap:nowrap}#pop .acts .btn{flex:0 1 auto;padding:10px 12px}}
+.cuf{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;font:500 var(--l)/1.6 var(--zh)}.cuf mark{background:none;color:var(--red2)}
+.cub{counter-reset:u;width:100%;max-width:420px;text-align:left;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.card .cub .ur{font-size:15px}.card .cub .py{font-size:15px;line-height:1.4}.cub .ur{padding-top:2px;padding-bottom:2px}.cub .ur::before{top:4px}.cub .ur .uz{font-size:18px}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -355,7 +357,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version c441353</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 568983b</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
@@ -1049,7 +1051,11 @@ function renderCard(){
  const ctx=c.zh?zhW(c.zh,w,{blank:q.mode=='mcw'&&!shown,reveal:shown}):'';
  const canTr=shown&&c.zh;if(canTr&&!trSeq(c).includes(trOpen))trOpen=0;
  const ctxH=ctx?`<div class="ctx" lang="zh-CN">${ctx}${canTr?` <button class="entg${trOpen?' on':''}" id="ftr" aria-label="${TRA[trNext(c)]}">${TRL[trNext(c)]}</button>`:''}</div>${canTr&&trOpen==1?`<div class="mute">${esc(c.en)}</div>`:canTr&&trOpen==2?sPy(c.zh):''}`:'';
- const ctxV=shown||q.ctxOn||!ctxH?ctxH:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
+ /* Combinations, as on a printed card: Chinese only behind Hint, with pinyin and English on the answer side. */
+ const cu=['recall','mcm','mcw'].includes(q.mode)&&w.length<=4?usesOf(w):[];
+ const cuF=cu.length&&!q.sent&&!q.fs?`<div class="cuf" lang="zh-CN">${cu.map(([k])=>`<span>${q.mode=='mcw'?esc(k).split(esc(w)).join('＿'.repeat(w.length)):zhW(k,w)}</span>`).join('')}</div>`:'';
+ const cuB=cu.length?`<div class="cub">${cu.map(([k,py,en])=>`<div class="ur" data-say="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div>`:'';
+ const ctxV=shown||!ctxH&&!cuF?ctxH:q.ctxOn?ctxH+cuF:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
  let front='',ask='';
  const EAR=`<div class="hz ear" lang="zh-CN">听</div><div><button class="icon" data-say="${esc(q.zh)}" aria-label="Listen again">${SPK}</button></div>`;
  if(q.ear&&!shown)front=EAR;
@@ -1085,7 +1091,7 @@ function renderCard(){
  else if(isI)foot=`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':q.comp.length?'Not quite. This card comes back in a minute.':'This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`;
  else if(isB&&!shown)foot=`<div style="margin-top:14px"><button class="btn red" id="bchk" style="width:100%">Check</button></div>`;
  else foot=shown?`<div style="margin-top:14px"><p style="font-weight:700;color:${right?'var(--t2)':'var(--red2)'}">${right?'Correct':'Not quite. This card comes back in a minute.'}</p><button class="btn red" data-g="${right?3:1}" style="width:100%">Continue</button></div>`:`<p class="mute">${ask}</p>`;
- fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${txOn()?`<span class="cnt">${txDone()}/${TXS.length}</span>`:practice?'':`<span class="cnt">${Q.length} left</span>`}${isNewC(w,q)?'<span class="newb">New</span>':''}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'&&q.mode!='sent'&&q.mode!='write'&&q.mode!='comp'&&q.mode!='gm'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)):''}</div>${opts}${foot}`;
+ fc.innerHTML=modes+`<div class="card${shown?' rev':''}${q.flip?' fx':''}">${combo>=1?`<span class="combo${comboHit?' hit':''}">×${combo}</span>`:''}${txOn()?`<span class="cnt">${txDone()}/${TXS.length}</span>`:practice?'':`<span class="cnt">${Q.length} left</span>`}${isNewC(w,q)?'<span class="newb">New</span>':''}${front}${shown&&isI?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div>`:''}${shown&&!isI&&q.mode!='parts'&&q.mode!='sent'&&q.mode!='write'&&q.mode!='comp'&&q.mode!='gm'?(isB?`<div><span class="py" style="font-size:var(--m)">${pyHTML(seg(q.zh).filter(x=>HAN.test(x)).map(x=>pyOf(x)).join(' '))}</span> <button class="icon" data-say="${esc(q.zh)}" aria-label="Listen">${SPK}</button></div><div class="mute" style="font-size:var(--m)">${esc(w)} · ${esc(short(meanOf(w)))}</div>`:revealHTML(w,c)+cuB):''}</div>${opts}${foot}`;
  if(shown)fc.querySelectorAll('.card .hz:not(.ear)').forEach(h=>{const t=h.textContent;if(t&&[...t].every(c=>HAN.test(c))&&(D.has(t)||CH.has(t)))h.innerHTML=`<span class="w" data-w="${esc(t)}">${esc(t)}</span>`});
  fc.querySelectorAll('.card.fx .mean').forEach(m=>{if(m.scrollHeight>m.clientHeight+2)m.insertAdjacentHTML('afterend','<div class="mell" aria-hidden="true">…</div>')});
  if(isI){imeDraw();if(!shown)$('ime')?.focus({preventScroll:true})}
