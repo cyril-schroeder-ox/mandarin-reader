@@ -630,6 +630,18 @@ try {
     ok('phone pop-up fills the screen with × bottom right; back closes it', box[0] == 390 && box[1] == 800 && box[2] && box[3] && closed && locked, [box, closed, locked].join(' | '));
     await ctx.close();
   }
+  // Sentence-style cards offer the combinations behind Hint too (舒服 showed none before).
+  {
+    const { ctx, p } = await device();
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'舒服':a};s.set.mode='mcm';s.set.ans='f';s.set.pyu='s'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#show');
+    const sent = await p.$('#fc .card .ctx');
+    await p.click('#fctx'); await p.waitForTimeout(100);
+    const cu = await p.$$eval('#fc .cuf span', x => x.length);
+    ok('sentence cards have a Hint with the combinations', !!sent && cu >= 2, [!!sent, cu].join(' | '));
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();

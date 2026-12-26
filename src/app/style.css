@@ -226,7 +226,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .entg{font:600 12px system-ui,sans-serif;min-height:0;padding:2px 7px;margin-left:6px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--mute);vertical-align:middle;cursor:pointer;letter-spacing:.04em}.entg.on{color:var(--ink);border-color:var(--ink)}
 .snn{color:var(--mute);font-size:.82em}.mean .sn+.sn{margin-top:2px}
 
-.newb{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:var(--s);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--goldl);border:1.5px solid var(--goldl);border-radius:999px;padding:0 9px;line-height:1.6}
+.newb{font-size:var(--s);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--goldl);border:1.5px solid var(--goldl);border-radius:999px;padding:0 9px;line-height:1.6}
 .ch[data-chr]{grid-template-columns:44px minmax(0,1fr) 14px;cursor:pointer;border-radius:8px;margin:0 -6px;padding:5px 6px}.ch[data-chr]::after{content:'›';color:var(--mute);align-self:center;font-size:20px}.ch[data-chr]:hover{background:var(--line)}
 .popb{min-height:30px;padding:2px 10px;font-size:var(--s);margin-bottom:6px}
 .uin{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.uin .btn.on{background:var(--ink);color:var(--bg)}.uil{margin-top:6px}.uil .ch .c{font-size:var(--m)}.uil .ch{grid-template-columns:64px minmax(0,1fr) 14px}
@@ -247,3 +247,5 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .cub{counter-reset:u;width:100%;max-width:420px;text-align:left;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.card .cub .ur{font-size:15px}.card .cub .py{font-size:15px;line-height:1.4}.cub .ur{padding-top:2px;padding-bottom:2px}.cub .ur::before{top:4px}.cub .ur .uz{font-size:18px}
 /* While the phone pop-up is open, the page behind it does not scroll. */
 html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
+/* Card corner, top left: combo and the New tag, mirroring the count on the right. */
+.tl{position:absolute;top:12px;left:16px;display:flex;align-items:center;gap:8px}.tl .combo{position:static}
