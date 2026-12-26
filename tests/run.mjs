@@ -643,9 +643,11 @@ try {
     const cu = await p.$$eval('#fc .cuf span', x => x.length);
     ok('sentence cards have a Hint with the combinations', !!sent && cu >= 2, [!!sent, cu].join(' | '));
     await p.click('#show'); await p.waitForTimeout(150);
-    const w0 = await p.$eval('#fc .cub .uz .w', e => e.dataset.w); await p.click('#fc .cub .uz .w'); await p.waitForTimeout(200);
+    // Tapping an example opens the whole expression, which lists the words inside it, then their characters.
+    const w0 = await p.$eval('#fc .cub .ur', e => e.dataset.w); await p.click('#fc .cub .ur'); await p.waitForTimeout(200);
     const pw = await p.evaluate(() => document.getElementById('pop').classList.contains('on') && document.querySelector('#pop .ph .hz').textContent);
-    ok('words in the example combinations open their own pop-up', pw == w0, [w0, pw].join(' | '));
+    const parts = await p.$$eval('#pop .chs [data-chr]', x => x.map(e => e.dataset.chr));
+    ok('an example opens as a whole, then the words inside it', pw == w0 && parts.join('') == w0 && (w0.length <= 2 || parts.some(x => x.length > 1) || parts.length == w0.length), [w0, pw, parts].join(' | '));
     await ctx.close();
   }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.

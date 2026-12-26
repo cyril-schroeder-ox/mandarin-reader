@@ -1,26 +1,32 @@
 /* ---------- popover ---------- */
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
 /* Used in: the most common dictionary words that contain this character or word, shown only on tap. */
-function usedIn(w,skip){const out=[];for(const [k,e] of D){if(k.length>w.length&&k.length<=4&&k!=skip&&k.includes(w)&&e.r!=null&&!isName(k))out.push([e.r,k])}return out.sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1])}
+const UIC=new Map();
+function usedIn(w,skip){const ck=w+'|'+(skip||'');if(UIC.has(ck))return UIC.get(ck);const r=usedIn0(w,skip);UIC.set(ck,r);return r}
+function usedIn0(w,skip){const out=[];for(const [k,e] of D){if(k.length>w.length&&k.length<=4&&k!=skip&&k.includes(w)&&e.r!=null&&!isName(k))out.push([e.r,k])}return out.sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1])}
 /* Short combinations like a printed flashcard: written phrases for HSK 1-2 words (USES), otherwise common words containing it, topped up from USES (src/build/mkuses.py). */
 let USES={};
+/* Phrases from the examples (我的爱好) are not dictionary words: their pinyin and English come from uses.json. */
+let PHR=null;const phr=k=>{if(!PHR){PHR=new Map();for(const a of Object.values(USES))for(const x of a)PHR.set(x[0],x)}return PHR.get(k)};
+/* An expression opens on the words inside it first (我的爱好 → 我 的 爱好), and a two-character word on its characters. */
+function subSeg(w){const out=[];let i=0;while(i<w.length){let L=Math.min(4,w.length-i);for(;L>1;L--){const x=w.slice(i,i+L);if(x!=w&&D.has(x))break}out.push(w.slice(i,i+L));i+=L}return out}
 function usesOf(w,skip,max=4){const d=usedIn(w,skip).map(k=>[k,pyOf(k).replace(/\s+/g,'\u00a0'),short(meanOf(k))]),u=(USES[w]||[]).filter(x=>x[0]!=skip),out=[],seen=new Set();
  for(const x of w.length>1?[...u,...d]:[...d,...u])if(!seen.has(x[0])&&out.length<max){seen.add(x[0]);out.push(x)}return out}
 /* Pinyin written as words (tǐyù, Xī'ān); \u00a0 joins the syllables of one word inside a phrase. */
 function pyJoin(p){return String(p).split(' ').map(x=>x.split('\u00a0').map((y,i)=>`<span class="t${tone(y)}">${i&&/^[aoe]/.test(y.normalize('NFD'))?"'":''}${esc(y.normalize('NFC'))}</span>`).join('')).join(' ')}
 function popHTML(w,sen){
  const e=D.get(w),gl=cur?.gl;const st=status(w);
- const forms=e?e.f.map((f,k)=>[f[0],richF(e)[k].length?richF(e)[k]:[{g:f[1],n:''}]]):(gl&&gl[w]?[[gl[w][0],[{g:gl[w][1],n:''}]]]:[[pyOf(w),[{g:meanOf(w),n:''}]]]);
+ const forms=e?e.f.map((f,k)=>[f[0],richF(e)[k].length?richF(e)[k]:[{g:f[1],n:''}]]):(gl&&gl[w]?[[gl[w][0],[{g:gl[w][1],n:''}]]]:phr(w)?[[phr(w)[1].replace(/\u00a0/g,' '),[{g:phr(w)[2],n:''}]]]:[[pyOf(w),[{g:meanOf(w),n:''}]]]);
  const chars=[...w].filter(c=>HAN.test(c));
- const card=S.cards[w],nm=!card&&isName(w,gl);
- return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${nm?'Name':st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
+ const card=S.cards[w],nm=!card&&isName(w,gl),ph=!e&&!CH.has(w)&&!!phr(w);const parts=chars.length>2?subSeg(w):[];const byW=parts.length>1&&parts.some(x=>x.length>1);
+ return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${ph?'Phrase':nm?'Name':st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
  <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${f[1].map(x=>`${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}`).join('; ')}</div>`).join('')}</div>
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length==1&&CH.get(w)?.h?`<div class="ety">${esc(CH.get(w).h)}</div>`:''}
- ${chars.length>1||(!e&&chars.length>1)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
- ${(()=>{const ui=HAN.test(w)?usesOf(w,PS[PS.length-1]):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" ${D.has(k)?`data-chr="${esc(k)}"`:`data-say="${esc(k)}"`} role="button" tabindex="0"><span class="uz" lang="zh-CN">${zhWrap(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
+ ${byW?`<div class="chs" style="--cw:${Math.max(...parts.map(x=>x.length))}">${parts.map(x=>`<div class="ch chw" data-chr="${esc(x)}" role="button" tabindex="0"><span class="c" lang="zh-CN">${esc(x)}</span><div><span class="py">${pyHTML(pyOf(x))}</span> · ${esc(short(meanOf(x)))}</div></div>`).join('')}</div>`:chars.length>1?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
+ ${(()=>{const ui=HAN.test(w)?usesOf(w,PS[PS.length-1]):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" data-chr="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
  <div class="pfoot">
- ${nm?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
+ ${nm||ph?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
  ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}</div>`;
 }
 let ptr=null;addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('keydown',()=>{ptr=null},{passive:true});
@@ -45,16 +51,16 @@ let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;ret
 function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');document.documentElement.classList.remove('popon');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #fc .ur, #cmpo .w');
  if(el){clearTimeout(hideT);clearTimeout(showT);showT=setTimeout(()=>showPop(el,false),pop.classList.contains('on')?90:250)}
 });
 document.addEventListener('pointerout',e=>{
- if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w, #pop');
+ if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #fc .ur, #cmpo .w, #pop');
  if(el&&!el.contains(e.relatedTarget)&&!e.relatedTarget?.closest?.('#pop')){clearTimeout(showT);hideT=setTimeout(hidePop,110)}
 });
 pop.addEventListener('pointerenter',()=>clearTimeout(hideT));
 document.addEventListener('click',e=>{
- const w=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');
+ const w=e.target.closest('#txt .w, #rt .w, #fc .w, #fc .ur, #cmpo .w');
  if(w){if(pinned&&popEl==w){hidePop();return}showPop(w,true);return}
  const nl=e.target.closest('#nl button');
  if(nl){const el=[...document.querySelectorAll('#txt .w')].find(x=>x.dataset.w==nl.dataset.w);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>showPop(el,true),250)}return}
@@ -62,7 +68,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key=='Escape'){hidePop();$('hi').classList.remove('on');if(isSpeaking())stopSpeak()}
- if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w, #fc .w, #cmpo .w'))showPop(e.target,true);
+ if(e.key=='Enter'&&e.target.matches?.('#txt .w, #rt .w, #fc .w, #fc .ur, #cmpo .w'))showPop(e.target,true);
  if(e.key=='Enter'&&e.target.matches?.('#pop [data-chr], #pop .ur'))e.target.click();
  if(location.hash=='#cards'&&!e.target.matches('input,textarea'))fcKey(e);
 });

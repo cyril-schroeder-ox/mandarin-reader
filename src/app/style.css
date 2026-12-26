@@ -249,3 +249,5 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
 /* Card corner, top left: combo and the New tag, mirroring the count on the right. */
 .tl{position:absolute;top:12px;left:16px;display:flex;align-items:center;gap:8px}.tl .combo{position:static}
+.ch.chw{grid-template-columns:calc(var(--cw)*1.15em + 4px) minmax(0,1fr) 14px;gap:10px}.ch.chw .c{font-size:inherit}.ch.chw{font-size:var(--l)}.ch.chw>div{font-size:var(--m)}
+@media(max-width:600px){#pop .ch.chw{font-size:36px;grid-template-columns:calc(var(--cw)*1em + 6px) minmax(0,1fr) 14px}#pop .ch.chw>div{font-size:var(--m)}}.ch.chw .c{white-space:nowrap}
