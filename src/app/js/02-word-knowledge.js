@@ -36,14 +36,20 @@ function senseFit(w,en0){const e=D.get(w);let c=null;try{c=S&&(S.cards[w]||DRC[w
   const L=[...top,...ms,...F.filter((_,k)=>k!=best.k).flat()];r={k:best.k,L,m:L.map(x=>x.g).join('; ')}}
  FIT.set(key,r);return r}
 /* Senses for display, context sense first. */
-function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
+/* A word listed only as "variant of X" borrows X's meanings (纯朴 → 淳朴; 火暴 "variant of 爆" → 火爆). */
+function varOf(w){const e=D.get(w);if(!e||e.f.some(f=>f[1].split(/;\s*/).some(m=>m&&!/^(variant|old variant)/i.test(m))))return null;
+ for(const f of e.f){const x=(f[1].match(/variant of ([\u4e00-\u9fff]+)/)||[])[1];if(!x)continue;if(x.length==w.length&&x!=w&&D.has(x)&&!varOf0(x))return x;
+  if(x.length<w.length)for(let i=0;i+x.length<=w.length;i++){const y=w.slice(0,i)+x+w.slice(i+x.length);if(y!=w&&D.has(y)&&!varOf0(y))return y}}
+ return null}
+const varOf0=x=>D.get(x).f.every(f=>/^(variant|old variant)/i.test(f[1]));
+function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];{const v=varOf(w);if(v)return sensesOf(v)}const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
 const senseHTML=(L,n)=>L.slice(0,n).map(x=>`<div class="sn">${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}</div>`).join('');
 function pyOf(w,gl){
  const e=D.get(w);if(e){const ft=senseFit(w);return e.f[ft?ft.k:0][0]}
  if(gl&&gl[w])return gl[w][0];
  return [...w].map(c=>(CH.get(c)?.p||'').split('/')[0]).join(' ');
 }
-function meanOf(w,gl){const e=D.get(w);if(e){const ft=senseFit(w);const cl=cleanF(e).flat();return ft?ft.m:cl.length?cl.join('; '):e.f.map(f=>f[1]).join('; ')}if(gl&&gl[w])return gl[w][1];return [...w].map(c=>CH.get(c)?.d||'').join(' + ')}
+function meanOf(w,gl){const e=D.get(w);if(e){const v=varOf(w);if(v)return meanOf(v);const ft=senseFit(w);const cl=cleanF(e).flat();return ft?ft.m:cl.length?cl.join('; '):e.f.map(f=>f[1]).join('; ')}if(gl&&gl[w])return gl[w][1];return [...w].map(c=>CH.get(c)?.d||'').join(' + ')}
 function tone(s){const n=s.normalize('NFD');if(/̄/.test(n))return 1;if(/́/.test(n))return 2;if(/̌/.test(n))return 3;if(/̀/.test(n))return 4;return 5}
 function pyHTML(p){return String(p).normalize('NFC').split(/\s+/).map(s=>`<span class="t${tone(s)}">${esc(s)}</span>`).join(' ')}
 

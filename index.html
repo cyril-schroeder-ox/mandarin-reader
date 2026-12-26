@@ -246,6 +246,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .ch[data-chr]{grid-template-columns:44px minmax(0,1fr) 14px;cursor:pointer;border-radius:8px;margin:0 -6px;padding:5px 6px}.ch[data-chr]::after{content:'›';color:var(--mute);align-self:center;font-size:20px}.ch[data-chr]:hover{background:var(--line)}
 .popb{min-height:30px;padding:2px 10px;font-size:var(--s);margin-bottom:6px}
 .uin{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.uin .btn.on{background:var(--ink);color:var(--bg)}.uil{margin-top:6px}.uil .ch .c{font-size:var(--m)}.uil .ch{grid-template-columns:64px minmax(0,1fr) 14px}
+.ety{font-size:var(--m);margin:6px 0 0;color:var(--mute)}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -445,14 +446,20 @@ function senseFit(w,en0){const e=D.get(w);let c=null;try{c=S&&(S.cards[w]||DRC[w
   const L=[...top,...ms,...F.filter((_,k)=>k!=best.k).flat()];r={k:best.k,L,m:L.map(x=>x.g).join('; ')}}
  FIT.set(key,r);return r}
 /* Senses for display, context sense first. */
-function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
+/* A word listed only as "variant of X" borrows X's meanings (纯朴 → 淳朴; 火暴 "variant of 爆" → 火爆). */
+function varOf(w){const e=D.get(w);if(!e||e.f.some(f=>f[1].split(/;\s*/).some(m=>m&&!/^(variant|old variant)/i.test(m))))return null;
+ for(const f of e.f){const x=(f[1].match(/variant of ([\u4e00-\u9fff]+)/)||[])[1];if(!x)continue;if(x.length==w.length&&x!=w&&D.has(x)&&!varOf0(x))return x;
+  if(x.length<w.length)for(let i=0;i+x.length<=w.length;i++){const y=w.slice(0,i)+x+w.slice(i+x.length);if(y!=w&&D.has(y)&&!varOf0(y))return y}}
+ return null}
+const varOf0=x=>D.get(x).f.every(f=>/^(variant|old variant)/i.test(f[1]));
+function sensesOf(w){const e=D.get(w);if(!e)return [{g:meanOf(w),n:''}];{const v=varOf(w);if(v)return sensesOf(v)}const ft=senseFit(w);const L=ft?ft.L:richF(e).flat();return L.length?L:[{g:e.f.map(f=>f[1]).join('; '),n:''}]}
 const senseHTML=(L,n)=>L.slice(0,n).map(x=>`<div class="sn">${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}</div>`).join('');
 function pyOf(w,gl){
  const e=D.get(w);if(e){const ft=senseFit(w);return e.f[ft?ft.k:0][0]}
  if(gl&&gl[w])return gl[w][0];
  return [...w].map(c=>(CH.get(c)?.p||'').split('/')[0]).join(' ');
 }
-function meanOf(w,gl){const e=D.get(w);if(e){const ft=senseFit(w);const cl=cleanF(e).flat();return ft?ft.m:cl.length?cl.join('; '):e.f.map(f=>f[1]).join('; ')}if(gl&&gl[w])return gl[w][1];return [...w].map(c=>CH.get(c)?.d||'').join(' + ')}
+function meanOf(w,gl){const e=D.get(w);if(e){const v=varOf(w);if(v)return meanOf(v);const ft=senseFit(w);const cl=cleanF(e).flat();return ft?ft.m:cl.length?cl.join('; '):e.f.map(f=>f[1]).join('; ')}if(gl&&gl[w])return gl[w][1];return [...w].map(c=>CH.get(c)?.d||'').join(' + ')}
 function tone(s){const n=s.normalize('NFD');if(/̄/.test(n))return 1;if(/́/.test(n))return 2;if(/̌/.test(n))return 3;if(/̀/.test(n))return 4;return 5}
 function pyHTML(p){return String(p).normalize('NFC').split(/\s+/).map(s=>`<span class="t${tone(s)}">${esc(s)}</span>`).join(' ')}
 
@@ -544,7 +551,8 @@ function popHTML(w,sen){
  return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${nm?'Name':st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
  <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${f[1].map(x=>`${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}`).join('; ')}</div>`).join('')}</div>
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
- ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
+ ${chars.length==1&&CH.get(w)?.h?`<div class="ety">${esc(CH.get(w).h)}</div>`:''}
+ ${chars.length>1||(!e&&chars.length>1)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
  ${(()=>{const ui=HAN.test(w)?usedIn(w,popBase):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" hidden>${ui.map(k=>`<div class="ch" data-chr="${esc(k)}" role="button" tabindex="0"><span class="c" lang="zh-CN">${esc(k)}</span><div><span class="py">${pyHTML(pyOf(k))}</span> · ${esc(short(meanOf(k)))}</div></div>`).join('')}</div></div>`:''})()}
  ${nm?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
  ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
@@ -994,7 +1002,7 @@ function dgNext(){const g=DG;if(!g)return null;g.n++;const intro=g.nw.length&&(g
 function startDrill(){hfStop();const ws=drillPool(drillT);DRC={};for(const w of ws)if(w.startsWith('x:'))DRC[w]={ivl:0,ease:2.5,reps:1,lapses:0,due:0,zh:'',en:''};else if(!S.cards[w]){const [zh,en]=ctxFor(w);DRC[w]={ivl:0,ease:2.5,reps:1,lapses:0,due:0,zh,en}}if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;if(drillT[0]=='x:')txInit();else dgInit(ws);if(curMode()=='listen'){renderHF();return}Q=DG?[dgNext(),dgNext()].filter(Boolean):shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(blkN()&&done)&&!(SP&&SP.state=='run')&&!['speed','listen'].includes(curMode())&&dueList().length)startCards()},20000);
-function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();if(!ahead){const m=[...MISS].filter(w=>S.cards[w]&&!Q.includes(w));Q=Q.concat(m);if(blkN()){const dl=Q.filter(w=>!MISS.has(w)),ms=Q.filter(w=>MISS.has(w));Q=ms.concat(dl.slice(0,Math.max(0,blkN()-ms.length)))}}shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
+function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();if(!ahead){const m=[...MISS].filter(w=>S.cards[w]&&!Q.includes(w));Q=Q.concat(m);if(blkN()){const dl=Q.filter(w=>!MISS.has(w)),ms=Q.filter(w=>MISS.has(w));Q=ms.concat(dl).slice(0,blkN())}}shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
 /* Card sentence button cycles: nothing → English → pinyin → nothing; its label names what the next tap shows. */
 let trOpen=0;
 const trSeq=c=>c.en?[0,1,2]:[0,2];const trNext=c=>{const s=trSeq(c);return s[(s.indexOf(trOpen)+1)%s.length]};const TRL=['Hide','EN','pīnyīn'],TRA=['Hide','Show translation','Show pinyin'];

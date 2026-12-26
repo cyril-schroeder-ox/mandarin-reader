@@ -603,6 +603,15 @@ try {
     await p.goto(URL0 + '#cards'); await p.waitForSelector('#show');
     const q = await p.$eval('.card .hz', e => e.textContent);
     ok('a missed card is kept when the block size changes', !!missed && q == missed, [missed, q].join(' | '));
+    // Unsolved cards are re-cut to the new size, in the same order: 7 → 3 gives 3, 3, then 1 plus the next due.
+    await setState(p, "s.cards={};a.ws.forEach((w,i)=>s.cards[w]={...a.c,due:Date.now()-1e6+i*1000})", { ws: ['人','大','小','山','水','火','木','日','月','天'], c: card() });
+    await p.goto(URL0 + '#settings'); await p.reload(); await p.fill('#blkn', '7'); await p.press('#blkn', 'Tab');
+    await p.goto(URL0 + '#cards'); await p.waitForSelector('#show');
+    await p.goto(URL0 + '#settings'); await p.fill('#blkn', '3'); await p.press('#blkn', 'Tab');
+    await p.goto(URL0 + '#cards'); await p.waitForSelector('#show');
+    const seq = [];
+    for (let k = 0; k < 9; k++) { seq.push(await p.$eval('.card .hz', e => e.textContent)); await p.click('#show'); await p.click('[data-g="3"]'); await p.waitForTimeout(60); if (await p.$('#blkgo')) { seq.push('|'); await p.click('#blkgo'); await p.waitForSelector('#show'); } }
+    ok('unsolved cards are re-cut to the new block size in order', seq.join('').startsWith('人大小|山水火|木日月'), seq.join(''));
     ok('no page errors (blocks)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
