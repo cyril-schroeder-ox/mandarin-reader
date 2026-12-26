@@ -93,3 +93,9 @@ $('rst').addEventListener('click',()=>{const t=$('bk');if(t.style.display!='bloc
 let rc=0;$('reset').addEventListener('click',()=>{if(!rc++){$('reset').textContent='Press again to erase all progress';setTimeout(()=>{rc=0;$('reset').textContent='Start over'},4000);return}
  const old=Object.keys(S.cards);const keepSet=S.set;S=blank();S.set=keepSet;S.resetAt=Date.now();KW=new Set();KC=new Set();old.forEach(w=>pushCard(w,true));save();openSetup()});
 
+/* Settings → Check for update (installed app only): asks for a new version now and reloads into it. */
+if(navigator.serviceWorker?.controller)$('vchk').hidden=false;
+$('vchk').addEventListener('click',async()=>{const b=$('vchk');b.disabled=true;b.textContent='Checking…';
+ try{const r=await navigator.serviceWorker.getRegistration();navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});await r.update();
+  if(!r.installing&&!r.waiting){b.textContent='Up to date';setTimeout(()=>{b.textContent='Check for update';b.disabled=false},2500)}}
+ catch(err){b.textContent='Offline';setTimeout(()=>{b.textContent='Check for update';b.disabled=false},2500)}});

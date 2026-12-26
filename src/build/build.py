@@ -30,6 +30,8 @@ src = rd(os.path.join(SRC, 'index.src.html'))
 # The page is assembled from src/app/: '@@include <path>' lines are replaced by that file's content.
 src = re.sub(r'^@@include (\S+)\n', lambda m: rd(os.path.join(SRC, m.group(1))), src, flags=re.M)
 assert '@@include' not in src
+# Version shown in Settings: a hash of the assembled page, so a device can tell which build it runs.
+src = src.replace('@@VER', hashlib.sha1(src.encode()).hexdigest()[:7])
 texts = json.dumps(json.load(open(os.path.join(SRC, 'texts.json'), encoding='utf-8')), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 assert src.count('__TEXTS__') == 1
 html = src.replace('__TEXTS__', texts)
