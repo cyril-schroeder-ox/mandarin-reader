@@ -76,8 +76,6 @@ document.addEventListener('keydown',e=>{
 });
 pop.addEventListener('click',async e=>{
  if(e.target.closest('#popx')){hidePop();return}
- /* A word inside an example opens on its own, to dig deeper. */
- const uw=e.target.closest('.uz .w');if(uw){showChar(uw.dataset.w);return}
  const s=e.target.closest('[data-say]');if(s){speak(s.dataset.say,.7);return}
  const chr=e.target.closest('[data-chr]');if(chr){showChar(chr.dataset.chr);return}
  const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;if(a=='back'){showBase();return}if(a=='uin'){const b=e.target.closest('[data-act]'),l=b.nextElementSibling;l.hidden=!l.hidden;b.setAttribute('aria-expanded',String(!l.hidden));b.classList.toggle('on',!l.hidden);return}const w=popW;
