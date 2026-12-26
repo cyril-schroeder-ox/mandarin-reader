@@ -590,6 +590,13 @@ try {
     await p.click('#blkgo'); await p.waitForSelector('#show');
     const n1 = await p.$eval('.card .cnt', e => e.textContent);
     ok('due cards come in blocks with a pause between them', n0 == '10 left' && /Block done: 10 reviews/.test(brk) && /2 more due/.test(brk) && n1 == '2 left', [n0, brk.slice(0, 80), n1].join(' | '));
+    // A missed card stays in the queue when the block size changes mid-deck.
+    const missed = await p.$eval('.card .hz', e => e.textContent);
+    await p.click('#show'); await p.click('[data-g="1"]'); await p.waitForTimeout(80);
+    await p.goto(URL0 + '#settings'); await p.fill('#blkn', '1'); await p.press('#blkn', 'Tab');
+    await p.goto(URL0 + '#cards'); await p.waitForSelector('#show');
+    const q = await p.$eval('.card .hz', e => e.textContent);
+    ok('a missed card is kept when the block size changes', !!missed && q == missed, [missed, q].join(' | '));
     ok('no page errors (blocks)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
