@@ -18,14 +18,14 @@ function popHTML(w,sen){
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length==1&&CH.get(w)?.h?`<div class="ety">${esc(CH.get(w).h)}</div>`:''}
  ${chars.length>1||(!e&&chars.length>1)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
- ${(()=>{const ui=HAN.test(w)?usesOf(w,popBase):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" ${D.has(k)?`data-chr="${esc(k)}"`:`data-say="${esc(k)}"`} role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
+ ${(()=>{const ui=HAN.test(w)?usesOf(w,PS[PS.length-1]):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" ${D.has(k)?`data-chr="${esc(k)}"`:`data-say="${esc(k)}"`} role="button" tabindex="0"><span class="uz" lang="zh-CN">${zhWrap(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
  <div class="pfoot">
  ${nm?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
  ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}</div>`;
 }
 let ptr=null;addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('keydown',()=>{ptr=null},{passive:true});
 function showPop(el,pin){
- clearTimeout(hideT);popBase=null;
+ clearTimeout(hideT);PS=[];
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
  pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');document.documentElement.classList.toggle('popon',innerWidth<=600);pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
@@ -33,11 +33,13 @@ function showPop(el,pin){
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
 }
-let popSen=null,popBase=null;
+let popSen=null,PS=[];
 const POPX='<button class="icon popx" id="popx" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 /* A character inside a word opens its own pop-up (to add 王 from 小王), with a way back to the word. */
-function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.scrollTop=0;pop.innerHTML=POPX+`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(popBase)}</button>`+popHTML(c,popSen)}
-function showBase(){const w=popBase;popBase=null;popW=w;pop.scrollTop=0;pop.innerHTML=POPX+popHTML(w,popSen)}
+/* PS is the trail of pop-ups opened from inside pop-ups (小王 → 王 → 国王); ‹ steps back one. */
+function drawPop(c){popW=c;pinned=true;pop.scrollTop=0;pop.innerHTML=POPX+(PS.length?`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(PS[PS.length-1])}</button>`:'')+popHTML(c,popSen)}
+function showChar(c){PS.push(popW);drawPop(c)}
+function showBase(){drawPop(PS.pop())}
 /* On phones the pop-up is a full screen with its own history entry, so Android back closes it. */
 let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(pop.classList.contains('on'))hidePop(true)});
 function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');document.documentElement.classList.remove('popon');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
@@ -66,6 +68,8 @@ document.addEventListener('keydown',e=>{
 });
 pop.addEventListener('click',async e=>{
  if(e.target.closest('#popx')){hidePop();return}
+ /* A word inside an example opens on its own, to dig deeper. */
+ const uw=e.target.closest('.uz .w');if(uw){showChar(uw.dataset.w);return}
  const s=e.target.closest('[data-say]');if(s){speak(s.dataset.say,.7);return}
  const chr=e.target.closest('[data-chr]');if(chr){showChar(chr.dataset.chr);return}
  const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;if(a=='back'){showBase();return}if(a=='uin'){const b=e.target.closest('[data-act]'),l=b.nextElementSibling;l.hidden=!l.hidden;b.setAttribute('aria-expanded',String(!l.hidden));b.classList.toggle('on',!l.hidden);return}const w=popW;
@@ -79,9 +83,9 @@ pop.addEventListener('click',async e=>{
  if(a=='ssay'){speak(sen[0],.85*zr());return}
  if(a=='str'){$('sout').textContent=sen[1];return}
  if(a=='sx'){explain(sen[0]);return}
- const el=popEl,base=popBase;const idx=el?[...document.querySelectorAll('#txt .w')].indexOf(el):-1;
- if(base&&idx<0){popBase=base;showChar(w);return}
- renderRead();const n=document.querySelectorAll('#txt .w')[idx];if(n){showPop(n,true);if(base){popW=base;showChar(w)}}else hidePop();
+ const el=popEl,stack=[...PS];const idx=el?[...document.querySelectorAll('#txt .w')].indexOf(el):-1;
+ if(stack.length&&idx<0){drawPop(w);return}
+ renderRead();const n=document.querySelectorAll('#txt .w')[idx];if(n){showPop(n,true);if(stack.length){PS=stack;drawPop(w)}}else hidePop();
 });
 async function explain(zh){
  const o=$('sout');o.textContent='Thinking…';

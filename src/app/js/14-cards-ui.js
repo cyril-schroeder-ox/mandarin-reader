@@ -24,7 +24,7 @@ function renderCard(){
  /* Combinations, as on a printed card: Chinese only behind Hint, with pinyin and English on the answer side. */
  const cu=['recall','mcm','mcw'].includes(q.mode)&&w.length<=4?usesOf(w):[];
  const cuF=cu.length?`<div class="cuf" lang="zh-CN">${cu.map(([k])=>`<span>${q.mode=='mcw'?esc(k).split(esc(w)).join('＿'.repeat(w.length)):zhW(k,w)}</span>`).join('')}</div>`:'';
- const cuB=cu.length?`<div class="cub">${cu.map(([k,py,en])=>`<div class="ur" data-say="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div>`:'';
+ const cuB=cu.length?`<div class="cub">${cu.map(([k,py,en])=>`<div class="ur" data-say="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${zhWrap(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div>`:'';
  const ctxV=shown||!ctxH&&!cuF?ctxH:q.ctxOn?ctxH+cuF:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
  /* Sentence-style cards have no word context to hide, so their Hint shows only the combinations. */
  const hintS=shown||!cuF?'':q.ctxOn?cuF:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
@@ -108,7 +108,7 @@ $('fc').addEventListener('click',e=>{
  const ip=e.target.closest('[data-ip]');if(ip&&quiz){imePick(+ip.dataset.ip);return}
  const ic=e.target.closest('[data-ic]');if(ic&&quiz&&!shown){quiz.comp.splice(+ic.dataset.ic,1);imeDraw();$('ime')?.focus();return}
  if(e.target.closest('#bchk')&&quiz){quiz.picked=quiz.ans.map(i=>quiz.bank[i].t).join('');shown=true;renderCard();speak(quiz.zh,.8);return}
- const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say,.7)});
+ const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s&&!e.target.closest('.w'))speak(s.dataset.say,.7)});
 $('fc').addEventListener('click',e=>{if(!HF||curMode()!='listen')return;const ld=e.target.closest('[data-ld]')?.dataset.ld;if(ld){S.set.ld=ld;save();HF.redo=!!HF.it;const on=HF.on;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(e.target.closest('#hfau')){auFetch(true);return}if(e.target.closest('#hfr')){hfReplay();return}if(e.target.closest('#hfp'))hfToggle();else if(e.target.closest('#hfn,#hfc'))hfAdvance()});
 $('fc').addEventListener('click',e=>{const m=e.target.closest('.card.fx .mean,.card.fx .cb,.card.fx>.mute')||e.target.closest('.mell')?.previousElementSibling;if(m&&!m.closest('#ftr'))m.classList.toggle('open')},true);
 let sw=null;

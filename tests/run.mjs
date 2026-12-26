@@ -563,7 +563,9 @@ try {
     const sub = await p.$eval('#pop .ph .hz', e => e.textContent);
     ok('Used in lists up to 4 common words, shown at once on the phone', hid && ui.length >= 2 && ui.length <= 4 && ui.every(w => w.includes('王')) && sub == ui[0], [hid, ui, sub].join(' | '));
     await p.click('#pop [data-act="back"]'); await p.waitForTimeout(150);
-    const back = await p.$eval('#pop .ph .hz', e => e.textContent);
+    const back1 = await p.$eval('#pop .ph .hz', e => e.textContent);
+    await p.click('#pop [data-act="back"]'); await p.waitForTimeout(150);
+    const back = back1 == '王' ? await p.$eval('#pop .ph .hz', e => e.textContent) : 'x';
     ok('names offer no card; a character inside a word can be added on its own', !/new/.test(cls) && nameV.join() == '小王,false,true' && chV.join() == '王,true' && after.join() == 'true,王,true' && saved && back == '小王', [cls, nameV, chV, after, saved, back].join(' | '));
     ok('no page errors (characters)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
@@ -640,6 +642,10 @@ try {
     await p.click('#fctx'); await p.waitForTimeout(100);
     const cu = await p.$$eval('#fc .cuf span', x => x.length);
     ok('sentence cards have a Hint with the combinations', !!sent && cu >= 2, [!!sent, cu].join(' | '));
+    await p.click('#show'); await p.waitForTimeout(150);
+    const w0 = await p.$eval('#fc .cub .uz .w', e => e.dataset.w); await p.click('#fc .cub .uz .w'); await p.waitForTimeout(200);
+    const pw = await p.evaluate(() => document.getElementById('pop').classList.contains('on') && document.querySelector('#pop .ph .hz').textContent);
+    ok('words in the example combinations open their own pop-up', pw == w0, [w0, pw].join(' | '));
     await ctx.close();
   }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.

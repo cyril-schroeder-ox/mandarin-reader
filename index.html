@@ -361,7 +361,7 @@ html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version e9cb61c</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 72afa64</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
@@ -579,14 +579,14 @@ function popHTML(w,sen){
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length==1&&CH.get(w)?.h?`<div class="ety">${esc(CH.get(w).h)}</div>`:''}
  ${chars.length>1||(!e&&chars.length>1)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
- ${(()=>{const ui=HAN.test(w)?usesOf(w,popBase):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" ${D.has(k)?`data-chr="${esc(k)}"`:`data-say="${esc(k)}"`} role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
+ ${(()=>{const ui=HAN.test(w)?usesOf(w,PS[PS.length-1]):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" ${innerWidth<=600?'':'hidden'}>${ui.map(([k,py,en])=>`<div class="ur" ${D.has(k)?`data-chr="${esc(k)}"`:`data-say="${esc(k)}"`} role="button" tabindex="0"><span class="uz" lang="zh-CN">${zhWrap(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div></div>`:''})()}
  <div class="pfoot">
  ${nm?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
  ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}</div>`;
 }
 let ptr=null;addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('keydown',()=>{ptr=null},{passive:true});
 function showPop(el,pin){
- clearTimeout(hideT);popBase=null;
+ clearTimeout(hideT);PS=[];
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
  pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');document.documentElement.classList.toggle('popon',innerWidth<=600);pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
@@ -594,11 +594,13 @@ function showPop(el,pin){
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
 }
-let popSen=null,popBase=null;
+let popSen=null,PS=[];
 const POPX='<button class="icon popx" id="popx" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 /* A character inside a word opens its own pop-up (to add 王 from 小王), with a way back to the word. */
-function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.scrollTop=0;pop.innerHTML=POPX+`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(popBase)}</button>`+popHTML(c,popSen)}
-function showBase(){const w=popBase;popBase=null;popW=w;pop.scrollTop=0;pop.innerHTML=POPX+popHTML(w,popSen)}
+/* PS is the trail of pop-ups opened from inside pop-ups (小王 → 王 → 国王); ‹ steps back one. */
+function drawPop(c){popW=c;pinned=true;pop.scrollTop=0;pop.innerHTML=POPX+(PS.length?`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(PS[PS.length-1])}</button>`:'')+popHTML(c,popSen)}
+function showChar(c){PS.push(popW);drawPop(c)}
+function showBase(){drawPop(PS.pop())}
 /* On phones the pop-up is a full screen with its own history entry, so Android back closes it. */
 let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(pop.classList.contains('on'))hidePop(true)});
 function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');document.documentElement.classList.remove('popon');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
@@ -627,6 +629,8 @@ document.addEventListener('keydown',e=>{
 });
 pop.addEventListener('click',async e=>{
  if(e.target.closest('#popx')){hidePop();return}
+ /* A word inside an example opens on its own, to dig deeper. */
+ const uw=e.target.closest('.uz .w');if(uw){showChar(uw.dataset.w);return}
  const s=e.target.closest('[data-say]');if(s){speak(s.dataset.say,.7);return}
  const chr=e.target.closest('[data-chr]');if(chr){showChar(chr.dataset.chr);return}
  const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;if(a=='back'){showBase();return}if(a=='uin'){const b=e.target.closest('[data-act]'),l=b.nextElementSibling;l.hidden=!l.hidden;b.setAttribute('aria-expanded',String(!l.hidden));b.classList.toggle('on',!l.hidden);return}const w=popW;
@@ -640,9 +644,9 @@ pop.addEventListener('click',async e=>{
  if(a=='ssay'){speak(sen[0],.85*zr());return}
  if(a=='str'){$('sout').textContent=sen[1];return}
  if(a=='sx'){explain(sen[0]);return}
- const el=popEl,base=popBase;const idx=el?[...document.querySelectorAll('#txt .w')].indexOf(el):-1;
- if(base&&idx<0){popBase=base;showChar(w);return}
- renderRead();const n=document.querySelectorAll('#txt .w')[idx];if(n){showPop(n,true);if(base){popW=base;showChar(w)}}else hidePop();
+ const el=popEl,stack=[...PS];const idx=el?[...document.querySelectorAll('#txt .w')].indexOf(el):-1;
+ if(stack.length&&idx<0){drawPop(w);return}
+ renderRead();const n=document.querySelectorAll('#txt .w')[idx];if(n){showPop(n,true);if(stack.length){PS=stack;drawPop(w)}}else hidePop();
 });
 async function explain(zh){
  const o=$('sout');o.textContent='Thinking…';
@@ -1058,7 +1062,7 @@ function renderCard(){
  /* Combinations, as on a printed card: Chinese only behind Hint, with pinyin and English on the answer side. */
  const cu=['recall','mcm','mcw'].includes(q.mode)&&w.length<=4?usesOf(w):[];
  const cuF=cu.length?`<div class="cuf" lang="zh-CN">${cu.map(([k])=>`<span>${q.mode=='mcw'?esc(k).split(esc(w)).join('＿'.repeat(w.length)):zhW(k,w)}</span>`).join('')}</div>`:'';
- const cuB=cu.length?`<div class="cub">${cu.map(([k,py,en])=>`<div class="ur" data-say="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div>`:'';
+ const cuB=cu.length?`<div class="cub">${cu.map(([k,py,en])=>`<div class="ur" data-say="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${zhWrap(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div>`:'';
  const ctxV=shown||!ctxH&&!cuF?ctxH:q.ctxOn?ctxH+cuF:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
  /* Sentence-style cards have no word context to hide, so their Hint shows only the combinations. */
  const hintS=shown||!cuF?'':q.ctxOn?cuF:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
@@ -1142,7 +1146,7 @@ $('fc').addEventListener('click',e=>{
  const ip=e.target.closest('[data-ip]');if(ip&&quiz){imePick(+ip.dataset.ip);return}
  const ic=e.target.closest('[data-ic]');if(ic&&quiz&&!shown){quiz.comp.splice(+ic.dataset.ic,1);imeDraw();$('ime')?.focus();return}
  if(e.target.closest('#bchk')&&quiz){quiz.picked=quiz.ans.map(i=>quiz.bank[i].t).join('');shown=true;renderCard();speak(quiz.zh,.8);return}
- const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say,.7)});
+ const g=e.target.closest('[data-g]');if(g)grade(+g.dataset.g);const s=e.target.closest('[data-say]');if(s&&!e.target.closest('.w'))speak(s.dataset.say,.7)});
 $('fc').addEventListener('click',e=>{if(!HF||curMode()!='listen')return;const ld=e.target.closest('[data-ld]')?.dataset.ld;if(ld){S.set.ld=ld;save();HF.redo=!!HF.it;const on=HF.on;hfStop();if(HF.it)HF.it=hfItem(HF.it.w);HF.ph='q';on?hfPlay():hfDraw();return}if(e.target.closest('#hfau')){auFetch(true);return}if(e.target.closest('#hfr')){hfReplay();return}if(e.target.closest('#hfp'))hfToggle();else if(e.target.closest('#hfn,#hfc'))hfAdvance()});
 $('fc').addEventListener('click',e=>{const m=e.target.closest('.card.fx .mean,.card.fx .cb,.card.fx>.mute')||e.target.closest('.mell')?.previousElementSibling;if(m&&!m.closest('#ftr'))m.classList.toggle('open')},true);
 let sw=null;
