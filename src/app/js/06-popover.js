@@ -21,7 +21,7 @@ function showPop(el,pin){
  clearTimeout(hideT);popBase=null;
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
- pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');pinned=pin;
+ pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
  if(innerWidth>600){const rs=[...el.getClientRects()],r=(ptr&&rs.find(x=>ptr.x>=x.left-2&&ptr.x<=x.right+2&&ptr.y>=x.top-4&&ptr.y<=x.bottom+4))||rs[0]||el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
@@ -29,9 +29,11 @@ function showPop(el,pin){
 let popSen=null,popBase=null;
 const POPX='<button class="icon popx" id="popx" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 /* A character inside a word opens its own pop-up (to add 王 from 小王), with a way back to the word. */
-function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.innerHTML=POPX+`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(popBase)}</button>`+popHTML(c,popSen)}
-function showBase(){const w=popBase;popBase=null;popW=w;pop.innerHTML=POPX+popHTML(w,popSen)}
-function hidePop(){pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
+function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.scrollTop=0;pop.innerHTML=POPX+`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(popBase)}</button>`+popHTML(c,popSen)}
+function showBase(){const w=popBase;popBase=null;popW=w;pop.scrollTop=0;pop.innerHTML=POPX+popHTML(w,popSen)}
+/* On phones the pop-up is a full screen with its own history entry, so Android back closes it. */
+let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(pop.classList.contains('on'))hidePop(true)});
+function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
  if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');

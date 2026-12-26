@@ -615,6 +615,20 @@ try {
     ok('no page errors (blocks)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
+  // Phone pop-up fills the screen, closes with the bottom-right × or Android back.
+  {
+    const { ctx, p } = await device();
+    await p.setViewportSize({ width: 390, height: 800 });
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.set.cur='t19'");
+    await p.goto(URL0 + '#read'); await p.reload(); await p.waitForSelector('#txt .w[data-w="小王"]');
+    await p.click('#txt .w[data-w="小王"]'); await p.waitForTimeout(200);
+    const box = await p.evaluate(() => { const r = document.getElementById('pop').getBoundingClientRect(), x = document.getElementById('popx').getBoundingClientRect(); return [r.width, r.height, x.right > 330, x.bottom > 700]; });
+    await p.goBack(); await p.waitForTimeout(200);
+    const closed = await p.evaluate(() => !document.getElementById('pop').classList.contains('on') && location.hash == '#read');
+    ok('phone pop-up fills the screen with × bottom right; back closes it', box[0] == 390 && box[1] == 800 && box[2] && box[3] && closed, [box, closed].join(' | '));
+    await ctx.close();
+  }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
   {
     const { ctx, p } = await device();

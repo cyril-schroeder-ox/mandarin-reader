@@ -141,7 +141,7 @@ td.hz{font:700 var(--l) var(--zh);white-space:nowrap}
 #load{padding:60px 0;text-align:center;color:var(--mute)}
 .scroll{overflow-x:auto}
 pre,.scroll{overflow-x:auto}
-@media(max-width:600px){#pop{left:6px!important;right:6px;top:auto!important;bottom:6px;width:auto;max-height:65vh}
+@media(max-width:600px){#pop{left:0!important;right:0;top:0!important;bottom:0;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none;padding:18px 20px calc(100px + env(safe-area-inset-bottom));font-size:var(--m)}
 .hin{padding:10px 14px 0;flex-wrap:nowrap;flex-direction:row;align-items:center;column-gap:10px;display:grid;grid-template-columns:auto 1fr}
 .brand{padding-bottom:10px;gap:9px}.brand small{display:none}.brand b{display:none}.seal{font-size:var(--m);padding:4px 5px;border-width:1.5px;border-radius:5px}
 .hin>.row{justify-self:end;padding-bottom:10px}.stats{gap:14px;padding-bottom:0;font-size:11px;line-height:1.2;text-align:right;white-space:nowrap}.stats b{font-size:var(--m)}
@@ -247,6 +247,10 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 .popb{min-height:30px;padding:2px 10px;font-size:var(--s);margin-bottom:6px}
 .uin{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.uin .btn.on{background:var(--ink);color:var(--bg)}.uil{margin-top:6px}.uil .ch .c{font-size:var(--m)}.uil .ch{grid-template-columns:64px minmax(0,1fr) 14px}
 .ety{font-size:var(--m);margin:6px 0 0;color:var(--mute)}
+/* Phone: the pop-up fills the screen, with a thumb-sized close button at the bottom right. */
+@media(max-width:600px){#pop .popx{position:fixed;top:auto;bottom:calc(22px + env(safe-area-inset-bottom));right:20px;width:58px;height:58px;border-radius:50%;background:var(--ink);color:var(--bg);border:0;box-shadow:0 4px 16px rgba(0,0,0,.3)}#pop .popx svg{width:22px;height:22px}
+#pop .ph .hz{font-size:var(--hero)}#pop .mean{font-size:var(--l);line-height:1.45}#pop .mean .py{font-size:var(--m)}#pop .ch{grid-template-columns:56px minmax(0,1fr);padding:8px 0}#pop .ch[data-chr]{grid-template-columns:56px minmax(0,1fr) 14px}#pop .ch .c{font-size:var(--xl)}#pop .ch small{font-size:var(--s);margin-top:2px}#pop .ety{font-size:var(--l)}#pop .acts .btn,#pop .uin .btn{min-height:48px;font-size:var(--m);padding:10px 16px}#pop .popb{min-height:40px;font-size:var(--m)}#pop .uil .ch .c{font-size:var(--l)}#pop .uil .ch{grid-template-columns:84px minmax(0,1fr) 14px}#pop .sbox .btn{min-height:44px!important}}
+@media(min-width:601px){#pop{width:min(420px,calc(100vw - 20px));font-size:var(--m)}#pop .ch small{font-size:var(--s)}}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -562,7 +566,7 @@ function showPop(el,pin){
  clearTimeout(hideT);popBase=null;
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
- pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');pinned=pin;
+ pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
  if(innerWidth>600){const rs=[...el.getClientRects()],r=(ptr&&rs.find(x=>ptr.x>=x.left-2&&ptr.x<=x.right+2&&ptr.y>=x.top-4&&ptr.y<=x.bottom+4))||rs[0]||el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
@@ -570,9 +574,11 @@ function showPop(el,pin){
 let popSen=null,popBase=null;
 const POPX='<button class="icon popx" id="popx" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" style="fill:none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 /* A character inside a word opens its own pop-up (to add 王 from 小王), with a way back to the word. */
-function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.innerHTML=POPX+`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(popBase)}</button>`+popHTML(c,popSen)}
-function showBase(){const w=popBase;popBase=null;popW=w;pop.innerHTML=POPX+popHTML(w,popSen)}
-function hidePop(){pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
+function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.scrollTop=0;pop.innerHTML=POPX+`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(popBase)}</button>`+popHTML(c,popSen)}
+function showBase(){const w=popBase;popBase=null;popW=w;pop.scrollTop=0;pop.innerHTML=POPX+popHTML(w,popSen)}
+/* On phones the pop-up is a full screen with its own history entry, so Android back closes it. */
+let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(pop.classList.contains('on'))hidePop(true)});
+function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
  if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');
