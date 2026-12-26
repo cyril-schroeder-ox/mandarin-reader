@@ -24,7 +24,7 @@ function renderCard(){
  /* Combinations, as on a printed card: Chinese only behind Hint, with pinyin and English on the answer side. */
  const cu=['recall','mcm','mcw'].includes(q.mode)&&w.length<=4?usesOf(w):[];
  const cuF=cu.length?`<div class="cuf" lang="zh-CN">${cu.map(([k])=>`<span>${q.mode=='mcw'?esc(k).split(esc(w)).join('＿'.repeat(w.length)):zhW(k,w)}</span>`).join('')}</div>`:'';
- const cuB=cu.length?`<div class="cub">${cu.map(([k,py,en])=>`<div class="ur" data-w="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div>`:'';
+ const cuB=cu.length?`<div class="cub" data-from="${esc(w)}">${cu.map(([k,py,en])=>`<div class="ur" data-w="${esc(k)}" role="button" tabindex="0"><span class="uz" lang="zh-CN">${esc(k)}</span> <span class="py">${pyJoin(py)}</span> <span class="ue">${esc(en)}</span></div>`).join('')}</div>`:'';
  const ctxV=shown||!ctxH&&!cuF?ctxH:q.ctxOn?ctxH+cuF:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';
  /* Sentence-style cards have no word context to hide, so their Hint shows only the combinations. */
  const hintS=shown||!cuF?'':q.ctxOn?cuF:'<div><button class="btn ghost sm" id="fctx">Hint</button></div>';

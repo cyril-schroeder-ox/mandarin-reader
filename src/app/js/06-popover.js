@@ -1,6 +1,8 @@
 /* ---------- popover ---------- */
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
 /* Used in: the most common dictionary words that contain this character or word, shown only on tap. */
+/* The word a pop-up was opened from (the flashcard's word): its row inside an expression splits further instead of reopening it. */
+let popFrom='';
 const UIC=new Map();
 function usedIn(w,skip){const ck=w+'|'+(skip||'');if(UIC.has(ck))return UIC.get(ck);const r=usedIn0(w,skip);UIC.set(ck,r);return r}
 function usedIn0(w,skip){const out=[];for(const [k,e] of D){if(k.length>w.length&&k.length<=4&&k!=skip&&k.includes(w)&&e.r!=null&&!isName(k))out.push([e.r,k])}return out.sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1])}
@@ -18,7 +20,7 @@ function popHTML(w,sen){
  const e=D.get(w),gl=cur?.gl;const st=status(w);
  const forms=e?e.f.map((f,k)=>[f[0],richF(e)[k].length?richF(e)[k]:[{g:f[1],n:''}]]):(gl&&gl[w]?[[gl[w][0],[{g:gl[w][1],n:''}]]]:phr(w)?[[phr(w)[1].replace(/\u00a0/g,' '),[{g:phr(w)[2],n:''}]]]:[[pyOf(w),[{g:meanOf(w),n:''}]]]);
  const chars=[...w].filter(c=>HAN.test(c));
- const card=S.cards[w],nm=!card&&isName(w,gl),ph=!e&&!CH.has(w)&&!!phr(w);const parts=chars.length>2?subSeg(w):[];const byW=parts.length>1&&parts.some(x=>x.length>1);
+ const card=S.cards[w],nm=!card&&isName(w,gl),ph=!e&&!CH.has(w)&&!!phr(w);const seen=new Set([...PS,popFrom]);const parts=chars.length>2?subSeg(w).flatMap(x=>seen.has(x)&&x.length>1?(x.length>2&&subSeg(x).length>1?subSeg(x):[...x]):[x]):[];const byW=parts.length>1&&parts.some(x=>x.length>1);
  return `<div class="ph"><span class="hz" lang="zh-CN">${esc(w)}</span><button class="icon" data-say="${esc(w)}" aria-label="Listen">${SPK}</button>${e?.lv?`<span class="lvl">HSK ${e.lv>=7?'7–9':e.lv}</span>`:''}<span class="lvl">${ph?'Phrase':nm?'Name':st=='new'?'New':st=='learn'?'Learning':'Known'}</span></div>
  <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${f[1].map(x=>`${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}`).join('; ')}</div>`).join('')}</div>
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
@@ -31,7 +33,7 @@ function popHTML(w,sen){
 }
 let ptr=null;addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}},{passive:true});addEventListener('keydown',()=>{ptr=null},{passive:true});
 function showPop(el,pin){
- clearTimeout(hideT);PS=[];
+ clearTimeout(hideT);PS=[];popFrom=el.closest('[data-from]')?.dataset.from||'';
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
  pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');document.documentElement.classList.toggle('popon',innerWidth<=600);pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
