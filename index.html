@@ -364,7 +364,7 @@ html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 976b0b1</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 953dc91</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
@@ -600,7 +600,7 @@ function showPop(el,pin){
  clearTimeout(hideT);PS=[];popFrom=el.closest('[data-from]')?.dataset.from||'';
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
- pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');document.documentElement.classList.toggle('popon',innerWidth<=600);pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
+ pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');document.documentElement.classList.toggle('popon',innerWidth<=600);pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop){history.pushState({pop:1},'');popH=1}
  if(innerWidth>600){const rs=[...el.getClientRects()],r=(ptr&&rs.find(x=>ptr.x>=x.left-2&&ptr.x<=x.right+2&&ptr.y>=x.top-4&&ptr.y<=x.bottom+4))||rs[0]||el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
@@ -610,11 +610,15 @@ const POPX='<button class="icon popx" id="popx" aria-label="Close"><svg viewBox=
 /* A character inside a word opens its own pop-up (to add 王 from 小王), with a way back to the word. */
 /* PS is the trail of pop-ups opened from inside pop-ups (小王 → 王 → 国王); ‹ steps back one. */
 function drawPop(c){popW=c;pinned=true;pop.scrollTop=0;pop.innerHTML=POPX+(PS.length?`<button class="btn ghost popb" data-act="back" lang="zh-CN">‹ ${esc(PS[PS.length-1])}</button>`:'')+popHTML(c,popSen)}
-function showChar(c){PS.push(popW);drawPop(c)}
-function showBase(){drawPop(PS.pop())}
+/* On phones each level is a history entry, so Android back steps up one level, like ‹ and a sideways swipe. */
+let popH=0;
+function showChar(c){PS.push(popW);drawPop(c);if(popH){history.pushState({pop:1},'');popH++}}
+function showBase(){if(!PS.length)return;drawPop(PS.pop());if(popH>1){popBack=true;history.back();popH--}}
+let popT=null;pop.addEventListener('touchstart',e=>{const t=e.touches[0];popT=e.touches.length==1?{x:t.clientX,y:t.clientY}:null},{passive:true});
+pop.addEventListener('touchend',e=>{if(!popT)return;const t=e.changedTouches[0],dx=t.clientX-popT.x,dy=t.clientY-popT.y;popT=null;if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)/2){if(PS.length)showBase();else hidePop()}},{passive:true});
 /* On phones the pop-up is a full screen with its own history entry, so Android back closes it. */
-let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(pop.classList.contains('on'))hidePop(true)});
-function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');document.documentElement.classList.remove('popon');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
+let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(!pop.classList.contains('on'))return;if(PS.length&&popH>1){popH--;drawPop(PS.pop())}else{popH=0;hidePop(true)}});
+function hidePop(fromBack){if(!fromBack&&popH>0&&history.state?.pop){popBack=true;history.go(-popH)}popH=0;pop.classList.remove('on');document.documentElement.classList.remove('popon');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
  if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #fc .ur, #cmpo .w');
@@ -709,7 +713,7 @@ function cqBuild(t){const ss=t.s.map(unlabel).filter(x=>x[1]&&hanLen(x[0])>=5);i
 function cqDraw(){const q=CQ.qs[CQ.i];$('finish').classList.add('cq');
  $('fsub').textContent=`${CQ.i+1} / ${CQ.qs.length}`;
  $('fl').innerHTML=`<div class="cqz" lang="zh-CN">${esc(q.zh)}</div><div class="opts txt one">${q.opts.map((o,i)=>`<button data-cq="${i}" lang="en" class="${q.picked!=null?(o==q.en?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
- $('fok').textContent='Next';$('fok').hidden=q.picked==null}
+ $('fok').textContent='Next';$('fok').hidden=true}
 $('fin').addEventListener('click',()=>{const qs=cqBuild(cur);if(qs.length){CQ={qs,i:0,right:0,tid:cur.id};$('finish').classList.add('on');cqDraw()}else finWords()});
 function finWords(){CQ=null;$('finish').classList.remove('cq');$('fok').hidden=false;
  const nw=newWords(cur);finSel={};nw.forEach(w=>finSel[w]='card');
@@ -717,7 +721,9 @@ function finWords(){CQ=null;$('finish').classList.remove('cq');$('fok').hidden=f
  $('fl').innerHTML=nw.length?nw.map(w=>`<div class="fin"><span class="hz" lang="zh-CN">${esc(w)}</span><div><span>${pyHTML(pyOf(w,cur.gl))}</span><br><small>${esc(meanOf(w,cur.gl).slice(0,90))}</small></div><span class="seg" data-w="${esc(w)}"><button data-c="card" class="on">Study</button><button data-c="know">Knew it</button></span></div>`).join(''):'';
  $('finish').classList.add('on');
 }
-function cqPick(i){const q=CQ?.qs[CQ.i];if(!q||q.picked!=null)return;q.picked=q.opts[i];if(q.picked==q.en)CQ.right++;else addSent(q.zh,q.en,CQ.tid);cqDraw()}
+function cqPick(i){const q=CQ?.qs[CQ.i];if(!q||q.picked!=null)return;q.picked=q.opts[i];if(q.picked==q.en)CQ.right++;else addSent(q.zh,q.en,CQ.tid);cqDraw();
+ /* The first tap is the answer: a short look at right/wrong, then the next question. */
+ const c=CQ;setTimeout(()=>{if(CQ===c&&c.qs[c.i]===q)$('fok').click()},q.picked==q.en?650:1500)}
 document.addEventListener('keydown',e=>{if(!CQ||!$('finish').classList.contains('on'))return;if(/^[1-4]$/.test(e.key))cqPick(+e.key-1);else if(e.key=='Enter'&&!$('fok').hidden){e.preventDefault();$('fok').click()}});
 $('fl').addEventListener('click',e=>{const c=e.target.closest('[data-cq]');if(c){cqPick(+c.dataset.cq);return}const b=e.target.closest('button[data-c]');if(!b)return;const sg=b.parentElement;finSel[sg.dataset.w]=b.dataset.c;sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b))});
 $('fcx').addEventListener('click',()=>{$('finish').classList.remove('on','cq');CQ=null;$('fok').hidden=false});

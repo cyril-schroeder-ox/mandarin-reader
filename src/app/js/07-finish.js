@@ -10,7 +10,7 @@ function cqBuild(t){const ss=t.s.map(unlabel).filter(x=>x[1]&&hanLen(x[0])>=5);i
 function cqDraw(){const q=CQ.qs[CQ.i];$('finish').classList.add('cq');
  $('fsub').textContent=`${CQ.i+1} / ${CQ.qs.length}`;
  $('fl').innerHTML=`<div class="cqz" lang="zh-CN">${esc(q.zh)}</div><div class="opts txt one">${q.opts.map((o,i)=>`<button data-cq="${i}" lang="en" class="${q.picked!=null?(o==q.en?'ok':o==q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}><small>${i+1}</small>${esc(o)}</button>`).join('')}</div>`;
- $('fok').textContent='Next';$('fok').hidden=q.picked==null}
+ $('fok').textContent='Next';$('fok').hidden=true}
 $('fin').addEventListener('click',()=>{const qs=cqBuild(cur);if(qs.length){CQ={qs,i:0,right:0,tid:cur.id};$('finish').classList.add('on');cqDraw()}else finWords()});
 function finWords(){CQ=null;$('finish').classList.remove('cq');$('fok').hidden=false;
  const nw=newWords(cur);finSel={};nw.forEach(w=>finSel[w]='card');
@@ -18,7 +18,9 @@ function finWords(){CQ=null;$('finish').classList.remove('cq');$('fok').hidden=f
  $('fl').innerHTML=nw.length?nw.map(w=>`<div class="fin"><span class="hz" lang="zh-CN">${esc(w)}</span><div><span>${pyHTML(pyOf(w,cur.gl))}</span><br><small>${esc(meanOf(w,cur.gl).slice(0,90))}</small></div><span class="seg" data-w="${esc(w)}"><button data-c="card" class="on">Study</button><button data-c="know">Knew it</button></span></div>`).join(''):'';
  $('finish').classList.add('on');
 }
-function cqPick(i){const q=CQ?.qs[CQ.i];if(!q||q.picked!=null)return;q.picked=q.opts[i];if(q.picked==q.en)CQ.right++;else addSent(q.zh,q.en,CQ.tid);cqDraw()}
+function cqPick(i){const q=CQ?.qs[CQ.i];if(!q||q.picked!=null)return;q.picked=q.opts[i];if(q.picked==q.en)CQ.right++;else addSent(q.zh,q.en,CQ.tid);cqDraw();
+ /* The first tap is the answer: a short look at right/wrong, then the next question. */
+ const c=CQ;setTimeout(()=>{if(CQ===c&&c.qs[c.i]===q)$('fok').click()},q.picked==q.en?650:1500)}
 document.addEventListener('keydown',e=>{if(!CQ||!$('finish').classList.contains('on'))return;if(/^[1-4]$/.test(e.key))cqPick(+e.key-1);else if(e.key=='Enter'&&!$('fok').hidden){e.preventDefault();$('fok').click()}});
 $('fl').addEventListener('click',e=>{const c=e.target.closest('[data-cq]');if(c){cqPick(+c.dataset.cq);return}const b=e.target.closest('button[data-c]');if(!b)return;const sg=b.parentElement;finSel[sg.dataset.w]=b.dataset.c;sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b))});
 $('fcx').addEventListener('click',()=>{$('finish').classList.remove('on','cq');CQ=null;$('fok').hidden=false});

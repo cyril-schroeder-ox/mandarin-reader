@@ -350,7 +350,7 @@ try {
     await p.click('#fc [data-pgo]'); await p.waitForTimeout(400);
     const h2 = await p.evaluate(() => location.hash), title = await p.textContent('#rt');
     await p.click('#fin'); await p.waitForTimeout(300);
-    for (let i = 0; i < 3 && await p.$('#fl [data-cq]'); i++) { await p.click('#fl [data-cq="0"]'); await p.click('#fok'); }
+    for (let i = 0; i < 3 && await p.$('#fl [data-cq]'); i++) { await p.click('#fl [data-cq="0"]'); await p.waitForTimeout(1700); }
     await p.click('#fok'); await p.waitForTimeout(400);
     const fin = await p.evaluate(() => JSON.parse(localStorage.mgr1plan).done);
     ok('today: reviews, new words, then the text', h0 == '#cards' && /3 new words/.test(next1) && plan.nw.length == 3 && plan.step == 1 && h2 == '#read' && fin, JSON.stringify([h0, next1, plan.nw, h2, title, fin]));
@@ -365,8 +365,8 @@ try {
     const n = await p.$$eval('#fl [data-cq]', x => x.length), sub = await p.textContent('#fsub');
     await p.click('#fl [data-cq="0"]'); await p.waitForTimeout(100);
     const marked = await p.$$eval('#fl .ok', x => x.length);
-    for (let i = 0; i < 2; i++) { await p.click('#fok'); await p.click('#fl [data-cq="1"]'); }
-    await p.click('#fok'); await p.waitForTimeout(200);
+    for (let i = 0; i < 2; i++) { await p.waitForTimeout(1700); await p.click('#fl [data-cq="1"]'); }
+    await p.waitForTimeout(1700);
     const words = await p.$$eval('#fl .fin', x => x.length);
     const st = await p.evaluate(() => { const s = JSON.parse(localStorage.mgr1); return [s.cq?.t01, Object.values(s.cards).filter(c => c.s).length] });
     ok('comprehension questions after a text', n == 4 && sub == '1 / 3' && marked == 1 && words > 0 && st[0][1] == 3 && st[1] == 3 - st[0][0], JSON.stringify([n, sub, marked, words, st]));
@@ -659,6 +659,26 @@ try {
     const pw = await p.evaluate(() => document.getElementById('pop').classList.contains('on') && document.querySelector('#pop .ph .hz').textContent);
     const parts = await p.$$eval('#pop .chs [data-chr]', x => x.map(e => e.dataset.chr));
     ok('an example opens as a whole, then the words inside it, never the card word again', pw == w0 && parts.join('') == w0 && (w0.length <= 2 || parts.some(x => x.length > 1) || parts.length == w0.length) && !parts.includes('舒服'), [w0, pw, parts].join(' | '));
+    await ctx.close();
+  }
+  // Phone pop-up levels: a sideways swipe and Android back each go up one level.
+  {
+    const { ctx, p } = await device();
+    await p.setViewportSize({ width: 390, height: 800 });
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.set.cur='t19'");
+    await p.goto(URL0 + '#read'); await p.reload(); await p.waitForSelector('#txt .w[data-w="小王"]');
+    await p.click('#txt .w[data-w="小王"]'); await p.waitForTimeout(150);
+    await p.click('#pop [data-chr="王"]'); await p.waitForTimeout(150);
+    const hz = () => p.$eval('#pop .ph .hz', e => e.textContent);
+    const a1 = await hz();
+    await p.evaluate(() => { const el = document.getElementById('pop'), mk = (x) => [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })]; el.dispatchEvent(new TouchEvent('touchstart', { touches: mk(300), changedTouches: mk(300) })); el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: mk(120) })); });
+    await p.waitForTimeout(150); const a2 = await hz();
+    await p.click('#pop [data-chr="王"]'); await p.waitForTimeout(150);
+    await p.goBack(); await p.waitForTimeout(200); const a3 = await hz(), on3 = await p.$eval('#pop', e => e.classList.contains('on'));
+    await p.goBack(); await p.waitForTimeout(200); const on4 = await p.$eval('#pop', e => e.classList.contains('on'));
+    ok('swipe and back step up one pop-up level', a1 == '王' && a2 == '小王' && a3 == '小王' && on3 && !on4, [a1, a2, a3, on3, on4].join(' | '));
+    ok('no page errors (pop-up levels)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.
