@@ -614,6 +614,17 @@ try {
     const seq = [];
     for (let k = 0; k < 9; k++) { seq.push(await p.$eval('.card .hz', e => e.textContent)); await p.click('#show'); await p.click('[data-g="3"]'); await p.waitForTimeout(60); if (await p.$('#blkgo')) { seq.push('|'); await p.click('#blkgo'); await p.waitForSelector('#show'); } }
     ok('unsolved cards are re-cut to the new block size in order', seq.join('').startsWith('人大小|山水火|木日月'), seq.join(''));
+    // Repeat a block until all right: a block of 3 with one miss runs again (schedule untouched), and a clean pass ends it.
+    await setState(p, "s.cards={};a.ws.forEach((w,i)=>s.cards[w]={...a.c,due:Date.now()-1e6+i*1000});s.set.blk=3", { ws: ['人','大','小','山','水'], c: card() });
+    await p.goto(URL0 + '#settings'); await p.reload(); const hid = await p.$eval('#bloopr', e => e.hidden); await p.click('#bloop [data-l="1"]');
+    await p.goto(URL0 + '#cards'); await p.waitForSelector('#show');
+    const grades = async (gs) => { const out = []; for (const g of gs) { out.push(await p.$eval('.card .hz', e => e.textContent)); await p.click('#show'); await p.click(`[data-g="${g}"]`); await p.waitForTimeout(60); } return out; };
+    await grades([1, 3, 3, 3]);
+    const ivl1 = await p.evaluate(() => JSON.parse(localStorage.mgr1).cards['大'].ivl);
+    const r2 = await grades([3, 3, 3]);
+    const ivl2 = await p.evaluate(() => JSON.parse(localStorage.mgr1).cards['大'].ivl);
+    const end = await p.$eval('#fc', e => e.textContent);
+    ok('a block with a miss repeats until one pass is all right', !hid && r2.slice().sort().join('') == ['人','大','小'].sort().join('') && ivl1 == ivl2 && /Block done/.test(end), [hid, r2.join(''), ivl1, ivl2, end.slice(0, 60)].join(' | '));
     ok('no page errors (blocks)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }

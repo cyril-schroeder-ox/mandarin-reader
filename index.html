@@ -357,13 +357,14 @@ html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
   <h2 style="margin-top:34px">Reviews</h2>
   <div class="row"><span>Target recall</span><span class="seg" id="trs"><button data-t=".85">85%</button><button data-t=".9">90%</button><button data-t=".95">95%</button></span><span class="mute" id="trm"></span></div>
   <div class="row" style="margin-top:10px"><span>Review in blocks of</span><span class="seg" id="blks"><button data-b="0">All</button></span><input type="number" id="blkn" min="1" step="1" inputmode="numeric" placeholder="N" aria-label="Cards per block" style="width:90px"></div>
+  <div class="row" id="bloopr" style="margin-top:10px"><span>Repeat a block until all right</span><span class="seg" id="bloop"><button data-l="0">Off</button><button data-l="1">On</button></span></div>
   <h2 style="margin-top:34px">Help</h2>
   <div class="row"><button class="btn ghost" id="tourb">Show the tour</button></div>
   <h2 style="margin-top:34px" id="bkh">Backup</h2>
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 0f094b2</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 976b0b1</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
@@ -1029,6 +1030,8 @@ let practice=false,drillT=null,pendingDrill=false;
 const blkN=()=>+S.set.blk||0;
 /* Cards missed this session stay in the queue until answered right, even when the queue is rebuilt (block size changed, tab left and reopened). */
 const MISS=new Set();
+/* Loop a block (Settings): with S.set.bloop on, a block that had a miss runs again, shuffled, until one pass is all right. Repeat passes do not change the schedule. */
+let BLK=null,LOOP=false;
 const drillWords=t=>t?[...new Set([t.title,...t.s.map(x=>x[0])].flatMap(zh=>seg(zh,t.gl)))].filter(w=>S.cards[w]||D.has(w)&&okNew(w)).concat(Object.keys(S.cards).filter(k=>S.cards[k].s&&S.cards[k].tid==t.id)):[];
 const drillPool=ids=>[...new Set(ids.flatMap(id=>id=='p:'?partPool():id=='t:'?tpPool():id=='g:'?gmPool():id=='x:'?txKeys():id=='w:'?weakList():id.startsWith('u:')?uWords(unitBy(id.slice(2))||{w:[]}):drillWords(allTexts().find(t=>t.id==id))))];
 const drillName=ids=>{const a=ids[0]||'';if(a=='w:')return 'Weak spots';if(a=='p:')return 'Character parts';if(a=='t:')return 'Tone pairs';if(a=='g:')return 'Measure words and grammar';if(a=='x:')return `Sentences ${txDone()}/${TXS.length}`;return (a.startsWith('u:')?unitBy(a.slice(2))?.n||'':textById(a).title)+(ids.length>1?` +${ids.length-1}`:'')};
@@ -1043,7 +1046,7 @@ function dgNext(){const g=DG;if(!g)return null;g.n++;const intro=g.nw.length&&(g
 function startDrill(){hfStop();const ws=drillPool(drillT);DRC={};for(const w of ws)if(w.startsWith('x:'))DRC[w]={ivl:0,ease:2.5,reps:1,lapses:0,due:0,zh:'',en:''};else if(!S.cards[w]){const [zh,en]=ctxFor(w);DRC[w]={ivl:0,ease:2.5,reps:1,lapses:0,due:0,zh,en}}if(!ws.length){drillT=null;startCards();return}practice=true;pendingDrill=false;if(drillT[0]=='x:')txInit();else dgInit(ws);if(curMode()=='listen'){renderHF();return}Q=DG?[dgNext(),dgNext()].filter(Boolean):shuf(ws);shown=false;done=0;quiz=buildQuiz(Q[0]);renderCard()}
 const dueCount=()=>new Set([...dueList(),...(practice?[]:Q.filter(w=>S.cards[w]))]).size;
 setInterval(()=>{if(!ready||!S?.setup)return;stats();if(location.hash=='#cards'&&!Q.length&&!(blkN()&&done)&&!(SP&&SP.state=='run')&&!['speed','listen'].includes(curMode())&&dueList().length)startCards()},20000);
-function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();if(!ahead){const m=[...MISS].filter(w=>S.cards[w]&&!Q.includes(w));Q=Q.concat(m);if(blkN()){const dl=Q.filter(w=>!MISS.has(w)),ms=Q.filter(w=>MISS.has(w));Q=ms.concat(dl).slice(0,blkN())}}shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
+function startCards(ahead){if(curMode()=='listen'){if(!(practice&&drillT))practice=false;renderHF();return}hfStop();practice=false;BLK=null;LOOP=false;if(curMode()=='speed'){renderSpeed();return}if(Array.isArray(ahead)){Q=ahead.filter(w=>S.cards[w]);shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard();return}Q=ahead?Object.keys(S.cards).sort((a,b)=>S.cards[a].due-S.cards[b].due).slice(0,20):dueList();if(!ahead){const m=[...MISS].filter(w=>S.cards[w]&&!Q.includes(w));Q=Q.concat(m);if(blkN()){const dl=Q.filter(w=>!MISS.has(w)),ms=Q.filter(w=>MISS.has(w));Q=ms.concat(dl).slice(0,blkN());BLK={w:[...Q],miss:false,pass:1}}}shown=false;done=0;quiz=Q[0]?buildQuiz(Q[0]):null;renderCard()}
 /* Card sentence button cycles: nothing → English → pinyin → nothing; its label names what the next tap shows. */
 let trOpen=0;
 const trSeq=c=>c.en?[0,1,2]:[0,2];const trNext=c=>{const s=trSeq(c);return s[(s.indexOf(trOpen)+1)%s.length]};const TRL=['Hide','EN','pīnyīn'],TRA=['Hide','Show translation','Show pinyin'];
@@ -1127,7 +1130,7 @@ const revSay=()=>{if(Q[0]&&!quiz?.ear&&quiz?.mode!='comp'&&quiz?.mode!='gm')spea
 function icheck(){const q=quiz;if(!q||shown)return;shown=true;renderCard();speak(q.zh,.8)}
 function pick(i){const q=quiz;if(!q||q.mode=='recall'||q.picked!=null)return;q.picked=q.opts[i];if(q.mode=='comp')pkAdd(q.ch,q.picked==q.ans);else if(q.mode=='tp')tpAdd(q.k,q.picked==q.ans);else if(q.mode=='gm')gmAdd(q.ans,q.picked==q.ans);else if(q.picked!=q.ans&&Q[0]&&!q.sent){if(q.mode=='mcw')cfAdd(Q[0],q.picked);else if(q.mode=='tones')cfAdd(Q[0],'~t');else if(q.mode=='mcm'&&q.om)cfAdd(Q[0],q.om[q.picked])}shown=true;renderCard();revSay()}
 let combo=0,comboHit=false;
-function grade(g){const w=Q.shift();if(!w)return;if(txOn())txAdd(w,g>=3);if(!practice){logReview(w,g>=2)}combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice){S.cards[w]=next(S.cards[w],g);pushCard(w);if(g==1)MISS.add(w);else MISS.delete(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice&&!blkN())Q=dueList();shown=false;trOpen=0;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
+function grade(g){const w=Q.shift();if(!w)return;if(txOn())txAdd(w,g>=3);if(!practice&&!LOOP){logReview(w,g>=2)}if(BLK&&!practice&&g==1)BLK.miss=true;combo=g>=2?combo+1:0;comboHit=[10,25,50,100].includes(combo);if(comboHit)toast(`${combo} in a row!`);if(!practice&&!LOOP){S.cards[w]=next(S.cards[w],g);pushCard(w);if(g==1)MISS.add(w);else MISS.delete(w)}if(practice&&DG){if(g==1)DG.soon.push({w,at:DG.n+2});while(Q.length<2){const x=dgNext();if(!x)break;Q.push(x)}done++}else if(practice){const n=Q.length;Q.splice(g==1?Math.min(2,n):n<2?n:(n/2|0)+(Math.random()*(n-(n/2|0)+1)|0),0,w);done++}else if(g==1)Q.push(w);else done++;if(!Q.length&&!practice&&!blkN())Q=dueList();if(!Q.length&&!practice&&BLK&&S.set.bloop&&BLK.miss){Q=shuf(BLK.w.filter(x=>S.cards[x]));BLK.miss=false;BLK.pass++;LOOP=true;toast('Round '+BLK.pass)}shown=false;trOpen=0;quiz=Q[0]?buildQuiz(Q[0]):null;addXP(1);save();renderCard()}
 $('fc').addEventListener('input',e=>{if(e.target.id=='ime'&&quiz){quiz.val=e.target.value;imeDraw();return}});
 $('fc').addEventListener('keydown',e=>{if(e.target.id=='ime'&&quiz){const q=quiz;
   if(/^[1-9]$/.test(e.key)&&q.val&&!(+e.key<=5&&/[a-zü]$/i.test(q.val))){e.preventDefault();imePick(+e.key-1);return}
@@ -1278,13 +1281,14 @@ function renderRem(){
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
  $('anss').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a==(flipOn()?'f':'c')));$('pyus').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.u==(S.set.pyu=='s'?'s':'w')));$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ord==(S.set.ord||'sv')));
- const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelector('button').classList.toggle('on',!blkN());if(document.activeElement!=$('blkn'))$('blkn').value=blkN()||'';const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
+ const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelector('button').classList.toggle('on',!blkN());if(document.activeElement!=$('blkn'))$('blkn').value=blkN()||'';$('bloopr').hidden=!blkN();$('bloop').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.l==(S.set.bloop?1:0)));const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
 }
 $('anss').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a){S.set.ans=a;save();renderRem()}});
 $('pyus').addEventListener('click',e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(u){S.set.pyu=u;save();renderRem()}});
 $('blks').addEventListener('click',e=>{if(!e.target.closest('[data-b]'))return;S.set.blk=0;save();renderRem()});
-$('blkn').addEventListener('input',e=>{const n=Math.floor(+e.target.value);S.set.blk=n>=1?Math.min(n,9999):0;save();$('blks').querySelector('button').classList.toggle('on',!blkN())});
+$('blkn').addEventListener('input',e=>{const n=Math.floor(+e.target.value);S.set.blk=n>=1?Math.min(n,9999):0;save();$('blks').querySelector('button').classList.toggle('on',!blkN());$('bloopr').hidden=!blkN()});
 $('blkn').addEventListener('change',()=>renderRem());
+$('bloop').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.set.bloop=+b.dataset.l;save();renderRem()});
 $('trs').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;S.set.tr=+t;save();renderRem()});
 $('more').addEventListener('click',()=>{gridLv+=2;renderWords()});
 $('kwm').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;kwAll=m=='a';kwLv=1;$('kwm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));renderWords()});
