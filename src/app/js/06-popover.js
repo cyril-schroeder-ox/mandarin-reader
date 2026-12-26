@@ -1,5 +1,7 @@
 /* ---------- popover ---------- */
 const pop=$('pop');let popW=null,popEl=null,pinned=false,hideT=null,showT=null;
+/* Used in: the most common dictionary words that contain this character or word, shown only on tap. */
+function usedIn(w,skip){const out=[];for(const [k,e] of D){if(k.length>w.length&&k.length<=4&&k!=skip&&k.includes(w)&&e.r!=null&&!isName(k))out.push([e.r,k])}return out.sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1])}
 function popHTML(w,sen){
  const e=D.get(w),gl=cur?.gl;const st=status(w);
  const forms=e?e.f.map((f,k)=>[f[0],richF(e)[k].length?richF(e)[k]:[{g:f[1],n:''}]]):(gl&&gl[w]?[[gl[w][0],[{g:gl[w][1],n:''}]]]:[[pyOf(w),[{g:meanOf(w),n:''}]]]);
@@ -9,6 +11,7 @@ function popHTML(w,sen){
  <div class="mean">${forms.map(f=>`<div><span class="py">${pyHTML(f[0])}</span><br>${f[1].map(x=>`${esc(x.g)}${x.n?`<span class="snn"> · ${esc(x.n)}</span>`:''}`).join('; ')}</div>`).join('')}</div>
  ${gl&&gl[w]&&e?`<div class="mute">In this text: ${esc(gl[w][1])}</div>`:''}
  ${chars.length>1||(!e&&chars.length)||(chars.length==1&&CH.get(w)?.h)?`<div class="chs">${chars.map(c=>{const x=CH.get(c)||{};return `<div class="ch"${chars.length>1?` data-chr="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} on its own"`:''}><span class="c" lang="zh-CN">${esc(c)}</span><div><span class="${'t'+tone(x.p||'')}">${esc(x.p||'')}</span> · ${esc(x.d||'')}${x.h?`<small>${esc(x.h)}</small>`:''}<small>${KC.has(c)?'You know this character':'New character'}</small></div></div>`}).join('')}</div>`:''}
+ ${(()=>{const ui=HAN.test(w)?usedIn(w,popBase):[];return ui.length?`<div class="uin"><button class="btn ghost sm" data-act="uin" aria-expanded="false">Used in</button><div class="uil" hidden>${ui.map(k=>`<div class="ch" data-chr="${esc(k)}" role="button" tabindex="0"><span class="c" lang="zh-CN">${esc(k)}</span><div><span class="py">${pyHTML(pyOf(k))}</span> · ${esc(short(meanOf(k)))}</div></div>`).join('')}</div></div>`:''})()}
  ${nm?'':`<div class="acts">${card?`<button class="btn ghost" data-act="uncard">Remove from flashcards</button>`:`<button class="btn red" data-act="card">Add to flashcards</button>`}${st!='known'||card?`<button class="btn ghost" data-act="know">I know this</button>`:`<button class="btn ghost" data-act="unknow">I don't know this</button>`}</div>`}
  ${sen!=null?`<div class="sbox"><div class="row"><b style="flex:1">This sentence</b><button class="icon" data-act="ssay" aria-label="Listen to sentence">${SPK}</button><button class="btn ghost" data-act="str" style="min-height:40px;padding:6px 12px">Translate</button><button class="btn ghost" data-act="${S.cards[cur.s[sen][0]]?'sun':'scard'}" style="min-height:40px;padding:6px 12px">${S.cards[cur.s[sen][0]]?'Remove card':'Add card'}</button>${sample?`<button class="btn ghost" data-act="sx" style="min-height:40px;padding:6px 12px">Explain</button>`:''}</div><div class="out" id="sout"></div></div>`:''}`;
 }
@@ -55,7 +58,7 @@ pop.addEventListener('click',async e=>{
  if(e.target.closest('#popx')){hidePop();return}
  const s=e.target.closest('[data-say]');if(s){speak(s.dataset.say,.7);return}
  const chr=e.target.closest('[data-chr]');if(chr){showChar(chr.dataset.chr);return}
- const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;if(a=='back'){showBase();return}const w=popW;
+ const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;if(a=='back'){showBase();return}if(a=='uin'){const b=e.target.closest('[data-act]'),l=b.nextElementSibling;l.hidden=!l.hidden;b.setAttribute('aria-expanded',String(!l.hidden));b.classList.toggle('on',!l.hidden);return}const w=popW;
  const sen=popSen!=null?cur.s[popSen]:null;
  if(a=='card'){addCard(w,sen?.[0],sen?.[1])}
  if(a=='uncard'){delCard(w)}

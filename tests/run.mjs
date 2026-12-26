@@ -556,6 +556,12 @@ try {
     await p.click('#pop [data-act="card"]'); await p.waitForTimeout(250);
     const after = await p.$eval('#pop', e => [e.classList.contains('on'), e.querySelector('.ph .hz').textContent, !!e.querySelector('[data-act="uncard"]')]);
     const saved = await p.evaluate(() => !!JSON.parse(localStorage.mgr1).cards['王']);
+    const hid = await p.$eval('#pop .uil', e => e.hidden);
+    await p.click('#pop [data-act="uin"]'); await p.waitForTimeout(100);
+    const ui = await p.$$eval('#pop .uil [data-chr]', x => x.map(e => e.dataset.chr));
+    await p.click('#pop .uil [data-chr]'); await p.waitForTimeout(150);
+    const sub = await p.$eval('#pop .ph .hz', e => e.textContent);
+    ok('Used in lists up to 4 common words, hidden until tapped', hid && ui.length >= 2 && ui.length <= 4 && ui.every(w => w.includes('王')) && sub == ui[0], [hid, ui, sub].join(' | '));
     await p.click('#pop [data-act="back"]'); await p.waitForTimeout(150);
     const back = await p.$eval('#pop .ph .hz', e => e.textContent);
     ok('names offer no card; a character inside a word can be added on its own', !/new/.test(cls) && nameV.join() == '小王,false,true' && chV.join() == '王,true' && after.join() == 'true,王,true' && saved && back == '小王', [cls, nameV, chV, after, saved, back].join(' | '));
