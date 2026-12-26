@@ -624,9 +624,10 @@ try {
     await p.goto(URL0 + '#read'); await p.reload(); await p.waitForSelector('#txt .w[data-w="小王"]');
     await p.click('#txt .w[data-w="小王"]'); await p.waitForTimeout(200);
     const box = await p.evaluate(() => { const r = document.getElementById('pop').getBoundingClientRect(), x = document.getElementById('popx').getBoundingClientRect(); return [r.width, r.height, x.right > 330, x.bottom > 700]; });
+    const locked = await p.evaluate(() => { scrollBy(0, 400); return scrollY == 0 || getComputedStyle(document.documentElement).overflow == 'hidden'; });
     await p.goBack(); await p.waitForTimeout(200);
     const closed = await p.evaluate(() => !document.getElementById('pop').classList.contains('on') && location.hash == '#read');
-    ok('phone pop-up fills the screen with × bottom right; back closes it', box[0] == 390 && box[1] == 800 && box[2] && box[3] && closed, [box, closed].join(' | '));
+    ok('phone pop-up fills the screen with × bottom right; back closes it', box[0] == 390 && box[1] == 800 && box[2] && box[3] && closed && locked, [box, closed, locked].join(' | '));
     await ctx.close();
   }
   // Theme lives in Settings: System / Light / Dark, remembered across reloads.

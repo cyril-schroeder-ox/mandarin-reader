@@ -261,6 +261,8 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 @media(max-width:600px){#pop .ur{padding:7px 6px 7px 28px;font-size:var(--m)}#pop .ur::before{top:13px}#pop .ur .uz{font-size:24px}#pop .acts{flex-wrap:nowrap}#pop .acts .btn{flex:0 1 auto;padding:10px 12px}}
 .cuf{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;font:500 var(--l)/1.6 var(--zh)}.cuf mark{background:none;color:var(--red2)}
 .cub{counter-reset:u;width:100%;max-width:420px;text-align:left;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.card .cub .ur{font-size:15px}.card .cub .py{font-size:15px;line-height:1.4}.cub .ur{padding-top:2px;padding-bottom:2px}.cub .ur::before{top:4px}.cub .ur .uz{font-size:18px}
+/* While the phone pop-up is open, the page behind it does not scroll. */
+html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
 </style>
 <script>try{const t=localStorage.getItem('mgr1theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -357,7 +359,7 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
   <p class="mute" style="margin-top:-6px" id="sync">Progress is saved in this browser.</p>
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 568983b</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version e9f5fbe</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
@@ -585,7 +587,7 @@ function showPop(el,pin){
  clearTimeout(hideT);popBase=null;
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
- pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
+ pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');document.documentElement.classList.toggle('popon',innerWidth<=600);pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
  if(innerWidth>600){const rs=[...el.getClientRects()],r=(ptr&&rs.find(x=>ptr.x>=x.left-2&&ptr.x<=x.right+2&&ptr.y>=x.top-4&&ptr.y<=x.bottom+4))||rs[0]||el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
@@ -597,7 +599,7 @@ function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.scrollTop=0
 function showBase(){const w=popBase;popBase=null;popW=w;pop.scrollTop=0;pop.innerHTML=POPX+popHTML(w,popSen)}
 /* On phones the pop-up is a full screen with its own history entry, so Android back closes it. */
 let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(pop.classList.contains('on'))hidePop(true)});
-function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
+function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');document.documentElement.classList.remove('popon');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
  if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');

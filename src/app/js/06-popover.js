@@ -28,7 +28,7 @@ function showPop(el,pin){
  clearTimeout(hideT);popBase=null;
  const w=el.dataset.w;popEl?.classList.remove('act');popEl=el;popW=w;el.classList.add('act');
  const sen=el.closest('.sen');popSen=sen?+sen.dataset.i:null;
- pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
+ pop.innerHTML=POPX+popHTML(w,popSen);pop.classList.add('on');document.documentElement.classList.toggle('popon',innerWidth<=600);pinned=pin;pop.scrollTop=0;if(innerWidth<=600&&!history.state?.pop)history.pushState({pop:1},'');
  if(innerWidth>600){const rs=[...el.getClientRects()],r=(ptr&&rs.find(x=>ptr.x>=x.left-2&&ptr.x<=x.right+2&&ptr.y>=x.top-4&&ptr.y<=x.bottom+4))||rs[0]||el.getBoundingClientRect(),ph=pop.offsetHeight,pw=pop.offsetWidth;
   let top=r.bottom+8;if(top+ph>innerHeight-8&&r.top-ph-8>8)top=r.top-ph-8;top=Math.max(8,Math.min(top,innerHeight-ph-8));
   let left=Math.max(8,Math.min(r.left,innerWidth-pw-8));pop.style.top=top+'px';pop.style.left=left+'px'}
@@ -40,7 +40,7 @@ function showChar(c){if(!popBase)popBase=popW;popW=c;pinned=true;pop.scrollTop=0
 function showBase(){const w=popBase;popBase=null;popW=w;pop.scrollTop=0;pop.innerHTML=POPX+popHTML(w,popSen)}
 /* On phones the pop-up is a full screen with its own history entry, so Android back closes it. */
 let popBack=false;addEventListener('popstate',()=>{if(popBack){popBack=false;return}if(pop.classList.contains('on'))hidePop(true)});
-function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
+function hidePop(fromBack){if(!fromBack&&history.state?.pop){popBack=true;history.back()}pop.classList.remove('on');document.documentElement.classList.remove('popon');popEl?.classList.remove('act');popEl=null;popW=null;pinned=false}
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
 document.addEventListener('pointerover',e=>{
  if(!fine.matches||pinned)return;const el=e.target.closest('#txt .w, #rt .w, #fc .w, #cmpo .w');

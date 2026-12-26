@@ -245,3 +245,5 @@ select{font-size:var(--m);min-height:42px;padding:6px 38px 6px 12px;border:1.5px
 @media(max-width:600px){#pop .ur{padding:7px 6px 7px 28px;font-size:var(--m)}#pop .ur::before{top:13px}#pop .ur .uz{font-size:24px}#pop .acts{flex-wrap:nowrap}#pop .acts .btn{flex:0 1 auto;padding:10px 12px}}
 .cuf{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;font:500 var(--l)/1.6 var(--zh)}.cuf mark{background:none;color:var(--red2)}
 .cub{counter-reset:u;width:100%;max-width:420px;text-align:left;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.card .cub .ur{font-size:15px}.card .cub .py{font-size:15px;line-height:1.4}.cub .ur{padding-top:2px;padding-bottom:2px}.cub .ur::before{top:4px}.cub .ur .uz{font-size:18px}
+/* While the phone pop-up is open, the page behind it does not scroll. */
+html.popon,html.popon body{overflow:hidden}#pop{overscroll-behavior:contain}
