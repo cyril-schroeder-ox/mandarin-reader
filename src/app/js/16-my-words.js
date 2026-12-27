@@ -60,7 +60,7 @@ function renderRem(){
  $('remb').textContent=S.set.rem?.on&&dk?.window?'Turn off reminders':'Turn on reminders';
  $('remst').textContent=!dk?.window?'Available in the Mac app.':S.set.rem?.on?'':'';
  $('anss').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a==(flipOn()?'f':'c')));$('pyus').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.u==(S.set.pyu=='s'?'s':'w')));$('ord').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ord==(S.set.ord||'sv')));
- const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelector('button').classList.toggle('on',!blkN());if(document.activeElement!=$('blkn'))$('blkn').value=blkN()||'';$('bloopr').hidden=!blkN();$('bloop').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.l==(S.set.bloop?1:0)));const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
+ const T=S.set.tr||.9;$('trs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.t==T));$('blks').querySelector('button').classList.toggle('on',!blkN());if(document.activeElement!=$('blkn'))$('blkn').value=blkN()||'';$('bloopr').hidden=!blkN();offUI();$('bloop').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.l==(S.set.bloop?1:0)));const R=recall();$('trm').textContent=R.n>=30?'Yours: '+Math.round(R.r*100)+'%':'';
 }
 $('anss').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a){S.set.ans=a;save();renderRem()}});
 $('pyus').addEventListener('click',e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(u){S.set.pyu=u;save();renderRem()}});

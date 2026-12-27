@@ -14,7 +14,7 @@ async function auFetch(force){if(AU.state=='dl'||!auOK())return;const i=await au
  AU.state='dl';AU.tot=i.packs.reduce((a,p)=>a+p.n,0);AU.got=0;auUI();const c=await caches.open('mgr-audio');
  try{for(const p of i.packs){const u='audio/'+p.f;if(!(await c.match(u))){const r=await fetch((AU.base||'audio/')+p.f);if(!r.ok)throw 0;await c.put(u,r)}AU.got+=p.n;auUI()}
   await c.put('audio/index.json',new Response(JSON.stringify(i),{headers:{'Content-Type':'application/json'}}));AU.state='ok';for(const k of await c.keys())if(!k.url.endsWith('index.json')&&!i.packs.some(p=>k.url.endsWith('/audio/'+p.f)))c.delete(k)}catch(e){AU.state='err'}auUI()}
-function auUI(){const b=$('hfau');if(!b)return;b.hidden=AU.state=='ok';b.disabled=AU.state=='dl';b.textContent=AU.state=='dl'?`Downloading audio ${Math.round(AU.got/Math.max(1,AU.tot)*100)}%`:AU.state=='err'?'Audio download failed. Retry':`Download audio (${AU.idx?Math.round(AU.idx.mb):''} MB)`}
+function auUI(){offUI();const b=$('hfau');if(!b)return;b.hidden=AU.state=='ok';b.disabled=AU.state=='dl';b.textContent=AU.state=='dl'?`Downloading audio ${Math.round(AU.got/Math.max(1,AU.tot)*100)}%`:AU.state=='err'?'Audio download failed. Retry':`Download audio (${AU.idx?Math.round(AU.idx.mb):''} MB)`}
 async function auBlob(lang,t){const i=AU.state=='ok'&&AU.idx;if(!i)return null;const e=i.c[lang+fnv(t)];if(!e)return null;
  const f=i.packs[e[0]].f;if(!AU.packs[f]){const r=await (await caches.open('mgr-audio')).match('audio/'+f);if(!r)return null;AU.packs[f]=await r.blob()}return AU.packs[f].slice(e[1],e[1]+e[2],'audio/webm')}
 let SIL={};function silence(ms){const sec=Math.max(.2,Math.round(ms/100)/10);if(SIL[sec])return SIL[sec];const sr=8000,n=sr*sec|0,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,x)=>[...x].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
@@ -52,3 +52,16 @@ function sayTTS(t,lang){return new Promise(res=>{let ok=false;const end=()=>{if(
  const v=zh?zhVoice:(enVoice||(pickEn(),enVoice));
  if(v||!tts){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang=zh?'zh-CN':'en-US';u.rate=zh?.85*zr():1;u.onend=u.onerror=end;speechSynthesis.speak(u);return}catch(e){}}
  tts.speak(t,{language:zh?'zh-CN':'en-US',rate:zh?Math.max(.5,.85*zr()):1}).then(end,end)})}
+
+/* Offline (PWA): after the first opening, stroke data and the three extra Chinese fonts are fetched once in the background, so Write mode and every font work with no connection. Audio follows the usual rule (not on mobile data) unless Download all is tapped. */
+const OFF={got:0,tot:0,state:''};function offState(){return OFF.state}
+const OFFU=[...Array(64).keys()].map(i=>'strokes/'+String(i).padStart(2,'0')+'.json').concat(['kai','xing','cao'].map(f=>'fonts/'+f+'.woff2'));
+async function offFill(){if(!SA||!('caches' in window)||!navigator.serviceWorker?.controller||OFF.state=='dl')return;
+ OFF.state='dl';OFF.tot=OFFU.length;OFF.got=0;offUI();
+ try{for(const u of OFFU){const c=await caches.open(u.startsWith('strokes')?'strokes-1':'fonts-1');if(!(await c.match(u,{ignoreSearch:true}))){const r=await fetch(u);if(!r.ok)throw 0;await r.arrayBuffer()}OFF.got++;if(OFF.got%8==0)offUI()}OFF.state='ok'}catch(e){OFF.state='err'}offUI()}
+function offUI(){const r=$('offr');if(!r)return;r.hidden=!SA;const au=AU.state=='ok'||!auOK(),ok=OFF.state=='ok'&&au;
+ $('offs').textContent=ok?'Ready':OFF.state=='dl'?`Downloading ${Math.round(OFF.got/Math.max(1,OFF.tot)*100)}%`:AU.state=='dl'?`Downloading audio ${Math.round(AU.got/Math.max(1,AU.tot)*100)}%`:OFF.state=='err'||AU.state=='err'?'Download stopped':!au?'Audio not downloaded yet':'';
+ $('offb').hidden=ok||OFF.state=='dl'||AU.state=='dl'}
+$('offb').addEventListener('click',async()=>{await offFill();auFetch(true)});
+{const go=()=>setTimeout(()=>{if(navigator.serviceWorker?.controller)offFill();else navigator.serviceWorker?.addEventListener('controllerchange',()=>setTimeout(offFill,3000),{once:true})},4000);if(document.readyState=='complete')go();else addEventListener('load',go)}
+addEventListener('online',()=>{if(OFF.state=='err')offFill();if(AU.state=='err')auFetch()});

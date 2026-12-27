@@ -58,12 +58,15 @@ try {
     await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(21000);
     const vis = v => p.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
     await vis('hidden'); const hid = await p.evaluate(() => document.visibilityState);
+    await p.evaluate(() => caches.open('city-test').then(c => c.put('x', new Response('1'))));
     SWX = '\n// deploy ' + Date.now();
     await vis('visible'); await p.waitForTimeout(3000);
     const mid = await p.evaluate(() => [document.visibilityState, sessionStorage.mgrup || '']);
     await vis('hidden'); await vis('visible'); await p.waitForTimeout(3000);
     const after = await p.evaluate(() => sessionStorage.mgrup || '');
     const sw = await p.evaluate(async () => (await (await fetch('sw.js')).text()).includes('// deploy'));
+    const keep = await p.evaluate(async () => (await caches.keys()).includes('city-test'));
+    ok('a reader update keeps other apps\' caches on the same site', keep);
     SWX = '';
     ok('a new deploy reaches an open app', hid == 'hidden' && !mid[1] && !!after && sw, JSON.stringify([hid, mid, after, sw]));
     await ctx.close();
@@ -78,6 +81,14 @@ try {
     ok('offline reload shows the text', n > 10, n + ' words');
     ok('bundled Chinese font available offline', font);
     ok('no page errors (offline)', !p.errs.length, p.errs.join('; '));
+    // After one online opening, stroke data and the extra fonts are filled in the background and then work offline.
+    await ctx.setOffline(false); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
+    await p.waitForFunction(() => offState() == 'ok', null, { timeout: 60000 }).catch(() => {});
+    await ctx.setOffline(true); await p.reload(); await p.waitForSelector('#txt .w');
+    const off = await p.evaluate(async () => { const s = await fetch('strokes/05.json').then(r => r.ok).catch(() => false); const k = await fetch('fonts/kai.woff2').then(r => r.ok).catch(() => false); return [s, k]; });
+    await p.goto(URL0 + '#settings'); await p.waitForTimeout(6000); const st = await p.$eval('#offs', e => e.textContent);
+    ok('strokes and extra fonts work offline after one opening', off.join() == 'true,true' && /Ready|Audio/.test(st), JSON.stringify([off, st]));
+    await ctx.setOffline(false);
     await ctx.close();
   }
   // 2. Sync between two devices.
