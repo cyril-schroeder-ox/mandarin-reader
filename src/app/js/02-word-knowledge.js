@@ -48,7 +48,13 @@ const senseHTML=(L,n)=>L.slice(0,n).map(x=>`<div class="sn">${esc(x.g)}${x.n?`<s
 const toneless=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zü]/gi,'').toLowerCase();
 function charGl(ch,w,i){const x=CH.get(ch)||{},syl=String(pyOf(w)).split(/[\s\u00a0]+/)[i]||'',e=D.get(ch);
  if(e&&syl&&e.f.length>1){const f=e.f.find(f=>f[0]==syl)||e.f.find(f=>toneless(f[0])==toneless(syl));if(f&&f!=e.f[0]&&f[0]!=x.p){const g=richS(f[1])[0]?.g||f[1].split(/;\s*/)[0];return {p:f[0],d:g,alt:1}}}
- return {p:x.p||'',d:x.d||''}}
+ return {p:x.p||'',d:fitCh(x.d||'',w)}}
+/* The character's sense that fits the word comes first (阳 in 太阳 "sun": bright, sunny before the male principle); the others stay after it. */
+const FCH=new Map();
+function fitCh(d,w){if(!d||[...w].length<2)return d;const k=d+'|'+w;if(FCH.has(k))return FCH.get(k);
+ const parts=d.split(/;\s*/),wt=stemW(sensesOf(w).slice(0,4).map(x=>x.g).join(' '));let bi=0,bs=0;
+ parts.forEach((pt,i)=>{const sc=stemW(pt).filter(a=>wt.some(b=>{if(a==b)return true;let n=0;while(n<a.length&&a[n]==b[n])n++;return n>=3&&n>=Math.min(a.length,b.length)-2})).length;if(sc>bs){bs=sc;bi=i}});
+ const r=bi?[parts[bi],...parts.filter((_,i)=>i!=bi)].join('; '):d;FCH.set(k,r);return r}
 function pyOf(w,gl){
  const e=D.get(w);if(e){const ft=senseFit(w);return e.f[ft?ft.k:0][0]}
  if(gl&&gl[w])return gl[w][0];

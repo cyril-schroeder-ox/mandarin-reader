@@ -685,11 +685,11 @@ try {
   {
     const { ctx, p } = await device();
     await p.click('#sgo'); await p.waitForTimeout(300);
-    const r = await p.evaluate(() => [charGl('好','爱好',1).d, charGl('好','你好',1).d, sensesOf('爱好','What are your hobbies?')[0].g]);
+    const r = await p.evaluate(() => [charGl('好','爱好',1).d, charGl('好','你好',1).d, sensesOf('爱好','What are your hobbies?')[0].g, charGl('阳','太阳',1).d]);
     const h0 = await p.$eval('#quest', e => e.getBoundingClientRect().height), st0 = await p.$eval('#stats', e => getComputedStyle(e).display);
     const more0 = await p.$eval('#lof', e => getComputedStyle(e).display); await p.click('#rmore'); const more1 = await p.$eval('#lof', e => getComputedStyle(e).display);
     await p.goto(URL0 + '#words'); await p.waitForTimeout(200); const st1 = await p.$eval('#stats', e => getComputedStyle(e).display);
-    ok('phone polish: readings, sense, Today line, stats, ⋯', /fond/.test(r[0]) && /good/.test(r[1]) && r[2] == 'hobby' && h0 < 50 && st0 == 'none' && st1 != 'none' && more0 == 'none' && more1 != 'none', JSON.stringify([r, h0, st0, st1, more0, more1]));
+    ok('phone polish: readings, sense, Today line, stats, ⋯', /fond/.test(r[0]) && /good/.test(r[1]) && r[2] == 'hobby' && /^bright, sunny/.test(r[3]) && h0 < 50 && st0 == 'none' && st1 != 'none' && more0 == 'none' && more1 != 'none', JSON.stringify([r, h0, st0, st1, more0, more1]));
     ok('no page errors (phone polish)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
