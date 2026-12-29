@@ -60,6 +60,18 @@ for ln in open(os.path.join(SRC, 'data', 'survival.txt'), encoding='utf-8'):
                       'w': list(dict.fromkeys(m.group(3).split()))})
 assert html.count('__UNITS__') == 1
 html = html.replace('__UNITS__', json.dumps(units, ensure_ascii=False, separators=(',', ':')))
+# All 214 radicals in learning order (src/data/radicals.json, shared with 人生 from /mnt/project-files/shared/radicals/).
+# Each: [main, Kangxi no., traditional, pinyin, meaning, [[form, name, pinyin]], [[form, kind, place, examples]], guess, characters, note]
+def rad_row(r):
+    fs = []
+    for f in r['forms']:
+        ex = [e['c'] for e in f['examples'] if e.get('meaning')] + [e['c'] for e in f['examples'] if not e.get('meaning')]
+        fs.append([f['form'], f['kind'][0], f['place'], ''.join(ex[:6])])
+    return [r['main'], r['n'], r['traditional'], r['pinyin'], r['meaning'], [[x['form'], x['name'], x['pinyin']] for x in r['names']], fs,
+            r['guess'], r['characters'][:12], r['note']]
+rads = [rad_row(r) for r in json.load(open(os.path.join(SRC, 'data', 'radicals.json'), encoding='utf-8'))]
+assert len(rads) == 214 and html.count('__RADS__') == 1
+html = html.replace('__RADS__', json.dumps(rads, ensure_ascii=False, separators=(',', ':')))
 
 # ---- Claude artifact version
 wr(os.path.join(DIST, 'index.html'), html)

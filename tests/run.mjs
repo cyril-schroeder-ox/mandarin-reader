@@ -41,6 +41,8 @@ async function device(store, opts) {
   const ctx = await browser.newContext(phone);
   if (store) await fakeGist(ctx, store, opts);
   if (!opts?.tour) await ctx.addInitScript(() => { try { localStorage.mgr1tour = 1 } catch (e) {} });
+  // Radicals join the daily review two a day; tests about other things start with none (opts.rad keeps them).
+  if (!opts?.rad) await ctx.addInitScript(() => { try { const s = JSON.parse(localStorage.mgr1 || 'null'); if (s && s.set && s.set.rpd == null) { s.set.rpd = 0; localStorage.mgr1 = JSON.stringify(s) } } catch (e) {} });
   const p = await ctx.newPage();
   p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.goto(URL0); await p.waitForSelector('#sgo', { state: 'visible' });
@@ -458,19 +460,37 @@ try {
     ok('no page errors (card words)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
-  // Character parts: My words lists the common components; the drill asks their meaning and shows example characters.
+  // Radicals: two new ones a day join the review, labelled 部首 Radical, with all forms; old parts progress carries over;
+  // later reviews ask meaning, form or which radical a character has; My words lists all 214.
   {
-    const { ctx, p } = await device();
+    const { ctx, p } = await device(null, { rad: true });
     await p.click('#sgo'); await p.waitForTimeout(300);
+    await setState(p, "s.cards={'爱好':{...a}};s.pk={'氵':3};s.set.mode='mcm';s.set.ans='f'", card());
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#fc .card');
+    await p.evaluate(() => document.getElementById('hi')?.remove());
+    const seen = [];
+    for (let i = 0; i < 5 && await p.$('#show'); i++) {
+      seen.push(await p.evaluate(() => [document.querySelector('#fc .rlab')?.textContent || '', document.querySelector('#fc .card .hz')?.textContent || '']));
+      await p.click('#show'); await p.waitForTimeout(100);
+      if (await p.$('#fc .rlab')) seen.push(await p.evaluate(() => document.querySelector('#fc .card').textContent.includes('Also a word')));
+      await p.click('[data-g="3"]'); await p.waitForTimeout(100);
+    }
+    const rk = await p.evaluate(() => Object.keys(JSON.parse(localStorage.mgr1).rk || {}).sort().join(''));
+    ok('two new radicals a day in the review, labelled, all forms, also-a-word note; parts progress kept', JSON.stringify(seen) == JSON.stringify([['', '爱好'], ['部首 Radical', '手 扌 龵'], true, ['部首 Radical', '口'], true]) && rk == '口手水', JSON.stringify(seen) + ' ' + rk);
+    await setState(p, "s.cards={};s.set.rpd=0;s.rk={};for(const k of ['手','水','口','人','木','心'])s.rk[k]={ivl:3,ease:2.5,reps:2,lapses:0,due:0,add:1,m:1}");
+    await p.goto(URL0 + '#cards'); await p.reload(); await p.waitForSelector('#fc .card'); await p.evaluate(() => document.getElementById('hi')?.remove());
+    const asks = new Set(); let allRight = true;
+    for (let i = 0; i < 6 && await p.$('#fc [data-o]'); i++) {
+      asks.add(await p.textContent('#fc .card + .opts + p, #fc p.mute').catch(() => ''));
+      const n = await p.$$eval('#fc [data-o]', x => x.length); if (n != 4) allRight = false;
+      await p.click('#fc [data-o="0"]'); await p.waitForTimeout(80); await p.click('#fc [data-g]'); await p.waitForTimeout(80);
+    }
     await p.goto(URL0 + '#words'); await p.waitForTimeout(500);
     const n = await p.$$eval('.pgrid span', x => x.length);
     await p.click('#pkd'); await p.waitForTimeout(500);
-    const front = await p.textContent('#fc .card .hz');
-    const right = await p.evaluate(() => [...document.querySelectorAll('#fc [data-o]')].map(b => b.textContent.slice(1)));
-    await p.click('#fc [data-o="0"]'); await p.waitForTimeout(200);
-    const shownEx = await p.$$eval('#fc .card .ctx .w', x => x.length);
-    ok('character parts list and drill', n >= 50 && front == '口' && right.length == 4 && shownEx > 0, front + ' ' + right.join('|') + ' ex ' + shownEx);
-    ok('no page errors (parts)', !p.errs.length, p.errs.join('; '));
+    const drill = await p.evaluate(() => !!document.querySelector('#fc .rlab'));
+    ok('radical questions with 4 choices; My words lists 214; Practise radicals', allRight && asks.size >= 2 && n >= 214 && drill, [allRight, [...asks].join('/'), n, drill].join(' | '));
+    ok('no page errors (radicals)', !p.errs.length, p.errs.join('; '));
     await ctx.close();
   }
   // Tone pairs: a 4x5 grid in My words and a listening drill that asks for the tone pattern.

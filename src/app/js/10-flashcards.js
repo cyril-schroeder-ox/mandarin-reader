@@ -38,7 +38,7 @@ let UNIT=null,DRC={};
 const cardOf=w=>S.cards[w]||(practice?DRC[w]:undefined);
 function unitS(w){if(UNIT==null)UNIT=curMode()=='mix'?Math.random()<.5:S.set.pyu=='s';return UNIT&&!!sentFor(w)}
 function pickMode(w){UNIT=null;
- if(partOn())return 'comp';if(tpOn())return 'tp';if(gmOn())return 'gm';
+ if(partOn()||isR(w))return 'comp';if(tpOn())return 'tp';if(gmOn())return 'gm';
  const c=cardOf(w);if(weakOn()&&!c?.s){UNIT=false;return toneWeak(w)?'tones':'mcw'}if(c?.s)return curMode()=='ear'||curMode()=='mix'&&c.reps>0&&Math.random()<.5?'sente':'sent';const n=[...w].length,sn=sentFor(w);let m=curMode();
  if(m=='mix'){if(c.reps==0)return 'recall';const r=Math.random();m=r<.6?'mcm':r<.8?'ear':r<.9&&canWrite(w)?'write':'py'}
  const us=unitS(w);

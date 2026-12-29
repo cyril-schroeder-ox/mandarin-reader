@@ -13,6 +13,7 @@ function mergeIn(R){if(!R||!R.v)return;
  const rc=R.cards||{};for(const w in rc){const a=S.cards[w],b=rc[w];if(!a||(b.m||0)>(a.m||0)||((b.m||0)==(a.m||0)&&(b.reps||0)>(a.reps||0)))S.cards[w]=b}
  for(const w in S.cards){const c=S.cards[w];if((S.del[w]||0)>(c.m||c.add||0))delete S.cards[w];else KW.delete(w)}
  mx(S.read,R.read);mx(S.days,R.days);
+ S.rk=S.rk||{};const rr=R.rk||{};for(const k in rr){const a=S.rk[k],b=rr[k];if(!a||(b.m||0)>(a.m||0))S.rk[k]=b}
  const ids=new Set(S.gen.map(t=>t.id));for(const t of R.gen||[])if(!ids.has(t.id))S.gen.push(t);
  mergeGx(JSON.stringify({log:R.log||{},g:R.g||{},tm:R.tm||{}}));if(R.setup)S.setup=true}
 async function gistId(){let id=localStorage.getItem(GK);if(id)return id;

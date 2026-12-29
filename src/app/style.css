@@ -269,3 +269,6 @@ html:not(.vw) #stats{display:none}
 .navg{display:none}
 @media(max-width:600px){.hin .brand,#setb{display:none}html:not(.vw) .hin>.row{display:none}.hin{padding-top:6px}
 .navg{display:grid;place-items:center;flex:0 0 46px!important;padding:8px 0!important}.navg svg{width:20px;height:20px}}
+
+.rlab{display:inline-block;margin:0 auto 4px;font:600 12px system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:999px;padding:2px 9px}.rlab span{font-family:var(--zh);font-weight:700;margin-right:2px}
+.hz.rforms{letter-spacing:.18em}.hz.rforms.sm{font-size:28px;margin-top:6px}.rnm{margin-top:6px;font-size:var(--m)}.rex{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;justify-content:center;margin-top:6px}.rex .rf{font-family:var(--zh);font-size:22px}.rex .ctx{margin:0}.rnote{margin-top:8px;font-size:var(--s);max-width:520px;text-align:center}.pgrid span.met{color:var(--ink)}

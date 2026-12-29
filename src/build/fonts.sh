@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rebuild the subset Chinese fonts in src/assets/fonts (needs: pip install fonttools brotli).
-# Covers every character in the texts, HSK 1-6 words, chars.json and parts.json.
+# Covers every character in the texts, HSK 1-6 words, chars.json, parts.json and radicals.json.
 set -e
 cd "$(dirname "$0")/.."
 T=$(mktemp -d)
@@ -19,6 +19,10 @@ p=json.load(open('data/parts.json'))
 for k,v in p['p'].items():
   cs.update(k)
   for x in v: cs.update(x)
+for r in json.load(open('data/radicals.json')):
+  cs.update(r['main']+r['traditional']+r['guess']+r['characters'][:12]+''.join(n['name'] for n in r['names']))
+  for f in r['forms']:
+    cs.update(f['form']+''.join(e['c'] for e in f['examples']))
 cs.update('，。！？、：；“”‘’（）《》…—·～＿　')
 open(sys.argv[1],'w').write(''.join(sorted(c for c in cs if ord(c)>0x2000)))
 PY
