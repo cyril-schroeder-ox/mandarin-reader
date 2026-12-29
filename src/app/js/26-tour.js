@@ -26,3 +26,9 @@ $('tour').addEventListener('click',e=>e.stopPropagation());
 $('tourb').addEventListener('click',tourOpen);
 addEventListener('resize',()=>{if(tourI>=0)tourPlace()});
 document.addEventListener('keydown',e=>{if(tourI<0)return;e.stopImmediatePropagation();if(e.key=='Escape')tourEnd();else if(e.key=='Enter'||e.key=='ArrowRight'){e.preventDefault();$('tnext').click()}else if(e.key=='ArrowLeft'&&tourI>0){tourI--;tourGo()}},true);
+/* Android back closes the welcome, after-text and tour panels instead of the app. A CloseWatcher, unlike a history entry
+   pushed without a tap, is not skipped by Chrome's back button; the word pop-up keeps its own history levels. */
+function ovWatch(id,close){const el=$(id);let w=null;new MutationObserver(()=>{const on=el.classList.contains('on');
+ if(on&&!w&&window.CloseWatcher){try{w=new CloseWatcher();w.onclose=()=>{w=null;if(el.classList.contains('on'))close()}}catch(e){w=null}}
+ else if(!on&&w){const x=w;w=null;x.destroy()}}).observe(el,{attributes:true,attributeFilter:['class']})}
+ovWatch('hi',()=>$('hib').click());ovWatch('finish',()=>$('fcx').click());ovWatch('tour',tourEnd);

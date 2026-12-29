@@ -654,6 +654,20 @@ try {
     ok('phone pop-up fills the screen with × bottom right; back closes it', box[0] == 390 && box[1] == 800 && box[2] && box[3] && closed && locked, [box, closed, locked].join(' | '));
     await ctx.close();
   }
+  // Android back (a CloseWatcher; Escape stands in for it) closes the after-text panel instead of the app.
+  {
+    const { ctx, p } = await device();
+    await p.setViewportSize({ width: 390, height: 800 });
+    await p.click('#sgo'); await p.waitForTimeout(300);
+    await p.goto(URL0 + '#read'); await p.waitForSelector('#txt .w');
+    await p.evaluate(() => document.getElementById('hi')?.classList.remove('on'));
+    await p.click('#rmore'); await p.click('#fin'); await p.waitForTimeout(300);
+    const fin = () => p.evaluate(() => document.getElementById('finish').classList.contains('on'));
+    const a = await fin(); await p.keyboard.press('Escape'); await p.waitForTimeout(200); const b = await fin();
+    await p.click('#fin'); await p.waitForTimeout(300); const c = await fin(); await p.keyboard.press('Escape'); await p.waitForTimeout(200); const d = await fin();
+    ok('back closes the after-text panel, every time', a && !b && c && !d, [a, b, c, d].join(' | '));
+    await ctx.close();
+  }
   // Sentence-style cards offer the combinations behind Hint too (舒服 showed none before).
   {
     const { ctx, p } = await device();
