@@ -74,7 +74,6 @@ def check(chars, lexph, sylls):
             i+=1
         if got!=ph: return 'seg'
         if i<len(toks) and toks[i] in TONES: lt=TONES[toks[i]]; i+=1
-        if c in '一不': continue
         if lt!='5' and s[-1]!='5' and lt!=s[-1]: bad.append(ci)
     if i!=len(toks): return 'seg'
     return bad
@@ -87,16 +86,35 @@ def build(s):
     if t=='5': return ph
     if ph[-1] in ('n','ŋ'): return ph[:-1]+[T2[t],ph[-1]]
     return ph+[T2[t]]
+def flow(syl,wid,chars):
+    """Tones as spoken: of two third tones in a row the first becomes a second, inside a word first (right to left),
+    then from word to word while the next syllable is still a third (wǒ hěn hǎo is said wǒ hén hǎo).
+    一 and 不 as spoken, as in 人生: yí before a fourth or neutral tone, yì before the others, yī in counting, dates and after 第;
+    bú before a fourth tone; both neutral in a doubled verb (看一看)."""
+    T=[x[-1] if x else None for x in syl];n=len(T)
+    for i in range(n-2,-1,-1):
+        if wid[i]==wid[i+1] and T[i]=='3' and T[i+1]=='3':T[i]='2'
+    for i in range(n-2,-1,-1):
+        if wid[i]!=wid[i+1] and T[i]=='3' and T[i+1]=='3':T[i]='2'
+    for i,c in enumerate(chars):
+        if c not in '一不' or not syl[i] or i+1>=n or not syl[i+1]:continue
+        prev=chars[i-1] if i else '';nxt=''.join(chars[i+1:i+4]);twice=prev and prev==nxt[0];nt=syl[i+1][-1]
+        if c=='不':T[i]='5' if twice else '2' if nt=='4' else T[i]
+        elif re.match('[〇零一二三四五六七八九十第初两]',prev) or re.match('[二三四五六七八九〇零]|月(?!人)|号|楼|年级|等座|等奖',nxt):T[i]='1'
+        else:T[i]='5' if twice else '2' if nt in '45' else '4'
+    return [x[:-1]+t if x else x for x,t in zip(syl,T)]
 fix={}
 for z,toks in D:
-    chars=[];syl=[]
-    for w,py in toks:
+    chars=[];syl=[];wid=[]
+    for n,(w,py) in enumerate(toks):
+        wid+=[n]*len(w)
         cs=[c for c in w if '\u4e00'<=c<='\u9fff']; sy=py.replace('\u00a0',' ').split()
         if not cs or len(sy)!=len(cs): chars+=list(w); syl+=[None]*len(w); continue
         k=0
         for c in w:
             if '\u4e00'<=c<='\u9fff': chars.append(c); syl.append(t3(sy[k])); k+=1
             else: chars.append(c); syl.append(None)
+    syl=flow(syl,wid,chars)
     text=''.join(chars); pos=0
     for chunk in re.split(r'([，。？！：、；…“”"（）()\s\u200b]+)',text):
         st=pos; pos+=len(chunk)

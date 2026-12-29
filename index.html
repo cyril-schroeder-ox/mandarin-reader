@@ -14,7 +14,7 @@
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
 <style>@font-face{font-family:"Noto Serif SC";src:url(fonts/serif.woff2) format("woff2");font-weight:500 700;font-display:swap}@font-face{font-family:"Noto Sans SC";src:url(fonts/sans.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <style>
-:root{--zh:"Noto Serif SC",serif;--hero:clamp(56px,12vw,96px);--xl:clamp(32px,5vw,48px);--l:clamp(22px,3vw,30px);--m:17px;--s:14px;color-scheme:light dark;--bg:light-dark(#f5efe4,#141313);--ink:light-dark(#221d17,#eeeae6);--mute:light-dark(#71675b,#a69f9a);--line:light-dark(#e3d9c8,#2e2b29);--card:light-dark(#fbf7ef,#1d1b1a);--red:#c8281f;--red2:light-dark(#c8281f,#ff6a5e);--newbg:light-dark(#f8dcd3,#4a1d19);--gold:light-dark(#f8e6b0,#4a3c10);--goldl:light-dark(#d6a400,#e8bd2c);--t1:light-dark(#d0261b,#ff6b5f);--t2:light-dark(#1f8a3a,#58cf75);--t3:light-dark(#1f5fd0,#74a4ff);--t4:light-dark(#8a2bb8,#cb7dff);--t5:var(--mute)}
+:root{--zh:"Noto Serif SC",serif;--hero:clamp(56px,12vw,96px);--xl:clamp(32px,5vw,48px);--l:clamp(22px,3vw,30px);--m:17px;--s:14px;color-scheme:light dark;--bg:light-dark(#f5efe4,#141313);--ink:light-dark(#221d17,#eeeae6);--mute:light-dark(#71675b,#a69f9a);--line:light-dark(#e3d9c8,#2e2b29);--card:light-dark(#fbf7ef,#1d1b1a);--red:#c8281f;--red2:light-dark(#c8281f,#ff6a5e);--newbg:light-dark(#f8dcd3,#4a1d19);--gold:light-dark(#f8e6b0,#4a3c10);--goldl:light-dark(#d6a400,#e8bd2c);--t1:light-dark(#d0261b,#ff6b5f);--t2:light-dark(#1f8a3a,#58cf75);--t3:light-dark(#1f5fd0,#7fcdff);--t4:light-dark(#8a2bb8,#cb7dff);--t5:var(--mute)}
 :root[data-theme=light]{color-scheme:light}html{background:var(--bg)}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--m)/1.55 system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
@@ -387,7 +387,7 @@ html:not(.vw) #stats{display:none}
   <div class="row"><button class="btn ghost" id="cpy">Copy backup</button><button class="btn ghost" id="rst">Restore from backup</button><button class="btn ghost" id="reset">Start over</button></div>
   <div id="gsbox" hidden><div class="row" id="gsrow" style="margin-top:10px"><input id="gstok" type="password" autocomplete="off" placeholder="GitHub key" style="flex:1;min-width:160px"><button class="btn ghost" id="gsgo">Sync</button><a class="btn ghost" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mandarin%20reader%20sync" target="_blank" rel="noopener">Get a key</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="gsoff" hidden>Stop syncing</button></div></div>
   <div class="row" id="offr" style="margin-top:28px" hidden><span>Offline</span><span class="mute" id="offs"></span><button class="btn ghost sm" id="offb" hidden>Download all</button></div>
-  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version 44709d1</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
+  <div class="row mute" style="margin-top:34px;font-size:var(--s)"><span id="ver">Version ae3714f</span><button class="btn ghost sm" id="vchk" hidden>Check for update</button></div>
   <textarea id="bk" rows="4" style="margin-top:10px;display:none" placeholder="Paste a backup here, then press Restore again"></textarea>
  </section>
 </main>
