@@ -70,13 +70,14 @@ def rad_row(r):
     return [r['main'], r['n'], r['traditional'], r['pinyin'], r['meaning'], [[x['form'], x['name'], x['pinyin']] for x in r['names']], fs,
             r['guess'], r['characters'][:12], r['note']]
 rads = [rad_row(r) for r in json.load(open(os.path.join(SRC, 'data', 'radicals.json'), encoding='utf-8'))]
-assert len(rads) == 214 and html.count('__RADS__') == 1
-html = html.replace('__RADS__', json.dumps(rads, ensure_ascii=False, separators=(',', ':')))
+assert len(rads) == 214
+RADS_JSON = json.dumps(rads, ensure_ascii=False, separators=(',', ':'))  # served as rads.json
 
 # ---- Claude artifact version
 wr(os.path.join(DIST, 'index.html'), html)
 for f in DATA:
     shutil.copy(os.path.join(SRC, 'data', f), DIST)
+wr(os.path.join(DIST, 'rads.json'), RADS_JSON)
 shutil.copy(os.path.join(SRC, 'assets', 'hanzi-writer.min.js'), DIST)
 os.makedirs(os.path.join(DIST, 'fonts'), exist_ok=True)
 for f in XFONTS:
@@ -111,13 +112,14 @@ s = s.replace('</body>', '<script>if("serviceWorker" in navigator){const sw=navi
 wr(os.path.join(ROOT, 'index.html'), s)
 for f in DATA:
     shutil.copy(os.path.join(SRC, 'data', f), ROOT)
+wr(os.path.join(ROOT, 'rads.json'), RADS_JSON)
 for f in ICONS + ['hanzi-writer.min.js']:
     shutil.copy(os.path.join(SRC, 'assets', f), ROOT)
 os.makedirs(os.path.join(ROOT, 'fonts'), exist_ok=True)
 for f in FONTS + XFONTS:
     shutil.copy(os.path.join(SRC, 'assets', f), os.path.join(ROOT, f))
 
-files = ['index.html'] + DATA + FONTS + ['hanzi-writer.min.js']
+files = ['index.html'] + DATA + ['rads.json'] + FONTS + ['hanzi-writer.min.js']
 h = hashlib.sha1()
 for f in files:
     h.update(open(os.path.join(ROOT, f), 'rb').read())

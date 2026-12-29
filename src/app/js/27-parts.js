@@ -1,14 +1,13 @@
 /* ---------- radicals (部首): all 214 with every form, common first. They come up in the daily review like cards
    (S.rk, same spacing as words), a few new ones a day (S.set.rpd), and every card says it is a radical. ---------- */
-const RADS=__RADS__;
-const RADM=new Map(RADS.map(r=>[r[0],r]));
-const RADF=new Map();for(const r of RADS)for(const f of r[6])if(!RADF.has(f[0]))RADF.set(f[0],r[0]);
+let RADS=[],RADM=new Map(),RADF=new Map();
+function radLoad(a){RADS=a;RADM=new Map(RADS.map(r=>[r[0],r]));RADF=new Map();for(const r of RADS)for(const f of r[6])if(!RADF.has(f[0]))RADF.set(f[0],r[0])}
 const isR=w=>typeof w=='string'&&w.startsWith('r:');
 const radEn=r=>r[4].split(';')[0].trim();
 const radOk=k=>(S.rk?.[k]?.reps||0)>=2||(S.rk?.[k]?.ivl||0)>=3;
 const radRpd=()=>S.set.rpd??2;
 /* Parts learned in the old Character parts drill count as radicals already met. */
-function radInit(){S.rk=S.rk||{};if(S.rkm)return;S.rkm=1;for(const p in S.pk||{}){const k=RADF.get(p);if(k&&S.pk[p]>=2&&!S.rk[k])S.rk[k]={ivl:1,ease:2.5,reps:1,lapses:0,due:Date.now()+864e5,add:1,m:Date.now()}}}
+function radInit(){S.rk=S.rk||{};if(S.rkm||!RADS.length)return;S.rkm=1;for(const p in S.pk||{}){const k=RADF.get(p);if(k&&S.pk[p]>=2&&!S.rk[k])S.rk[k]={ivl:1,ease:2.5,reps:1,lapses:0,due:Date.now()+864e5,add:1,m:Date.now()}}}
 function radDue(){radInit();const now=Date.now(),d0=new Date().setHours(0,0,0,0);
  const due=Object.keys(S.rk).filter(k=>RADM.has(k)&&S.rk[k].due<=now).sort((a,b)=>S.rk[a].due-S.rk[b].due);
  const today=Object.values(S.rk).filter(c=>(c.add||0)>=d0).length;

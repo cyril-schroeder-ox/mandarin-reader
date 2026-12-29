@@ -11,6 +11,7 @@ async function boot(){
  for(const k in EXTRA)D.set(k,{f:EXTRA[k],lv:D.get(k)?.lv??null,r:D.get(k)?.r??99999});
  const c=await getJSON('chars.json','characters');
  c.forEach((x,i)=>{CH.set(x[0],{p:x[1],d:x[2],h:x[3],r:i});CORDER.push(x[0])});
+ try{radLoad(await getJSON('rads.json','radicals'))}catch(e){}
  ready=true;$("load").remove();if(SA){renderGs();gsync()}if(S.setup){applyFreeze();lvCheck(true)}
  if(!S.setup)openSetup();
  fetch('uses.json').then(r=>r.ok?r.json():{}).then(u=>{USES=u}).catch(()=>{});
