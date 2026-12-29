@@ -115,5 +115,14 @@ for w in chars + [x[0] for x in words if len(x[0]) > 1]:
         L = sorted(set(index.get(w, [])), key=lambda k: (-freq[k], k))[:need]
         if L:
             uses[w] = [[k, ced[k][0].replace(' ', '\u00a0'), ced[k][1]] for k in L]
+# CC-CEDICT readings that are dated or wrong (proofread 2026-12-29)
+FIXPY = {'师兄弟': 'shī xiōng dì', '牡牛': 'mǔ niú', '茎干': 'jīng gàn', '溃散': 'kuì sàn', '黄澄澄': 'huáng dēng dēng',
+         '绿莹莹': 'lǜ yíng yíng', '咋舌': 'zé shé', '间接选举': 'jiàn jiē xuǎn jǔ', '供应链': 'gōng yìng liàn',
+         '像模像样': 'xiàng mú xiàng yàng', '粘连': 'zhān lián', '绿荫': 'lǜ yīn', '荫蔽': 'yīn bì'}
+for L in uses.values():
+    for x in L:
+        if x[0] in FIXPY:
+            it = iter(FIXPY[x[0]].split())
+            x[1] = re.sub(r'[^\s\u00a0]+', lambda m: next(it), x[1])
 json.dump(uses, open(os.path.join(DATA, 'uses.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, separators=(',', ':'))
 print(len(uses), 'entries')

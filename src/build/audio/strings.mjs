@@ -1,10 +1,12 @@
 // Lists every phrase hands-free mode can speak, using the app's own logic, so clip keys match exactly.
 // Usage: node src/build/audio/strings.mjs > /tmp/strings.json   (after build.py; needs Playwright)
+//        PY=1 node src/build/audio/strings.mjs > /tmp/py.json   (readings for lexfix.py)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 // The app's code sits in one block scope; a hook is added at its end so this script can call the app's functions.
-const HOOK = `window.__phr=()=>{const zh=new Set([ASIN]),en=new Set([HOW]),words=new Set(Object.keys(SURV0));
+const HOOK = `window.__py=()=>{const r=[];const tk=(z,gl)=>seg(z,gl).map(w=>[w,HAN.test(w)?String(pyOf(w,gl)):""]);for(const t of TEXTS)for(const [z] of t.s)r.push([z,tk(z,t.gl)]);for(const [z] of TXS)r.push([z,tk(z)]);for(const [w,e] of D)if(e.lv&&e.lv<=6&&[...w].length>1)r.push([w,[[w,String(pyOf(w))]]]);return r};
+window.__phr=()=>{const zh=new Set([ASIN]),en=new Set([HOW]),words=new Set(Object.keys(SURV0));
  for(const [w,e] of D)if(e.lv&&e.lv<=6)words.add(w);
  for(const t of TEXTS)for(const [z,e] of t.s){zh.add(z);en.add(enSay(e));for(const w of seg(z,t.gl))if(HAN.test(w)){words.add(w);const ft=senseFit(w,e);if(ft)en.add(enSay(ft.m.split(/;\\s*/).filter(x=>x&&!/^(variant|old variant|surname)/.test(x)).slice(0,2).join(', ')))}}
  for(const [z,e] of TXS){zh.add(z);en.add(enSay(e));for(const w of seg(z))if(HAN.test(w))words.add(w)}
@@ -22,6 +24,7 @@ const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: proc
 const p = await (await b.newContext({ serviceWorkers: 'block' })).newPage(); p.on('pageerror', e => console.error('ERR', e.message));
 await p.goto(`http://localhost:${server.address().port}/`); await p.waitForSelector('#sgo', { state: 'visible' });
 await p.waitForFunction(() => window.__phr && document.querySelector('#load') === null);
-const out = await p.evaluate(() => window.__phr());
+// PY=1 lists the app's reading of every Chinese clip instead, for lexfix.py
+const out = await p.evaluate(py => py ? window.__py() : window.__phr(), !!process.env.PY);
 console.log(JSON.stringify(out));
 await b.close(); server.close();

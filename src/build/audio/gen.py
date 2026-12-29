@@ -16,6 +16,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
 OUT = os.environ.get('AUDIO_OUT') or os.path.join(os.path.dirname(ROOT), 'mandarin-reader-audio', 'audio')
 ZH_SID, EN_SID, ZH_SPEED, EN_SPEED = 47, 3, 0.9, 1.0  # zf_xiaoxiao, af_heart
 PACK = 6 << 20
+FIXLEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lexicon-fix.txt')  # from lexfix.py; loaded last so it wins
+FIXK = [l.split(' ', 1)[0] for l in open(FIXLEX, encoding='utf8') if l.strip()]
 
 
 def fnv(t):
@@ -64,7 +66,7 @@ def init(d, enlex):
                                                     data_dir=d + '/espeak-ng-data', dict_dir=d + '/dict', lexicon=lex)
         return sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(kokoro=k, num_threads=1),
                                                                    rule_fsts=fsts, max_num_sentences=1))
-    TTS = {'zh': mk(enlex + ',' + d + '/lexicon-zh.txt', ','.join(d + '/' + x for x in ['date-zh.fst', 'phone-zh.fst', 'number-zh.fst'])),
+    TTS = {'zh': mk(enlex + ',' + d + '/lexicon-zh.txt,' + FIXLEX, ','.join(d + '/' + x for x in ['date-zh.fst', 'phone-zh.fst', 'number-zh.fst'])),
            'en': mk(enlex)}
 
 
@@ -94,6 +96,10 @@ def main():
         blobs = [open(os.path.join(OUT, p['f']), 'rb').read() for p in idx['packs']]
         for k, (pi, o, n) in idx['c'].items():
             old[k] = blobs[pi][o:o + n]
+    # clips recorded before their lexicon fix are made again: index.json lists them under 'lx'
+    redo = {'zh' + fnv(t) for t in strings['zh'] if any(k in t for k in FIXK)} - set(idx.get('lx', []) if old else [])
+    for k in redo:
+        old.pop(k, None)
     clips = {}
     todo = []
     for lang, t in want:
@@ -114,7 +120,7 @@ def main():
     # Keep existing packs byte-for-byte so devices only download the new ones; FULL=1 repacks from scratch.
     keep = {} if os.environ.get('FULL') or not old else json.load(open(ip))
     packs = list(keep.get('packs', []))
-    c = {k: v for k, v in keep.get('c', {}).items() if k in clips}
+    c = {k: v for k, v in keep.get('c', {}).items() if k in clips and k not in redo}
     if keep and sum(1 for k in keep['c'] if k not in clips) > len(keep['c']) // 4:
         packs, c = [], {}  # too much dead audio: repack
     for f in os.listdir(OUT):
@@ -138,7 +144,8 @@ def main():
         cur += b
     flush()
     mb = sum(p['n'] for p in packs) / 1e6
-    json.dump({'packs': packs, 'c': c, 'mb': round(mb, 1)}, open(ip, 'w'), separators=(',', ':'))
+    lx = sorted({'zh' + fnv(t) for t in strings['zh'] if any(k in t for k in FIXK)} & set(c))
+    json.dump({'packs': packs, 'c': c, 'mb': round(mb, 1), 'lx': lx}, open(ip, 'w'), separators=(',', ':'))
     print(f'{len(c)} clips in {len(packs)} packs, {mb:.1f} MB', file=sys.stderr)
 
 

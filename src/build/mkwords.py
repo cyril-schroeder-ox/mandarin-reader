@@ -50,6 +50,20 @@ for x in words:
     if m and m[0].startswith('erhua variant of '):
         base=m[0].split('erhua variant of ')[1].split(';')[0].strip()
         if base in D: x[1][0][1]=D[base][1][0][1][:4]
+import unicodedata
+TM='\u0304\u0301\u030c\u0300'
+def fixsyl(s):  # source slips: 'lu:è', 'Oū', 'aò', '˙nu:'
+    s=s.replace('˙','')
+    if 'u:' not in s and not re.match(r'(?i)(aò|oū)',s): return s
+    d=unicodedata.normalize('NFD',s.replace('u:','ü'));t=[c for c in d if c in TM];b=''.join(c for c in d if c not in TM);l=b.lower()
+    if not t: return unicodedata.normalize('NFC',b)
+    i=next((l.index(v) for v in 'ae' if v in l),None)
+    if i is None: i=l.index('o') if 'ou' in l else max(l.rfind(v) for v in 'iouü')
+    return unicodedata.normalize('NFC',b[:i+1]+t[0]+b[i+1:])
+for x in words:
+    for f in x[1]: f[0]=' '.join(fixsyl(y) for y in f[0].split(' '))
+    if x[0]=='泄露': x[1][0][0]='xiè lòu'
+    if x[0]=='下载': x[1][0]=['xià zài',['to download']]  # standard reading (proofread 2026-12-29)
 res=[[x[0],[[f[0],'; '.join(f[1][:6])] for f in x[1]],x[2]] for x in words]
 json.dump(res,open(out,'w'),ensure_ascii=False,separators=(',',':'))
 print(len(res))
