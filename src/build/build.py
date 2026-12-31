@@ -63,12 +63,16 @@ html = html.replace('__UNITS__', json.dumps(units, ensure_ascii=False, separator
 # All 214 radicals in learning order (src/data/radicals.json, shared with 人生 from /mnt/project-files/shared/radicals/).
 # Each: [main, Kangxi no., traditional, pinyin, meaning, [[form, name, pinyin]], [[form, kind, place, examples]], guess, characters, note]
 def rad_row(r):
-    fs = []
-    for f in r['forms']:
-        ex = [e['c'] for e in f['examples'] if e.get('meaning')] + [e['c'] for e in f['examples'] if not e.get('meaning')]
-        fs.append([f['form'], f['kind'][0], f['place'], ''.join(ex[:6])])
-    return [r['main'], r['n'], r['traditional'], r['pinyin'], r['meaning'], [[x['form'], x['name'], x['pinyin']] for x in r['names']], fs,
-            r['guess'], r['characters'][:12], r['note']]
+    """A row of rads.json from the shared list (/mnt/project-files/shared/radicals, 人生's compact format):
+    [main, n, traditional, pinyin, meaning, names, [[form, kind m/v/t, place, examples]], guess, characters, note].
+    An example is coded as character + place letter, upper case where the radical gives the meaning, '-' where it only shows the shape."""
+    def chars(t):
+        out = [x[:-1] if x[-1:].isascii() else x for x in t.split()]
+        mean = [x[:-1] for x in t.split() if x[-1:].isupper()]
+        return mean + [c for c in out if c not in mean]
+    fs = [[f[0], f[1], f[2], ''.join(chars(f[3])[:6])] for f in r['f']]
+    trad = ''.join(f[0] for f in r['f'] if f[1] == 't')[:1]
+    return [r['m'], r['n'], trad, r['py'], r['en'], r['nm'], fs, ''.join(chars(r['g'])), r['a'][:12], r['nt']]
 rads = [rad_row(r) for r in json.load(open(os.path.join(SRC, 'data', 'radicals.json'), encoding='utf-8'))]
 assert len(rads) == 214
 RADS_JSON = json.dumps(rads, ensure_ascii=False, separators=(',', ':'))  # served as rads.json

@@ -21,7 +21,8 @@ const radWord=r=>{for(const f of [r[0],...r[6].map(x=>x[0])]){const e=D.get(f);i
 const PLACE={left:'on the left',right:'on the right',top:'on top',bottom:'at the bottom',around:'around the rest',middle:'in the middle'};
 function radInfo(r){const fs=r[6].filter(f=>f[1]!='t'),tr=r[6].filter(f=>f[1]=='t').map(f=>f[0]);const aw=radWord(r);
  const nm=r[5].map(x=>`<div><span lang="zh-CN">${esc(x[1])}</span> <span class="py">${esc(x[2])}</span> <span class="mute">· ${esc(x[0])}</span></div>`).join('');
- const ex=fs.filter(f=>f[3]).map(f=>`<div class="rex"><span class="rf" lang="zh-CN">${esc(f[0])}</span>${f[2]?`<span class="mute">${esc(PLACE[f[2]]||f[2])}</span>`:''}<span class="ctx" lang="zh-CN">${zhWrap([...f[3]].join(' '))}</span></div>`).join('');
+ const ex=fs.map(f=>f[3]?`<div class="rex"><span class="rf" lang="zh-CN">${esc(f[0])}</span>${f[2]?`<span class="mute">${esc(PLACE[f[2]]||f[2])}</span>`:''}<span class="ctx" lang="zh-CN">${zhWrap([...f[3]].join(' '))}</span></div>`
+  :`<div class="rex"><span class="rf" lang="zh-CN">${esc(f[0])}</span><span class="mute">${fs.length>1&&!D.get(f[0])?.lv?'old full form':'on its own'}</span></div>`).join('');
  return `<div class="mean" style="font-size:var(--l)">${esc(r[4])}</div><div class="py" style="font-size:var(--m)">${esc(r[3])}${tr.length?` <span class="mute">· traditional</span> <span lang="zh-CN">${esc(tr.join(' '))}</span>`:''}</div>${nm?`<div class="rnm">${nm}</div>`:''}${ex}${r[9]?`<div class="mute rnote">${esc(r[9])}</div>`:''}${aw?`<div class="mute rnote">Also a word: <span lang="zh-CN">${esc(aw)}</span> ${pyHTML(pyOf(aw))} · ${esc(short(meanOf(aw)))}</div>`:''}`}
 const RLAB='<div class="rlab"><span lang="zh-CN">部首</span> Radical</div>';
 const radForms=r=>r[6].filter(f=>f[1]!='t').map(f=>f[0]);
